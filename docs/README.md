@@ -32,3 +32,4 @@ questions, evidence, and next actions; its options are not support commitments.
 | [4.5.0 Release Notes](releases/4.5.0.md)                 | Reviewing the optional WCAG preset, completed accessibility reports, corrected Twig audits, and measured resolver improvement. |
 | [4.5.0 Release Assessment](releases/4.5.0-assessment.md) | Checking the exact release boundary, automated evidence, sibling starter availability, and outstanding human decisions.        |
 | [4.5.2 Release Notes](releases/4.5.2.md)                 | Reviewing the production-build banner and compiled-file summary correction.                                                    |
+| [4.6.0 Release Preparation](releases/4.6.0.md)           | Integrating dependency updates and further fixes and features before the next minor release.                                   |
