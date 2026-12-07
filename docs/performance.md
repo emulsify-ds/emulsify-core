@@ -83,6 +83,10 @@ Storybook eagerly imports CSS from the selected render path by default so compon
 
 The eager glob performs the CSS imports directly; no runtime iteration is needed after the glob runs.
 
+If the selected import fails, the preview logs one `[emulsify]` error in the
+browser console with the loader (`components` or `dist`) and the original error
+message. Storybook can still render the story.
+
 Projects with very large CSS libraries can opt out and import CSS from their own Storybook preview override:
 
 ```js

@@ -58,23 +58,23 @@ export function getLoadAllCSS(parameters = {}) {
  * @returns {Promise<undefined>} Resolves when the selected CSS path is loaded.
  */
 const fetchCSSFiles = async (parameters = {}) => {
+  if (!getLoadAllCSS(parameters)) return undefined;
+
+  const loader = getStorybookPlatformAdapter().loadMirroredComponentCss
+    ? 'components'
+    : 'dist';
   try {
-    if (!getLoadAllCSS(parameters)) {
-      return undefined;
-    }
-
-    const adapter = getStorybookPlatformAdapter();
-
-    if (adapter.loadMirroredComponentCss) {
+    if (loader === 'components') {
       await import('./css-components.js');
-      return undefined;
+    } else {
+      await import('./css-dist.js');
     }
-
-    await import('./css-dist.js');
-    return undefined;
-  } catch {
-    return undefined;
+  } catch (error) {
+    console.error(
+      `[emulsify] Storybook CSS import failed in the ${loader} loader. ${error?.message ?? String(error)}\nSet parameters.emulsify.loadAllCSS to false and import your own CSS from a preview override.`,
+    );
   }
+  return undefined;
 };
 
 /**

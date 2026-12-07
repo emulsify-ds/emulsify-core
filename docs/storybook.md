@@ -559,6 +559,12 @@ export const parameters = {
 };
 ```
 
+If Storybook's compiled CSS import fails, the preview logs one `[emulsify]`
+error in the browser console with the loader (`components` or `dist`) and the
+original error message. The story can still render. To manage CSS imports from
+`preview.js`, set `parameters.emulsify.loadAllCSS` to `false` and import your
+styles there. See [Storybook CSS Loading](performance.md#storybook-css-loading).
+
 Preview head and manager head HTML remain separate extension points through:
 
 - `config/emulsify-core/storybook/preview-head.html`
