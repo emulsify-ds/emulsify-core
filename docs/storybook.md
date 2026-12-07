@@ -325,6 +325,17 @@ wins while it is present. Renderer options such as `argsAs`, `events`, and
   every shadow root in every setup; configure axe traversal when accessible UI
   lives inside a shadow tree.
 
+## Storybook Vite Config
+
+Core's Storybook Vite config resolves `fs` and `path` to an empty module
+only when Twig.js itself imports them, in both browser builds and the dev
+server's Rolldown dependency optimizer. Storybook renders Core's precompiled
+Twig templates and never uses Twig's filesystem loader. This prevents a
+consumer's hoisted Node polyfill from throwing during loader initialization.
+Other packages keep their normal resolution, and Node and Jest retain real
+filesystem access. See [Extension Points](extension-points.md) for project
+Storybook configuration.
+
 ## Storybook Twig Runtime
 
 Twig support in Storybook is optional and platform-agnostic. When Twig stories are used, Emulsify Core configures Twig.js with:

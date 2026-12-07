@@ -73,6 +73,24 @@ installation of `@emulsify/cli` remains the supported path for running
 `emulsify init` before a Core-backed project exists. The transitive local binary
 is maintained as a Core 4.x compatibility bridge for installed projects.
 
+### Twig Browser Module Regression
+
+The `twig-browser-modules` fixture adds a hoisted `path@0.12.7` to reproduce
+consumer trees where Twig's filesystem loader encounters a Node-oriented
+polyfill. Playwright drives Chromium using the existing Puppeteer-managed
+browser. Run the finite regression with:
+
+```sh
+npm run fixtures:consumer -- --fixture twig-browser-modules
+```
+
+It renders a Twig story in the static Storybook build and dev server. With
+Core's scoped resolver enabled, neither logs `Missing fs and path modules`.
+The check then disables only that resolver through the documented project
+Storybook override and requires the warning in both modes. After uninstalling
+`path`, the same unmodified Twig runtime must render silently using Vite's
+browser stub. Every server and browser is closed before the fixture exits.
+
 ### React Peer Matrix
 
 The mixed Storybook fixture is built twice from the installed Core tarball:

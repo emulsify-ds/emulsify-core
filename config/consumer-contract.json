@@ -48,6 +48,15 @@
         "fixtures-mixed-storybook--react-card",
         "fixtures-mixed-storybook-custom-element--custom-element-card"
       ]
+    },
+    "twig-browser-modules": {
+      "source": ".github/fixtures/release/mixed-storybook",
+      "directory": ".github/fixtures/consumer/twig-browser-modules",
+      "model": "a Twig Storybook consumer with path@0.12.7 hoisted by npm",
+      "verify": ["storybook-build"],
+      "assert": [".out/index.json"],
+      "stories": ["fixtures-mixed-storybook--twig-card"],
+      "browserTest": "scripts/test-twig-browser-modules.js"
     }
   },
   "reactMatrix": {

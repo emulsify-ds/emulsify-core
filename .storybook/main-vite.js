@@ -8,6 +8,7 @@ import {
 import { createDevServerLogger } from '../config/vite/plugins/reporter/vite-logger.js';
 import { STORYBOOK_VITE_ASSETS_DIR } from '../config/vite/plugins/assets/storybook-output.js';
 import { makeGeneratedDistFilesPlugin } from './main-static-assets.js';
+import { makeTwigBrowserModulesPlugin } from './twig-browser-modules.js';
 
 // Twig glob maps are provided by config/vite/plugins/twig/virtual-twig-globs.js.
 const twigVirtualModuleIds = [
@@ -215,6 +216,7 @@ export function createViteFinal(resolvedStorybookEnv) {
       plugins: [
         ...(baseViteConfig?.plugins || []),
         makeGeneratedDistFilesPlugin(),
+        makeTwigBrowserModulesPlugin(),
       ],
       esbuild: {
         // Some downstream code is authored as `.js` files containing JSX, so
@@ -239,6 +241,7 @@ export function createViteFinal(resolvedStorybookEnv) {
             ...(baseOptimizeDeps.rolldownOptions?.plugins || []),
             ...(storybookOptimizeDeps.rolldownOptions?.plugins || []),
             makeTwigVirtualModuleOptimizerPlugin(),
+            makeTwigBrowserModulesPlugin(),
           ],
           moduleTypes: {
             ...(baseOptimizeDeps.rolldownOptions?.moduleTypes || {}),
