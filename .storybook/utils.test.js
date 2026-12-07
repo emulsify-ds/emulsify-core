@@ -18,15 +18,18 @@ async function loadUtils(env) {
 
 describe('Storybook utility helpers', () => {
   let importMetaGlob;
+  let logError;
 
   beforeEach(() => {
     importMetaGlob = jest.fn(() => ({}));
+    logError = jest.spyOn(console, 'error').mockImplementation(() => {});
     globalThis.__viteImportMetaGlob = importMetaGlob;
   });
 
   afterEach(() => {
     delete globalThis.__EMULSIFY_ENV__;
     delete globalThis.__viteImportMetaGlob;
+    logError.mockRestore();
   });
 
   it('loads dist CSS through Vite CSS imports for the none adapter', async () => {
@@ -39,6 +42,7 @@ describe('Storybook utility helpers', () => {
     expect(importMetaGlob).toHaveBeenCalledWith('../../../../dist/**/*.css', {
       eager: true,
     });
+    expect(logError).not.toHaveBeenCalled();
   });
 
   it('loads mirrored component CSS and shared dist CSS when the adapter enables it', async () => {
@@ -62,7 +66,30 @@ describe('Storybook utility helpers', () => {
       ['../../../../dist/**/*.css', '!../../../../dist/components/**/*.css'],
       { eager: true },
     );
+    expect(logError).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['dist', false],
+    ['components', true],
+  ])(
+    'logs a failed %s import and resolves without CSS',
+    async (loader, mirrored) => {
+      const { fetchCSSFiles } = await loadUtils({
+        platformAdapter: { storybook: { loadMirroredComponentCss: mirrored } },
+      });
+      importMetaGlob.mockImplementationOnce(() => {
+        throw new Error('Broken stylesheet');
+      });
+
+      await expect(fetchCSSFiles()).resolves.toBeUndefined();
+
+      expect(logError).toHaveBeenCalledTimes(1);
+      expect(logError).toHaveBeenCalledWith(
+        `[emulsify] Storybook CSS import failed in the ${loader} loader. Broken stylesheet\nSet parameters.emulsify.loadAllCSS to false and import your own CSS from a preview override.`,
+      );
+    },
+  );
 
   it('skips eager CSS loading when parameters disable it', async () => {
     const { fetchCSSFiles, getLoadAllCSS } = await loadUtils();
@@ -72,6 +99,7 @@ describe('Storybook utility helpers', () => {
     await fetchCSSFiles({ emulsify: { loadAllCSS: false } });
 
     expect(importMetaGlob).not.toHaveBeenCalled();
+    expect(logError).not.toHaveBeenCalled();
   });
 
   it('keeps eager CSS globs out of the branching utility module', () => {
