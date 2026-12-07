@@ -5,6 +5,65 @@
 import { execFileSync } from 'node:child_process';
 
 describe('Storybook main config', () => {
+  it.each([false, true])(
+    'reports alternate extensions only when the .js override is absent (%s)',
+    (hasJsOverride) => {
+      const script = `
+        const { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } = await import('node:fs');
+        const { tmpdir } = await import('node:os');
+        const { join } = await import('node:path');
+        const { pathToFileURL } = await import('node:url');
+        const repoRoot = process.cwd();
+        const projectRoot = mkdtempSync(join(tmpdir(), 'emulsify-storybook-overrides-'));
+        const scope = join(projectRoot, 'node_modules/@emulsify');
+        const directory = join(projectRoot, 'config/emulsify-core/storybook');
+        const warnings = [];
+        console.warn = message => warnings.push(message);
+        try {
+          mkdirSync(scope, { recursive: true });
+          mkdirSync(directory, { recursive: true });
+          symlinkSync(repoRoot, join(scope, 'core'), 'dir');
+          writeFileSync(join(directory, 'main.ts'), 'throw new Error("Do not import main.ts");');
+          writeFileSync(join(directory, 'preview.mjs'), 'throw new Error("Do not import preview.mjs");');
+          if (${JSON.stringify(hasJsOverride)}) {
+            writeFileSync(join(directory, 'main.js'), 'export default {};');
+            writeFileSync(join(directory, 'preview.js'), 'export const parameters = {};');
+          }
+
+          process.chdir(projectRoot);
+          const { default: config } = await import(
+            pathToFileURL(join(scope, 'core/.storybook/main.js')).href
+          );
+          const finalConfig = await config.viteFinal({});
+          const { ignoredStorybookPreviewOverrides } = JSON.parse(finalConfig.define.__EMULSIFY_ENV__);
+          console.log(JSON.stringify({ warnings, ignoredStorybookPreviewOverrides }));
+        } finally {
+          process.chdir(repoRoot);
+          rmSync(projectRoot, { recursive: true, force: true });
+        }
+      `;
+      const output = execFileSync(process.execPath, [
+        '--preserve-symlinks',
+        '--input-type=module',
+        '--eval',
+        script,
+      ]);
+      const { warnings, ignoredStorybookPreviewOverrides } = JSON.parse(
+        output.toString(),
+      );
+
+      if (hasJsOverride) {
+        expect(warnings).toEqual([]);
+        expect(ignoredStorybookPreviewOverrides).toBeUndefined();
+      } else {
+        expect(warnings).toEqual([
+          expect.stringMatching(/main\.ts.*main\.js.*extension-points\.md/),
+        ]);
+        expect(ignoredStorybookPreviewOverrides).toEqual(['preview.mjs']);
+      }
+    },
+  );
+
   it('appends project preview head overrides from installed package consumers', () => {
     const script = `
       const { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } = await import('node:fs');

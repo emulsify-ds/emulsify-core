@@ -137,6 +137,7 @@
     "src/extensions/twig/tags/switch.js",
     "src/storybook/index.js",
     "src/storybook/main-config.js",
+    "src/storybook/override-diagnostics.js",
     "src/storybook/platform-behaviors.js",
     "src/storybook/preview-decorator.js",
     "src/storybook/preview-parameters.js",

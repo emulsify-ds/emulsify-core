@@ -14,9 +14,14 @@ import {
   applyStoryDecorators,
   renderPreviewStory,
 } from '../src/storybook/preview-decorator.js';
+import { warnUnsupportedStorybookOverrideExtensions } from '../src/storybook/override-diagnostics.js';
 import { attachStorybookBehaviors } from '../src/storybook/platform-behaviors.js';
 import { setupTwig } from '../src/storybook/twig/setup.js';
-import { fetchCSSFiles, getStorybookPlatformAdapter } from './utils.js';
+import {
+  fetchCSSFiles,
+  getEmulsifyEnvironment,
+  getStorybookPlatformAdapter,
+} from './utils.js';
 
 const previewOverrideModules = import.meta.glob(
   [
@@ -28,7 +33,18 @@ const previewOverrideModules = import.meta.glob(
   { eager: true },
 );
 const [previewOverrideModule] = Object.values(previewOverrideModules);
-const externalOverrides = normalizePreviewOverrideModule(previewOverrideModule);
+if (!previewOverrideModule) {
+  warnUnsupportedStorybookOverrideExtensions(
+    'preview.js',
+    getEmulsifyEnvironment().ignoredStorybookPreviewOverrides,
+  );
+}
+const externalOverrides = normalizePreviewOverrideModule(
+  previewOverrideModule,
+  {
+    warnOnIgnored: true,
+  },
+);
 
 /**
  * Active platform behavior used by the shared preview decorators.

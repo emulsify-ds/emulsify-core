@@ -2,6 +2,7 @@
  * @file Tests for Storybook main configuration override helpers.
  */
 
+import * as legacyMain from '../../.storybook/__fixtures__/legacy-ui-kit/main.js';
 import {
   applyStorybookConfigOverrides,
   mergeStorybookAddons,
@@ -123,5 +124,58 @@ describe('Storybook main config overrides', () => {
       staticDirs: ['none'],
     });
     expect(extendConfig).toHaveBeenCalled();
+  });
+});
+
+describe('ignored Storybook main module diagnostics', () => {
+  let warn;
+
+  beforeEach(() => {
+    warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    warn.mockRestore();
+  });
+
+  it('reports the UI Kit main export once without applying it', () => {
+    const options = { warnOnIgnored: true };
+
+    expect(
+      normalizeStorybookConfigOverrideModule(legacyMain, options).config,
+    ).toEqual({});
+    normalizeStorybookConfigOverrideModule(legacyMain, options);
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /main\.js.*configOverrides.*default export.*extension-points\.md/,
+      ),
+    );
+  });
+
+  it('distinguishes an empty main module from an absent one', () => {
+    const options = { warnOnIgnored: true };
+
+    normalizeStorybookConfigOverrideModule(undefined, options);
+    expect(warn).not.toHaveBeenCalled();
+
+    expect(normalizeStorybookConfigOverrideModule({}, options).config).toEqual(
+      {},
+    );
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('Found exports: (none)'),
+    );
+  });
+
+  it.each([
+    { default: {} },
+    { default: () => ({}) },
+    { extendConfig: () => ({}) },
+    { replaceAddons: true },
+  ])('accepts the supported main module %j without warning', (module) => {
+    normalizeStorybookConfigOverrideModule(module, { warnOnIgnored: true });
+
+    expect(warn).not.toHaveBeenCalled();
   });
 });
