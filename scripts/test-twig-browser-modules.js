@@ -15,8 +15,7 @@ import {
 import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { chromium } from 'playwright-core';
-import { executablePath } from 'puppeteer';
+import { launch } from 'puppeteer';
 import { preview } from 'vite';
 import { run } from './lib/proc.js';
 import { recordBrowserEvidence } from './lib/release-evidence.js';
@@ -70,11 +69,16 @@ async function checkPage(browser, baseUrl, label, expectWarning) {
 
   try {
     await page.goto(`${baseUrl}/iframe.html?id=${storyId}&viewMode=story`);
-    const heading = page.locator('#storybook-root article > h2');
-    await heading.waitFor({ state: 'visible' });
-    assert.equal(await heading.textContent(), 'Twig fixture');
+    const heading = await page.waitForSelector('#storybook-root article > h2', {
+      visible: true,
+    });
     assert.equal(
-      await page.locator('[data-rendered-by]').textContent(),
+      await heading.evaluate((element) => element.textContent),
+      'Twig fixture',
+    );
+    const renderMarker = await page.waitForSelector('[data-rendered-by]');
+    assert.equal(
+      await renderMarker.evaluate((element) => element.textContent),
       'default-render',
     );
     assert.deepEqual(errors, [], `${label} must not throw browser errors.`);
@@ -273,17 +277,19 @@ async function main() {
     'Usage: node scripts/test-twig-browser-modules.js <consumer-directory>',
   );
   assertPathDependency('0.12.7');
-  const browser = await chromium.launch({
-    executablePath:
-      process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ||
-      (await executablePath()),
+  const browser = await launch({
+    // Keep the Playwright override as a fallback for one release.
+    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH
+      ? undefined
+      : process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
     args: process.env.CI ? ['--disable-setuid-sandbox', '--no-sandbox'] : [],
     headless: true,
   });
   try {
-    console.log(`Twig consumer browser: Chromium ${browser.version()}`);
+    const version = await browser.version();
+    console.log(`Twig consumer browser: ${version}`);
     if (process.env.EMULSIFY_RELEASE_EVIDENCE_EVENTS) {
-      recordBrowserEvidence('twig-browser-modules', browser.version());
+      recordBrowserEvidence('twig-browser-modules', version);
     }
     await checkBoth(browser, 'hoisted-path/fixed', false);
     disableFix();
