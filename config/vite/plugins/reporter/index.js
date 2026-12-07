@@ -69,6 +69,42 @@ import {
 import { isDetailed } from './verbosity.js';
 import { resolvePackageVersion } from '../../utils/package-version.js';
 
+const reportedProjectConfigErrors = Symbol.for(
+  '@emulsify/core/reported-project-config-errors',
+);
+
+/**
+ * Warn once per project and process when the tools fall back from unreadable config.
+ *
+ * @param {{
+ *   projectDir?: string,
+ *   platform: string,
+ *   SDC: boolean,
+ *   outputStrategy: string,
+ *   projectConfigError?: {path: string, message: string}
+ * }} env - Resolved settings and optional configuration error.
+ * @returns {void}
+ */
+export function reportProjectConfigError({
+  projectDir,
+  platform,
+  SDC,
+  outputStrategy,
+  projectConfigError,
+}) {
+  if (!projectConfigError) return;
+
+  const { path, message } = projectConfigError;
+  // Vite and Storybook can evaluate separate copies of this module.
+  const reportedPaths = (process[reportedProjectConfigErrors] ??= new Set());
+  if (reportedPaths.has(path)) return;
+  reportedPaths.add(path);
+
+  console.warn(
+    `[Emulsify] Ignored ${displayPath(path, projectDir)}. ${JSON.stringify(message)}. Using project defaults (platform ${platform}, SDC ${SDC ? 'on' : 'off'}, output strategy ${outputStrategy}).`,
+  );
+}
+
 /**
  * Build the stylesheet glob handed to `sass-migrator`.
  *
@@ -233,7 +269,7 @@ const mergeCopiedOutputChanges = (changed, removed, copyChanges) => {
  * Create the Emulsify develop reporter plugin.
  *
  * @param {{
- *   env: {projectDir?: string, platform?: string, isStorybookBuild?: boolean},
+ *   env: {projectDir?: string, platform?: string, SDC?: boolean, outputStrategy?: string, projectConfigError?: {path: string, message: string}, isStorybookBuild?: boolean},
  *   diagnostics: ReturnType<import('./diagnostics.js').createDiagnosticsCollector>,
  *   write?: (line: string) => void,
  *   now?: () => number,
@@ -515,6 +551,7 @@ export function developReporterPlugin({
     enforce: 'post',
 
     configResolved(config) {
+      reportProjectConfigError(env);
       watching = Boolean(config.build?.watch);
       oneShot = !watching;
       fullReport = !env.isStorybookBuild;

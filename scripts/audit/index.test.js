@@ -171,6 +171,37 @@ describe('audit orchestrator', () => {
     expect(logSpy.mock.calls[0][0]).not.toContain(projectDir);
   });
 
+  it('reports an unreadable project configuration in the executable JSON output', () => {
+    writeFile(
+      projectDir,
+      'project.emulsify.json',
+      '{ "project": { "platform": "drupal", "singleDirectoryComponents": true, } }',
+    );
+
+    const result = spawnSync(
+      process.execPath,
+      [auditScript, '--root', projectDir, '--json', '--fail-on', 'error'],
+      { encoding: 'utf8' },
+    );
+
+    expect(result.stderr).toBe('');
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      summary: { error: 1, warn: 0, info: 0 },
+      findings: [
+        expect.objectContaining({
+          id: 'project-config-resolution-failed',
+          severity: 'error',
+          path: 'project.emulsify.json',
+          line: 1,
+          message: expect.stringContaining(
+            'Expected double-quoted property name',
+          ),
+        }),
+      ],
+    });
+    expect(result.status).toBe(1);
+  });
+
   it('applies each fail-on threshold and keeps the default non-failing', () => {
     writeLegacyTwigStory();
     jest.spyOn(console, 'log').mockImplementation(() => {});

@@ -172,6 +172,45 @@ describe('develop reporter plugin gating', () => {
     expect(banner).not.toContain('output');
   });
 
+  it.each([
+    { name: 'theme watch', watch: {}, isStorybookBuild: false },
+    { name: 'theme build', watch: null, isStorybookBuild: false },
+    { name: 'Storybook build', watch: null, isStorybookBuild: true },
+  ])(
+    'warns once about an unreadable config in $name',
+    ({ name, watch, isStorybookBuild }) => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        const env = {
+          platform: 'none',
+          SDC: false,
+          outputStrategy: 'dist',
+          isStorybookBuild,
+          projectConfigError: {
+            path: `/project/${name}/project.emulsify.json`,
+            message: 'Unexpected token at line 2 column 6',
+            line: 2,
+            column: 6,
+          },
+        };
+        const config = resolvedConfig({ watch });
+        createHarness(env).plugin.configResolved(config);
+        createHarness(env).plugin.configResolved(config);
+
+        expect(warn).toHaveBeenCalledTimes(1);
+        const [message] = warn.mock.calls[0];
+        expect(message).toContain('project.emulsify.json');
+        expect(message).toContain('Ignored');
+        expect(message).toContain('"Unexpected token at line 2 column 6"');
+        expect(message).toContain('platform none');
+        expect(message).toContain('SDC off');
+        expect(message).toContain('output strategy dist');
+      } finally {
+        warn.mockRestore();
+      }
+    },
+  );
+
   it('reports each cycle exactly once across overlapping lifecycle hooks', () => {
     const { plugin, lines } = createHarness();
 

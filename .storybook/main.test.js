@@ -261,6 +261,60 @@ describe('Storybook main config', () => {
     ]);
   });
 
+  it.each(['DEVELOPMENT', 'PRODUCTION'])(
+    'warns once about an unreadable config in %s',
+    (configType) => {
+      const script = `
+        const { mkdtempSync, rmSync, writeFileSync } = await import('node:fs');
+        const { tmpdir } = await import('node:os');
+        const { join } = await import('node:path');
+        const { pathToFileURL } = await import('node:url');
+        const repoRoot = process.cwd();
+        const projectRoot = mkdtempSync(join(tmpdir(), 'emulsify-storybook-config-'));
+        const warnings = [];
+        console.warn = (message) => warnings.push(message);
+        writeFileSync(
+          join(projectRoot, 'project.emulsify.json'),
+          '{ "project": { "platform": "drupal", "singleDirectoryComponents": true, } }',
+        );
+        delete process.env.EMULSIFY_PLATFORM;
+        process.chdir(projectRoot);
+        try {
+          const { default: config } = await import(
+            pathToFileURL(join(repoRoot, '.storybook/main.js')).href
+          );
+          const options = { configType: ${JSON.stringify(configType)} };
+          const finalConfig = await config.viteFinal({}, options);
+          await config.viteFinal({}, options);
+
+          if (options.configType === 'PRODUCTION') {
+            const reporter = finalConfig.plugins
+              .flat(Infinity)
+              .find((plugin) => plugin?.name === 'emulsify-develop-reporter');
+            reporter.configResolved(finalConfig);
+          }
+        } finally {
+          process.chdir(repoRoot);
+          rmSync(projectRoot, { recursive: true, force: true });
+        }
+        console.log(JSON.stringify(warnings));
+      `;
+      const output = execFileSync(process.execPath, [
+        '--input-type=module',
+        '--eval',
+        script,
+      ]);
+      const warnings = JSON.parse(output.toString());
+
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).toContain('Ignored project.emulsify.json');
+      expect(warnings[0]).toContain('"Expected double-quoted property name');
+      expect(warnings[0]).toContain('platform none');
+      expect(warnings[0]).toContain('SDC off');
+      expect(warnings[0]).toContain('output strategy dist');
+    },
+  );
+
   it('keeps Storybook preview build assets separate from static /assets', async () => {
     const script = `
       const { default: config } = await import('./.storybook/main.js');

@@ -2,6 +2,16 @@
 
 Emulsify Core reads `project.emulsify.json` once and normalizes project structure for Vite, Storybook, Twig namespaces, asset roots, and copy behavior.
 
+## Project Configuration
+
+When Core cannot read or parse `project.emulsify.json`, Vite and Storybook warn
+that they ignored the file and show the reason and effective fallback settings.
+Without environment overrides, the fallback is platform `none`, SDC off, and
+output in `dist/`. The JSON diagnostic includes the line and column when Node
+reports them. `emulsify-audit` reports the problem as
+`project-config-resolution-failed`. Fix the file and restart the build or dev
+process to load it. A missing file uses the defaults without a warning.
+
 ## Which Structure Should I Use?
 
 | Project Type                                 | Recommended Structure                        | Platform Setting                 | Notes                                                                                                                            |

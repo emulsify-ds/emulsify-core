@@ -249,6 +249,23 @@ function normalizeAssetRoots(projectDir, roots = []) {
 }
 
 /**
+ * Keep only the file and native diagnostic for tooling and browser consumers.
+ * @param {string} path - Absolute project config path.
+ * @param {Error} error - Filesystem or JSON parse failure.
+ * @returns {{path: string, message: string, line?: number, column?: number}} Project config diagnostic.
+ */
+function projectConfigDiagnostic(path, error) {
+  const { message } = error;
+  const location = /\(line (\d+) column (\d+)\)$/.exec(message);
+  const diagnostic = { path, message };
+  if (location) {
+    diagnostic.line = Number(location[1]);
+    diagnostic.column = Number(location[2]);
+  }
+  return diagnostic;
+}
+
+/**
  * Normalize project config for current tooling consumers.
  *
  * @param {string} [projectDir=process.cwd()] - Absolute project root.
@@ -341,6 +358,12 @@ export function resolveProjectConfig(
     adapter: platformAdapter,
     projectConfig: rawConfig,
   };
+  if (rawConfigResult.error) {
+    config.projectConfigError = projectConfigDiagnostic(
+      configPath,
+      rawConfigResult.error,
+    );
+  }
 
   const rootCache = cachedByEnv || new Map();
   rootCache.set(envSignature, config);

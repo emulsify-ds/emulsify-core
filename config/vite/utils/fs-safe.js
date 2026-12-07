@@ -34,24 +34,19 @@ export function safeReadFile(filePath, encoding = 'utf8') {
 }
 
 /**
- * Read and parse a JSON file without throwing on missing files.
+ * Read and parse a JSON file without throwing.
  *
- * Missing or empty files return an empty object. Invalid JSON returns the parse
- * error so callers that report diagnostics can preserve that behavior.
+ * Missing files return an empty object. Read or parse failures return the
+ * error for callers that report diagnostics.
  *
  * @param {string} filePath - Absolute or relative JSON file path.
- * @returns {{data?: *, error?: Error}} Parsed result or parse error.
+ * @returns {{data?: *, error?: Error}} Parsed data or the error.
  */
 export function safeReadJson(filePath) {
-  const source = safeReadFile(filePath);
-  if (!source) {
-    return {};
-  }
-
   try {
-    return { data: JSON.parse(source) };
+    return { data: JSON.parse(readFileSync(filePath, 'utf8')) };
   } catch (error) {
-    return { error };
+    return error.code === 'ENOENT' ? {} : { error };
   }
 }
 
