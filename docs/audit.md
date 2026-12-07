@@ -146,6 +146,21 @@ The process exit codes are:
 - `1`: The scan completed and met its failure threshold.
 - `2`: Arguments were invalid, or audit setup/execution failed.
 
+## Ignored Storybook Overrides
+
+`ignored-storybook-override-export` is a warning that names an ignored project
+Storybook override export and points to its source line. Review the settings
+before applying a fix because the rewritten exports take effect in Storybook.
+The finding counts toward `--fail-on warn`.
+
+The audit can rename a direct `export const overrideParams` declaration to
+`export const parameters` in `preview.js`, or turn a direct
+`export const configOverrides = …` declaration into `export default …` in
+`main.js`. It offers the edit only when the legacy identifier appears once and
+the rewrite is unambiguous. Inspect the proposed edits with
+`npx emulsify-audit --fix --dry-run`, then use `npx emulsify-audit --fix` to apply
+them. See [Storybook override shapes](extension-points.md#storybook-preview-overrides).
+
 ## Fixing CSS Asset URLs
 
 With asset rebasing enabled (the default), `/assets/...` and `@assets/...` are

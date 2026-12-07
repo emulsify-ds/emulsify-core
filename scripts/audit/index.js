@@ -13,6 +13,7 @@ import { auditGeneratedPackageScripts } from './checks/generated-package-scripts
 import { auditLegacyTwigStories } from './checks/legacy-twig-stories.js';
 import { auditProjectConfig } from './checks/project-config.js';
 import { auditStoryDiscovery } from './checks/story-discovery.js';
+import { auditStorybookOverrides } from './checks/storybook-overrides.js';
 import { auditTwigReferences } from './checks/twig-references.js';
 import { auditTwigVolume } from './checks/twig-volume.js';
 import { auditWebpackPatterns } from './checks/webpack-patterns.js';
@@ -31,6 +32,7 @@ export const DEFAULT_TWIG_THRESHOLD = 250;
 
 export const auditChecks = [
   auditProjectConfig,
+  auditStorybookOverrides,
   auditGeneratedPackageScripts,
   auditStoryDiscovery,
   auditLegacyTwigStories,

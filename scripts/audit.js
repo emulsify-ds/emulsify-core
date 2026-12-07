@@ -53,7 +53,7 @@ function usage() {
     [
       '  --root <dir>              Project root to scan. Defaults to the current directory.',
       '  --json                    Print machine-readable JSON.',
-      '  --fix                     Rewrite unambiguous CSS asset URLs to the canonical /assets/... form.',
+      '  --fix                     Rewrite unambiguous CSS asset URLs and legacy Storybook exports.',
       '  --dry-run                 With --fix, report the rewrites without touching files.',
       '  --fail-on <severity>       Exit with code 1 for error, warn, info, or any findings at that threshold.',
       '  --fail-on-found           Compatibility alias for --fail-on any.',

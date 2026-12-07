@@ -105,14 +105,20 @@ export function requiredTwigSpecifier(declarator) {
  *
  * @param {string} source - Story source.
  * @param {string} [filePath=''] - Story file path.
+ * @param {{tokens?: boolean}} [options={}] - Include source tokens when needed for an edit.
  * @returns {{ast: object}|null} Parsed Babel AST, or null on failure.
  */
-export function parseStoryModule(source, filePath = '') {
+export function parseStoryModule(
+  source,
+  filePath = '',
+  { tokens = false } = {},
+) {
   try {
     const ast = parse(source, {
       sourceType: 'module',
       errorRecovery: true,
       plugins: parserPlugins(filePath),
+      tokens,
     });
 
     return { ast };
