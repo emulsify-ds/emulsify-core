@@ -77,8 +77,10 @@ is maintained as a Core 4.x compatibility bridge for installed projects.
 
 The `twig-browser-modules` fixture adds a hoisted `path@0.12.7` to reproduce
 consumer trees where Twig's filesystem loader encounters a Node-oriented
-polyfill. Playwright drives Chromium using the existing Puppeteer-managed
-browser. Run the finite regression with:
+polyfill. Puppeteer drives its managed Chrome by default. Set
+`PUPPETEER_EXECUTABLE_PATH` to use a different Chrome executable.
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` remains accepted as a fallback for one
+release. Run the finite regression with:
 
 ```sh
 npm run fixtures:consumer -- --fixture twig-browser-modules
