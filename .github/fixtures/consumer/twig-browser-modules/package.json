@@ -1,0 +1,14 @@
+{
+  "name": "consumer-twig-browser-modules",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Packed Twig Storybook consumer with a hoisted CommonJS path package",
+  "type": "module",
+  "scripts": {
+    "storybook-build": "storybook build -c node_modules/@emulsify/core/.storybook -o .out"
+  },
+  "dependencies": {
+    "@emulsify/core": "0.0.0-packed-fixture",
+    "path": "0.12.7"
+  }
+}

@@ -571,6 +571,7 @@ describe('Storybook main config', () => {
         dedupe: finalConfig.resolve.dedupe,
         include: finalConfig.optimizeDeps.include,
         exclude: finalConfig.optimizeDeps.exclude,
+        pluginNames: finalConfig.plugins.map((plugin) => plugin.name),
         optimizerPluginNames:
           finalConfig.optimizeDeps.rolldownOptions.plugins.map(
             (plugin) => plugin.name,
@@ -615,6 +616,10 @@ describe('Storybook main config', () => {
     expect(finalConfig.optimizerPluginNames).toContain(
       'emulsify-twig-virtual-modules',
     );
+    expect(finalConfig.optimizerPluginNames).toContain(
+      'emulsify-twig-browser-modules',
+    );
+    expect(finalConfig.pluginNames).toContain('emulsify-twig-browser-modules');
     expect(finalConfig.moduleTypes).toEqual({ '.js': 'jsx' });
     // Vite 8 optimizes with Rolldown; setting esbuildOptions logs a deprecation.
     expect(finalConfig.usesDeprecatedEsbuildOptions).toBe(false);

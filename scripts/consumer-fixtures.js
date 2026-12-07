@@ -319,6 +319,15 @@ function runConsumerFixture({
     }
 
     assertFixtureOutput(projectDir, label, fixture);
+    if (fixture.browserTest) {
+      run(process.execPath, [join(repoRoot, fixture.browserTest), projectDir], {
+        ...fixtureRunOptions(
+          projectDir,
+          `Consumer fixture "${label}" failed browser assertions.`,
+        ),
+        stdio: 'inherit',
+      });
+    }
     console.log(`Consumer fixture passed: ${label}`);
   } finally {
     rmSync(projectDir, { force: true, recursive: true });
