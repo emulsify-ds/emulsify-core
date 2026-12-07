@@ -2,9 +2,9 @@
 name: CI
 on:
   push:
-    branches: [develop, main]
+    branches: [develop, main, codex/release-4.6.0]
   pull_request:
-    branches: [4.x, develop, main]
+    branches: [4.x, develop, main, codex/release-4.6.0]
 
 # Supersede runs for the same PR; each integration push has its own group.
 # Unique push groups also prevent replacement of pending integration runs.
