@@ -28,12 +28,18 @@ export function auditProjectConfig(context) {
     );
   }
 
-  if (error) {
+  const { projectConfigError } = env;
+  const configError = projectConfigError ?? error;
+  if (configError) {
     findings.push(
       makeFinding({
         id: 'project-config-resolution-failed',
         severity: 'error',
-        message: `Unable to resolve project.emulsify.json: ${error.message || error}`,
+        message: `Unable to resolve project.emulsify.json: ${configError.message || configError}`,
+        ...(projectConfigError && {
+          filePath: projectConfigError.path,
+          line: projectConfigError.line,
+        }),
       }),
     );
   }

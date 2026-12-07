@@ -5,6 +5,7 @@ import {
   mergeReactSingletonOptimizeDeps,
   mergeReactSingletonResolve,
 } from '../config/vite/utils/react-singleton.js';
+import { reportProjectConfigError } from '../config/vite/plugins/reporter/index.js';
 import { createDevServerLogger } from '../config/vite/plugins/reporter/vite-logger.js';
 import { STORYBOOK_VITE_ASSETS_DIR } from '../config/vite/plugins/assets/storybook-output.js';
 import { makeGeneratedDistFilesPlugin } from './main-static-assets.js';
@@ -132,6 +133,7 @@ export function createViteFinal(resolvedStorybookEnv) {
   return async function viteFinal(config, { configType } = {}) {
     const { createLogger, mergeConfig } = await import('vite');
     const env = resolvedStorybookEnv;
+    reportProjectConfigError(env);
     const storybookBuildConfig = config?.build || {};
 
     // Keep using the `serve` branch of the shared Vite config here. Storybook

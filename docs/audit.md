@@ -118,6 +118,14 @@ and normalized finding shape. Its `files` counts describe only that focused
 story scan, and its existing `--fail-on-found` option remains the way to make
 migration candidates fail the command.
 
+## Project Configuration Findings
+
+An unreadable or malformed `project.emulsify.json` produces a
+`project-config-resolution-failed` error. The finding points to the file and
+reports the read or parse failure. When Node reports a line number, the JSON
+finding includes it in `line`. The audit continues with the fallback
+configuration, and `--fail-on error` makes this finding fail the command.
+
 ## Failure Thresholds
 
 For the combined `emulsify-audit` command, `--fail-on` controls whether a
