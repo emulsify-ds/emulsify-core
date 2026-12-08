@@ -7,6 +7,13 @@ For repeated developer-workload measurements, use the opt-in
 The [4.5.0 measurements](releases/4.5.0-performance.md) distinguish release
 behavior changes from the measured grouped-resolver optimization.
 
+## Accessibility Checks
+
+The accessibility runner reuses one browser and opens a separate page for each
+story. The default concurrency of two checks limits how many pages are scanned
+at the same time. The browser benchmark measures run duration and sampled peak
+browser memory. [Browser benchmark instructions](../scripts/benchmarks/README.md#run-the-workloads)
+
 ## Development Sourcemaps
 
 `vite build --watch` leaves JavaScript and CSS readable and emits external maps

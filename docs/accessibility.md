@@ -23,6 +23,19 @@ count as reportable findings, and failed checks do not count as clean scans.
 Reportable findings or execution failures produce a nonzero exit status. The
 runner finishes its checks before closing the temporary Storybook server.
 
+## Browser Lifecycle
+
+Core launches one browser for the run using Pa11y's version of Puppeteer and the
+project's existing `pa11y.chromeLaunchConfig` settings. Each story gets its own
+page, and `concurrency` still limits how many checks run at once. With the
+default temporary browser profile, each page gets an isolated browser context
+so cookies and local storage stay separate between stories. A project that
+supplies `pa11y.browser` manages that browser's lifecycle.
+
+If a Core-owned browser disconnects, affected checks appear as execution
+failures. Core launches up to one replacement for the remaining stories and
+closes the browsers it started after all checks finish.
+
 ## Linux Browser Dependencies
 
 Pa11y 10 uses Puppeteer's Chrome browser. Linux hosts and containers also need

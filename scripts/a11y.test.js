@@ -4,6 +4,7 @@
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { get } from 'http';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'os';
 import path from 'path';
 import pa11y from 'pa11y';
@@ -26,7 +27,13 @@ import {
 } from './a11y.js';
 
 jest.spyOn(global.process, 'exit').mockImplementation(() => {});
-jest.mock('pa11y', () => jest.fn());
+jest.mock('pa11y', () =>
+  Object.assign(jest.fn(), { defaults: { chromeLaunchConfig: {} } }),
+);
+jest.mock('node:module', () => ({ createRequire: jest.fn() }));
+
+const pa11yManifest = '/dependencies/pa11y/package.json';
+const launch = jest.fn();
 jest.spyOn(global.console, 'log').mockImplementation(() => {});
 const { ignore, storybookBuildDir, pa11y: pa11yConfig } = a11yConfig;
 
@@ -74,6 +81,20 @@ describe('a11y', () => {
     global.console.log.mockClear();
     global.process.exit.mockClear();
     pa11y.mockClear();
+    createRequire.mockReset();
+    createRequire.mockImplementation((from) =>
+      from === pa11yManifest
+        ? () => ({ launch })
+        : { resolve: () => pa11yManifest },
+    );
+    launch.mockReset().mockResolvedValue({
+      connected: true,
+      close: jest.fn().mockResolvedValue(undefined),
+      createBrowserContext: jest.fn().mockResolvedValue({
+        newPage: jest.fn().mockResolvedValue({}),
+        close: jest.fn().mockResolvedValue(undefined),
+      }),
+    });
     applyProjectA11yConfig({ concurrency: 2 });
     process.exitCode = 0;
   });
@@ -385,6 +406,102 @@ describe('a11y', () => {
     } finally {
       await server.close();
     }
+  });
+
+  describe('shared browser configuration', () => {
+    afterEach(() => {
+      applyProjectA11yConfig({
+        pa11y: { browser: null, chromeLaunchConfig: undefined, page: null },
+      });
+    });
+
+    it('uses Pa11y’s Puppeteer and closes one browser after passing launch options through', async () => {
+      const chromeLaunchConfig = {
+        executablePath: '/project/managed-chromium',
+        args: ['--no-sandbox'],
+        headless: 'shell',
+      };
+      const pa11yRequire = {
+        resolve: jest.fn().mockReturnValue(pa11yManifest),
+      };
+      const requirePuppeteer = jest.fn().mockReturnValue({ launch });
+      createRequire
+        .mockReturnValueOnce(pa11yRequire)
+        .mockReturnValueOnce(requirePuppeteer);
+      applyProjectA11yConfig({ pa11y: { chromeLaunchConfig } });
+      pa11y.mockResolvedValue({ issues: [], pageUrl: 'clean' });
+
+      await lintReportAndExit(['first', 'second', 'third']);
+
+      expect(pa11yRequire.resolve).toHaveBeenCalledWith('pa11y/package.json');
+      expect(createRequire).toHaveBeenLastCalledWith(pa11yManifest);
+      expect(requirePuppeteer).toHaveBeenCalledWith('puppeteer');
+      expect(launch).toHaveBeenCalledTimes(1);
+      expect(launch).toHaveBeenCalledWith(chromeLaunchConfig);
+      const browser = await launch.mock.results[0].value;
+      expect(pa11y.mock.calls.map(([, options]) => options.browser)).toEqual([
+        browser,
+        browser,
+        browser,
+      ]);
+      expect(browser.close).toHaveBeenCalledTimes(1);
+    });
+
+    it('preserves Pa11y’s default launch options when no override is configured', async () => {
+      pa11y.mockResolvedValue({ issues: [], pageUrl: 'clean' });
+
+      await lintReportAndExit(['first']);
+
+      expect(launch).toHaveBeenCalledWith(pa11y.defaults.chromeLaunchConfig);
+    });
+
+    it('leaves the project’s configured browser and page open', async () => {
+      const browser = { close: jest.fn(), newPage: jest.fn() };
+      const page = { close: jest.fn() };
+      applyProjectA11yConfig({ pa11y: { browser, page } });
+      pa11y.mockResolvedValue({ issues: [], pageUrl: 'clean' });
+
+      await lintReportAndExit(['first']);
+
+      expect(pa11y).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({ browser, page }),
+      );
+      expect(launch).not.toHaveBeenCalled();
+      expect(browser.close).not.toHaveBeenCalled();
+      expect(page.close).not.toHaveBeenCalled();
+    });
+
+    it('leaves invalid page-only overrides to Pa11y’s existing validation', async () => {
+      const page = { close: jest.fn() };
+      const cause = new Error(
+        'The page option must only be set alongside the browser option',
+      );
+      applyProjectA11yConfig({ pa11y: { page } });
+      pa11y.mockRejectedValueOnce(cause);
+
+      await expect(lintReportAndExit(['first'])).rejects.toMatchObject({
+        errors: [expect.objectContaining({ storyId: 'first', cause })],
+      });
+
+      expect(pa11y.mock.calls[0][1].browser).toBeFalsy();
+      expect(launch).not.toHaveBeenCalled();
+    });
+
+    it('keeps an explicitly configured Chrome profile on the default context', async () => {
+      const chromeLaunchConfig = { userDataDir: '/project/chrome-profile' };
+      applyProjectA11yConfig({ pa11y: { chromeLaunchConfig } });
+      pa11y.mockResolvedValue({ issues: [], pageUrl: 'clean' });
+
+      await lintReportAndExit(['first']);
+
+      expect(launch).toHaveBeenCalledWith(chromeLaunchConfig);
+      const browser = await launch.mock.results[0].value;
+      expect(pa11y.mock.calls[0][1]).toMatchObject({ browser });
+      expect(pa11y.mock.calls[0][1].page).toBeFalsy();
+      expect(browser.createBrowserContext).not.toHaveBeenCalled();
+      expect(browser.close).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('runs linter, reports on issues, and exits with code "1" if valid issues are found', async () => {
