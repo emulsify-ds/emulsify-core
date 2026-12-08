@@ -1,16 +1,8 @@
 /**
- * @file Project-level Vite extension loader.
- *
- * Loads optional project-level Vite plugin extensions from:
- *   config/emulsify-core/vite/plugins.(mjs|js|cjs)
- *
- * Supported shapes in that file:
- *   1) export default [vitePlugin(), ...]
- *   2) export default (ctx) => [vitePlugin(), ...]
- *   3) module.exports = [ ... ]
- *   4) export const extendConfig = (config, ctx) => patchObject
+ * @file Load project Vite plugins and config patches from JavaScript or TypeScript.
  */
 
+import { isPromise } from 'node:util/types';
 import { isAbsolute, normalize, relative, resolve } from 'path';
 import { pathToFileURL } from 'url';
 import { createRequire } from 'module';
@@ -20,6 +12,8 @@ const extensionCandidates = [
   'config/emulsify-core/vite/plugins.mjs',
   'config/emulsify-core/vite/plugins.js',
   'config/emulsify-core/vite/plugins.cjs',
+  'config/emulsify-core/vite/plugins.mts',
+  'config/emulsify-core/vite/plugins.ts',
 ];
 
 /**
@@ -115,7 +109,10 @@ async function loadModule(absPath) {
  * @returns {*} Supported default export shape.
  */
 function defaultExport(mod) {
-  const raw = mod?.default ?? mod;
+  // Native import and require(esm) return module namespaces. Named exports
+  // alone are not a default plugin, even if one of them is called name.
+  const raw =
+    mod?.default ?? (mod?.[Symbol.toStringTag] === 'Module' ? undefined : mod);
   if (
     raw &&
     typeof raw === 'object' &&
@@ -143,6 +140,40 @@ function extendConfigExport(mod) {
 }
 
 /**
+ * Preserve the original failure and identify the extension that produced it.
+ *
+ * @template T
+ * @param {string} candidate - Absolute extension file path.
+ * @param {string} operation - Module load or export being processed.
+ * @param {() => T | Promise<T>} run - Operation to execute.
+ * @returns {Promise<T>} The operation's result.
+ */
+async function withExtensionContext(candidate, operation, run) {
+  try {
+    return await run();
+  } catch (cause) {
+    throw new Error(
+      `Vite extension "${candidate}" failed ${operation}: ${cause?.message ?? String(cause)}`,
+      { cause },
+    );
+  }
+}
+
+/**
+ * Observe promise rejections until Vite consumes the original plugin options.
+ *
+ * @param {import('vite').PluginOption} option - Project plugin option.
+ */
+function observePluginPromises(option) {
+  if (Array.isArray(option)) {
+    option.forEach(observePluginPromises);
+  } else if (isPromise(option)) {
+    // An async config patch can yield before Vite consumes these options.
+    option.then(observePluginPromises, () => {});
+  }
+}
+
+/**
  * Load user-supplied plugins and an optional config patcher.
  *
  * @param {object} ctx - Context passed to project plugin factories.
@@ -159,19 +190,43 @@ export async function loadProjectExtensions(ctx = {}) {
 
   if (!candidate) return { projectPlugins: [] };
 
-  const mod = await loadModule(candidate);
+  const mod = await withExtensionContext(
+    candidate,
+    'loading its "default" and "extendConfig" exports',
+    () => loadModule(candidate),
+  );
+  const projectPlugins = await withExtensionContext(
+    candidate,
+    'calling the "default" export',
+    async () => {
+      const raw = defaultExport(mod);
+      const plugins = await (typeof raw === 'function' ? raw(ctx) : raw);
+      if (Array.isArray(plugins)) {
+        observePluginPromises(plugins);
+        return plugins;
+      }
+      return plugins &&
+        typeof plugins === 'object' &&
+        typeof plugins.name === 'string'
+        ? [plugins]
+        : [];
+    },
+  );
 
-  // Normalize supported default export shapes into a plugin array.
-  let projectPlugins = [];
-  const raw = defaultExport(mod);
-  if (Array.isArray(raw)) {
-    projectPlugins = raw;
-  } else if (typeof raw === 'function') {
-    projectPlugins = raw(ctx) || [];
-  }
-
-  // Named extendConfig export lets projects patch the assembled Vite config.
-  const extendConfig = extendConfigExport(mod);
+  const patchConfig = await withExtensionContext(
+    candidate,
+    'reading the "extendConfig" export',
+    () => extendConfigExport(mod),
+  );
+  const extendConfig = patchConfig
+    ? function (...args) {
+        return withExtensionContext(
+          candidate,
+          'calling the "extendConfig" export',
+          () => patchConfig.apply(this, args),
+        );
+      }
+    : undefined;
 
   return { projectPlugins, extendConfig };
 }

@@ -108,7 +108,7 @@ async function createViteConfig({ command, isStorybookBuild = false } = {}) {
   /**
    * @type {{
    *   projectPlugins: import('vite').PluginOption[],
-   *   extendConfig?: (base: import('vite').UserConfig, ctx: { env: EmulsifyEnv }) => import('vite').UserConfig
+   *   extendConfig?: (base: import('vite').UserConfig, ctx: { env: EmulsifyEnv }) => Promise<import('vite').UserConfig>
    * }}
    */
   const { projectPlugins, extendConfig } = await loadProjectExtensions({
@@ -277,7 +277,9 @@ async function createViteConfig({ command, isStorybookBuild = false } = {}) {
   // Let project extensions patch the final Vite config.
   /** @type {import('vite').UserConfig} */
   const extensionPatch =
-    typeof extendConfig === 'function' ? extendConfig(base, { env }) || {} : {};
+    typeof extendConfig === 'function'
+      ? (await extendConfig(base, { env })) || {}
+      : {};
   const patched =
     typeof extendConfig === 'function'
       ? mergeConfig(base, extensionPatch)

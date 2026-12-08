@@ -6,11 +6,11 @@ Emulsify Core provides shared Vite and Storybook conventions. Project-specific f
 
 Project-level extension locations live under `config/emulsify-core`:
 
-| Extension Type              | Directory                                          | Why                                                                                |
-| --------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Vite plugins/config patches | `config/emulsify-core/vite/plugins.(mjs\|js\|cjs)` | Build-time Vite extensions are loaded only by Node/Vite.                           |
-| Storybook overrides         | `config/emulsify-core/storybook/...`               | Storybook preview/head overrides are project-facing assets that Storybook imports. |
-| A11y config                 | `config/emulsify-core/a11y.config.js`              | Configure Pa11y ignores, manual Storybook IDs, and Storybook discovery behavior.   |
+| Extension Type              | Directory                             | Why                                                                                |
+| --------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------- |
+| Vite plugins/config patches | `config/emulsify-core/vite/`          | Build-time Vite extensions are loaded only by Node/Vite.                           |
+| Storybook overrides         | `config/emulsify-core/storybook/...`  | Storybook preview/head overrides are project-facing assets that Storybook imports. |
+| A11y config                 | `config/emulsify-core/a11y.config.js` | Configure Pa11y ignores, manual Storybook IDs, and Storybook discovery behavior.   |
 
 Vite extensions should use `config/emulsify-core/vite/`. Storybook overrides should continue using `config/emulsify-core/storybook/`, and the a11y script continues to read `config/emulsify-core/a11y.config.js`.
 
@@ -38,13 +38,17 @@ independent of the concurrency setting and is not required for existing themes.
 
 ## Vite Plugins And Config Patches
 
-Projects can extend the shared Vite config with one of these files:
+Core loads the first existing file in this order.
 
-- `config/emulsify-core/vite/plugins.mjs`
-- `config/emulsify-core/vite/plugins.js`
-- `config/emulsify-core/vite/plugins.cjs`
+1. `config/emulsify-core/vite/plugins.mjs`
+2. `config/emulsify-core/vite/plugins.js`
+3. `config/emulsify-core/vite/plugins.cjs`
+4. `config/emulsify-core/vite/plugins.mts`
+5. `config/emulsify-core/vite/plugins.ts`
 
-Supported plugin shapes:
+The default export can be a Vite `PluginOption` or a factory that receives
+the project context and returns one. Plugin options include individual plugins,
+nested arrays, falsy entries such as `false`, and promises.
 
 ```js
 export default [myVitePlugin()];
@@ -65,6 +69,62 @@ export const extendConfig = (config, { env }) => ({
 ```
 
 Use plugin arrays for normal framework integration. Use `extendConfig()` only when a plugin does not expose the needed config directly.
+
+### TypeScript extensions
+
+A `plugins.ts` file can use type annotations and type-only imports.
+
+```ts
+import type { Plugin } from 'vite';
+
+type ProjectContext = { env: { machineName: string } };
+
+export default ({ env }: ProjectContext): Plugin => ({
+  name: 'project-name',
+  config: () => ({
+    define: {
+      __PROJECT_NAME__: JSON.stringify(env.machineName),
+    },
+  }),
+});
+```
+
+Node 24 loads these files with native type stripping. Use erasable syntax
+such as annotations and interfaces. Enums, namespaces with runtime code, and
+constructor parameter properties require transpilation. Use `import type` for
+type-only imports and explicit file extensions for relative imports. Node
+ignores `tsconfig.json` path aliases.
+
+A `.mts` file is always an ES module. A `.ts` file follows the same module
+rules as a `.js` file. Choose `.mts` for an ES module extension in a CommonJS
+package or a package without a declared module type. [Node.js TypeScript documentation](https://nodejs.org/download/release/v24.18.0/docs/api/typescript.html#type-stripping)
+
+### Async extensions
+
+Core awaits the plugin factory and the `extendConfig()` patch. For example,
+an extension can load a local plugin and read build-time settings.
+
+```js
+import { readFile } from 'node:fs/promises';
+
+export default async ({ env }) => {
+  const { default: projectPlugin } = await import('./project-plugin.mjs');
+  return [projectPlugin({ env })];
+};
+
+export const extendConfig = async () => {
+  const tokens = await readFile(
+    new URL('./tokens.json', import.meta.url),
+    'utf8',
+  );
+
+  return {
+    define: {
+      __PROJECT_TOKENS__: JSON.stringify(JSON.parse(tokens)),
+    },
+  };
+};
+```
 
 ## Tailwind CSS
 
