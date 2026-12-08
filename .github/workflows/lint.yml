@@ -2,9 +2,9 @@
 name: CI
 on:
   push:
-    branches: [develop, main, codex/release-4.6.0]
+    branches: [develop, main]
   pull_request:
-    branches: [4.x, develop, main, codex/release-4.6.0]
+    branches: [4.x, develop, main]
 
 # Supersede runs for the same PR; each integration push has its own group.
 # Unique push groups also prevent replacement of pending integration runs.
@@ -254,7 +254,7 @@ jobs:
 
   windows:
     runs-on: windows-latest
-    # Report existing Windows failures without blocking 4.6.0.
+    # Report Windows failures while this job is advisory.
     continue-on-error: true
     timeout-minutes: 30
     defaults:
