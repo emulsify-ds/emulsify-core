@@ -25,6 +25,7 @@ questions, evidence, and next actions; its options are not support commitments.
 | [Performance](performance.md)                            | Understanding sourcemaps, eager Twig imports, Tailwind scanning, copied files, and fixture validation.                         |
 | [Native Twig Extensions](native-twig-extensions.md)      | Using `bem()`, `add_attributes()`, Storybook `include()`/`source()`, and `switch/case/default/endswitch` in Twig.js.           |
 | [Twig/PHP Parity](twig-php-parity.md)                    | Checking which native Twig helpers match the pinned Drupal/Tools behavior and which cases need review.                         |
+| [Working With Coding Agents](coding-agents.md)           | Using installed Emulsify tools safely and adding guidance to a theme or design system.                                         |
 | [Component Inspector](component-inspector.md)            | Listing recognized Twig component templates, exact references, shorthand collisions, and expected output paths.                |
 | [Project Audit](audit.md)                                | Running human or versioned JSON project audits and configuring CI failure thresholds.                                          |
 | [Release Verification](release.md)                       | Running 4.x release checks, tarball smoke tests, and semantic-release dry runs before publishing.                              |
