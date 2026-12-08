@@ -277,4 +277,8 @@ jobs:
         run: npm test
       - name: Build mixed Storybook fixture
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        env:
+          # Storybook resolves static directories relative to the fixture.
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: npm run fixtures:release -- --fixture mixed-storybook
