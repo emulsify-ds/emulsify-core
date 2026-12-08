@@ -48,12 +48,17 @@ child-process output is printed when a fixture fails.
 The checked-in fixtures intentionally contain only the project structure and
 scripts needed to preserve the dependency contract:
 
-| Fixture           | Consumer model                                    | Finite scripts executed automatically               |
-| ----------------- | ------------------------------------------------- | --------------------------------------------------- |
-| `whisk-drupal`    | `emulsify-ds/emulsify-drupal/whisk`               | `lint-js`, `lint-styles`, `test`, and `a11y`        |
-| `none`            | A generated `none` platform theme                 | `build`                                             |
-| `wordpress-twig`  | `emulsify-ds/emulsify-wordpress/whisk`            | `build`                                             |
-| `mixed-storybook` | A mixed Twig, React, and custom-element Storybook | `storybook-build` with each supported React version |
+| Fixture                | Consumer model                                              | Finite checks executed automatically                                                                                                  |
+| ---------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `whisk-drupal`         | `emulsify-ds/emulsify-drupal/whisk`                         | `lint-js`, `lint-styles`, `test`, `a11y`, `a11y-wcag22`, `audit`, and `audit:twig-stories`                                            |
+| `none`                 | A generated `none` platform theme                           | `build`                                                                                                                               |
+| `wordpress-twig`       | `emulsify-ds/emulsify-wordpress/whisk`                      | `build`                                                                                                                               |
+| `mixed-storybook`      | A mixed Twig, React, and custom-element Storybook           | `storybook-build` with each supported React version                                                                                   |
+| `twig-browser-modules` | A Twig Storybook consumer with `path@0.12.7` hoisted by npm | `storybook-build` and the [Twig browser-module regression](#twig-browser-module-regression) in `scripts/test-twig-browser-modules.js` |
+
+The runner reads [`config/consumer-contract.json`](../config/consumer-contract.json).
+Update this table when the configuration changes a consumer model or its
+verification checks.
 
 The Drupal fixture's `a11y` command first performs its Vite and Storybook builds,
 serves the built Storybook on a loopback HTTP origin, and runs Pa11y with axe
@@ -64,14 +69,34 @@ also proves the generated consumer can use Core's hoisted Jest and jsdom stack.
 Long-running or side-effecting scripts such as `develop`, `vite`, `storybook`,
 `coverage`, and `twatch` remain present in the representative Whisk manifest so
 the metadata test can prove that every script named by the dependency contract
-still exists. The fixture runner executes only the finite scripts listed in
-each fixture's `verify` field.
+still exists. The fixture runner executes the finite scripts in each fixture's
+`verify` field and the separate browser check if it has a `browserTest` field.
 
 The `emulsify` binary is deliberately absent from the Whisk script table:
 current representative Whisk scripts do not invoke it. Global or direct
 installation of `@emulsify/cli` remains the supported path for running
 `emulsify init` before a Core-backed project exists. The transitive local binary
 is maintained as a Core 4.x compatibility bridge for installed projects.
+
+### Twig Browser Module Regression
+
+The `twig-browser-modules` fixture adds a hoisted `path@0.12.7` to reproduce
+consumer trees where Twig's filesystem loader encounters a Node-oriented
+polyfill. Puppeteer drives its managed Chrome by default. Set
+`PUPPETEER_EXECUTABLE_PATH` to use a different Chrome executable.
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` remains accepted as a fallback for one
+release. Run the finite regression with:
+
+```sh
+npm run fixtures:consumer -- --fixture twig-browser-modules
+```
+
+It renders a Twig story in the static Storybook build and dev server. With
+Core's scoped resolver enabled, neither logs `Missing fs and path modules`.
+The check then disables only that resolver through the documented project
+Storybook override and requires the warning in both modes. After uninstalling
+`path`, the same unmodified Twig runtime must render silently using Vite's
+browser stub. Every server and browser is closed before the fixture exits.
 
 ### React Peer Matrix
 

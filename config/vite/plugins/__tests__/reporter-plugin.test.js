@@ -172,6 +172,45 @@ describe('develop reporter plugin gating', () => {
     expect(banner).not.toContain('output');
   });
 
+  it.each([
+    { name: 'theme watch', watch: {}, isStorybookBuild: false },
+    { name: 'theme build', watch: null, isStorybookBuild: false },
+    { name: 'Storybook build', watch: null, isStorybookBuild: true },
+  ])(
+    'warns once about an unreadable config in $name',
+    ({ name, watch, isStorybookBuild }) => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        const env = {
+          platform: 'none',
+          SDC: false,
+          outputStrategy: 'dist',
+          isStorybookBuild,
+          projectConfigError: {
+            path: `/project/${name}/project.emulsify.json`,
+            message: 'Unexpected token at line 2 column 6',
+            line: 2,
+            column: 6,
+          },
+        };
+        const config = resolvedConfig({ watch });
+        createHarness(env).plugin.configResolved(config);
+        createHarness(env).plugin.configResolved(config);
+
+        expect(warn).toHaveBeenCalledTimes(1);
+        const [message] = warn.mock.calls[0];
+        expect(message).toContain('project.emulsify.json');
+        expect(message).toContain('Ignored');
+        expect(message).toContain('"Unexpected token at line 2 column 6"');
+        expect(message).toContain('platform none');
+        expect(message).toContain('SDC off');
+        expect(message).toContain('output strategy dist');
+      } finally {
+        warn.mockRestore();
+      }
+    },
+  );
+
   it('reports each cycle exactly once across overlapping lifecycle hooks', () => {
     const { plugin, lines } = createHarness();
 
@@ -466,6 +505,54 @@ describe('develop reporter output', () => {
 
     expect(lines).toEqual([
       '  14:31:22 ~ src/components/card/card.scss · rebuilt in 84ms',
+    ]);
+  });
+
+  it('attributes package files only for the first watch summary', () => {
+    const { plugin, lines, advance } = createHarness();
+    const readModules = jest.fn(() => ({
+      '/project/node_modules/lit/index.js': { renderedLength: 42 },
+    }));
+    const bundle = {
+      'card.js': { type: 'chunk', isEntry: true, code: 'x'.repeat(20) },
+      'vendor.js': {
+        type: 'chunk',
+        isEntry: false,
+        code: 'y'.repeat(60),
+        get modules() {
+          return readModules();
+        },
+      },
+      'font.woff2': {
+        type: 'asset',
+        source: new Uint8Array(80),
+        originalFileNames: ['node_modules/storybook/assets/font.woff2'],
+      },
+    };
+
+    plugin.configResolved({ ...resolvedConfig(), root: '/project' });
+    expect(lines.join('\n')).not.toContain('packages');
+    plugin.buildStart();
+    writeBundle(plugin, {}, bundle);
+
+    expect(lines.join('\n')).toContain(
+      '3 files · 160 B · largest card.js 20 B',
+    );
+    expect(lines.filter((line) => line.includes('packages'))).toEqual([
+      '      packages    2 packages · 140 B · largest storybook/assets/font.woff2 80 B',
+    ]);
+    expect(readModules).toHaveBeenCalled();
+
+    lines.length = 0;
+    readModules.mockClear();
+    plugin.buildStart();
+    plugin.watchChange('/project/src/components/card/card.js');
+    advance(84);
+    writeBundle(plugin, {}, bundle);
+
+    expect(readModules).not.toHaveBeenCalled();
+    expect(lines).toEqual([
+      '  14:31:22 ~ src/components/card/card.js · rebuilt in 84ms',
     ]);
   });
 

@@ -2,21 +2,28 @@
  * @file Storybook preview configuration shared by Emulsify projects.
  */
 
-import { getRules } from 'axe-core';
 import { defaultDecorateStory, useEffect } from 'storybook/preview-api';
 import Twig from 'twig';
+import { axeRules } from 'virtual:emulsify-axe-rules';
 import { twigExtensionInstallers } from 'virtual:emulsify-twig-extension-installers';
 import {
+  mergePreviewAnnotations,
   mergePreviewParameters,
+  normalizePreviewAnnotations,
   normalizePreviewOverrideModule,
 } from '../src/storybook/preview-parameters.js';
 import {
   applyStoryDecorators,
   renderPreviewStory,
 } from '../src/storybook/preview-decorator.js';
+import { warnUnsupportedStorybookOverrideExtensions } from '../src/storybook/override-diagnostics.js';
 import { attachStorybookBehaviors } from '../src/storybook/platform-behaviors.js';
 import { setupTwig } from '../src/storybook/twig/setup.js';
-import { fetchCSSFiles, getStorybookPlatformAdapter } from './utils.js';
+import {
+  fetchCSSFiles,
+  getEmulsifyEnvironment,
+  getStorybookPlatformAdapter,
+} from './utils.js';
 
 const previewOverrideModules = import.meta.glob(
   [
@@ -28,7 +35,18 @@ const previewOverrideModules = import.meta.glob(
   { eager: true },
 );
 const [previewOverrideModule] = Object.values(previewOverrideModules);
-const externalOverrides = normalizePreviewOverrideModule(previewOverrideModule);
+if (!previewOverrideModule) {
+  warnUnsupportedStorybookOverrideExtensions(
+    'preview.js',
+    getEmulsifyEnvironment().ignoredStorybookPreviewOverrides,
+  );
+}
+const externalOverrides = normalizePreviewOverrideModule(
+  previewOverrideModule,
+  {
+    warnOnIgnored: true,
+  },
+);
 
 /**
  * Active platform behavior used by the shared preview decorators.
@@ -53,33 +71,6 @@ const platformBehaviorShimReady = platformAdapter.loadDrupalBehaviorShim
 const configuredTwigExtensions = twigExtensionInstallers;
 
 /**
- * Filters accessibility rules by matching tags.
- * @param {string[]} [tags=[]] List of WCAG rule tags to enable.
- * @returns {{id: string, enabled: boolean}[]} Array of rule configurations.
- */
-function enableRulesByTag(tags = []) {
-  const allRules = getRules();
-  return allRules.map((rule) =>
-    tags.some((t) => rule.tags.includes(t))
-      ? { id: rule.ruleId, enabled: true }
-      : { id: rule.ruleId, enabled: false },
-  );
-}
-
-/**
- * Precomputed Axe accessibility rules enabled by default.
- * @type {{id: string, enabled: boolean}[]}
- */
-const AxeRules = enableRulesByTag([
-  'wcag2a',
-  'wcag2aa',
-  'wcag21a',
-  'wcag21aa',
-  'wcag22aa',
-  'best-practice',
-]);
-
-/**
  * Storybook React wraps story functions in React elements before decorators run.
  * Preserve that React-safe behavior while giving old stringifying decorators a
  * useful string result for legacy Twig stories.
@@ -92,34 +83,42 @@ export const applyDecorators = (storyFn, decorators) =>
   applyStoryDecorators(defaultDecorateStory, storyFn, decorators);
 
 /**
- * Storybook decorators to apply platform-specific behavior after each story render.
- * @type {Array<import('@storybook/react').Decorator>}
+ * Attach platform behavior on mount and args updates, and render legacy Twig
+ * HTML through Core before the result reaches the project wrappers.
+ * @type {import('@storybook/react').Decorator}
  */
-export const decorators = [
-  /**
-   * Decorator that attaches platform behavior on story mount and args updates.
-   * Legacy Twig stories that return HTML strings are wrapped so React
-   * Storybook renders them as markup while projects migrate to renderTwig().
-   *
-   * @param {Function} Story The story component to render.
-   * @param {object} context Story context including args.
-   * @returns {*} Rendered story.
-   */
-  (Story, context) => {
-    const { args } = context;
+const platformDecorator = (Story, context) => {
+  const { args } = context;
 
-    useEffect(() => {
-      void attachStorybookBehaviors({
-        adapter: platformAdapter,
-        behaviorShimReady: platformBehaviorShimReady,
-      });
-    }, [args]);
-
-    return renderPreviewStory(Story, context, {
-      platformAdapter,
+  useEffect(() => {
+    void attachStorybookBehaviors({
+      adapter: platformAdapter,
+      behaviorShimReady: platformBehaviorShimReady,
     });
-  },
-];
+  }, [args]);
+
+  return renderPreviewStory(Story, context, {
+    platformAdapter,
+  });
+};
+
+// Storybook wraps earlier decorators in later ones. Put Core inside project
+// decorators so React wrappers receive the normalized story result.
+export const {
+  decorators,
+  loaders,
+  beforeEach,
+  beforeAll,
+  globalTypes,
+  initialGlobals,
+  args,
+  argTypes,
+  argTypesEnhancers,
+  tags,
+} = mergePreviewAnnotations(
+  { decorators: [platformDecorator] },
+  normalizePreviewAnnotations(previewOverrideModule),
+);
 
 /**
  * Default Storybook parameters before applying overrides.
@@ -131,7 +130,7 @@ const defaultParams = {
     config: {
       detailedReport: true,
       detailedReportOptions: { html: true },
-      rules: AxeRules,
+      rules: axeRules,
     },
   },
   layout: 'fullscreen',

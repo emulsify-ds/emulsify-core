@@ -7,6 +7,13 @@ For repeated developer-workload measurements, use the opt-in
 The [4.5.0 measurements](releases/4.5.0-performance.md) distinguish release
 behavior changes from the measured grouped-resolver optimization.
 
+## Accessibility Checks
+
+The accessibility runner reuses one browser and opens a separate page for each
+story. The default concurrency of two checks limits how many pages are scanned
+at the same time. The browser benchmark measures run duration and sampled peak
+browser memory. [Browser benchmark instructions](../scripts/benchmarks/README.md#run-the-workloads)
+
 ## Development Sourcemaps
 
 `vite build --watch` leaves JavaScript and CSS readable and emits external maps
@@ -30,6 +37,13 @@ that value without changing the selector or declaration's source line.
 
 Development maps remain on disk for devtools but are excluded from reporter
 counts, sizes, largest-file summaries, verbose listings, and rebuild details.
+
+## Storybook Accessibility
+
+Core computes the default accessibility rule list in Node when it configures
+Storybook. The preview receives the rule data from Vite, and Storybook's
+accessibility addon loads the axe engine when it runs a scan. Projects can
+continue to override `parameters.a11y` in their preview configuration.
 
 ## Storybook Twig Imports
 
@@ -82,6 +96,10 @@ major release.
 Storybook eagerly imports CSS from the selected render path by default so component styles are available in the iframe. `none` and `wordpress` projects load compiled CSS from `dist/**/*.css`. Drupal projects that mirror component output load component CSS from `components/**/*.css` and shared compiled CSS from `dist/**/*.css` excluding `dist/components/**/*.css`, because `dist/components` and root `components` represent the same component CSS through different paths.
 
 The eager glob performs the CSS imports directly; no runtime iteration is needed after the glob runs.
+
+If the selected import fails, the preview logs one `[emulsify]` error in the
+browser console with the loader (`components` or `dist`) and the original error
+message. Storybook can still render the story.
 
 Projects with very large CSS libraries can opt out and import CSS from their own Storybook preview override:
 

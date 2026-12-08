@@ -3,6 +3,11 @@
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+
+const require = createRequire(import.meta.url);
 
 /**
  * Build a default failed-command message.
@@ -75,4 +80,18 @@ export function run(command, args = [], options = {}) {
   }
 
   return result;
+}
+
+/**
+ * Execute the repository's locked npm CLI directly through Node.
+ *
+ * @param {string[]} [args=[]] - npm CLI arguments.
+ * @param {object} [options={}] - Process options accepted by run().
+ * @returns {*} The npm process result or stdout.
+ */
+export function runNpm(args = [], options = {}) {
+  const manifestPath = require.resolve('npm/package.json');
+  const { bin } = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  const npmCli = join(dirname(manifestPath), bin.npm);
+  return run(process.execPath, [npmCli, ...args], options);
 }

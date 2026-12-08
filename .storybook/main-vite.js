@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import path from 'path';
 import viteConfig from '../config/vite/vite.config.js';
 import { twigExtensionModuleSpecifiers } from '../config/vite/plugins/twig/extensions.js';
@@ -5,9 +6,13 @@ import {
   mergeReactSingletonOptimizeDeps,
   mergeReactSingletonResolve,
 } from '../config/vite/utils/react-singleton.js';
+import { reportProjectConfigError } from '../config/vite/plugins/reporter/index.js';
 import { createDevServerLogger } from '../config/vite/plugins/reporter/vite-logger.js';
 import { STORYBOOK_VITE_ASSETS_DIR } from '../config/vite/plugins/assets/storybook-output.js';
 import { makeGeneratedDistFilesPlugin } from './main-static-assets.js';
+import { makeTwigBrowserModulesPlugin } from './twig-browser-modules.js';
+
+const axeRulesModuleId = 'virtual:emulsify-axe-rules';
 
 // Twig glob maps are provided by config/vite/plugins/twig/virtual-twig-globs.js.
 const twigVirtualModuleIds = [
@@ -17,7 +22,8 @@ const twigVirtualModuleIds = [
   'virtual:emulsify-twig-extension-installers',
 ];
 
-const twigRuntimeOptimizeDepsExclude = [
+const storybookRuntimeOptimizeDepsExclude = [
+  axeRulesModuleId,
   ...twigVirtualModuleIds,
   '@emulsify/core/storybook/twig/source-function',
   '@emulsify/core/storybook/twig/source',
@@ -39,22 +45,22 @@ const twigRuntimeOptimizeDepsExclude = [
 const storybookViteAssetsDir = STORYBOOK_VITE_ASSETS_DIR;
 
 /**
- * Merge Storybook and project optimizeDeps excludes with Core Twig runtime IDs.
+ * Merge Storybook and project optimizeDeps excludes with Core Storybook runtime IDs.
  *
  * Storybook's dependency optimizer runs before normal Vite virtual module
- * resolution. Core Twig runtime modules import virtual IDs that must stay in
+ * resolution. Core's virtual IDs must stay in
  * the Vite module graph so Emulsify's virtual plugins can resolve them.
  *
  * @param {...string[]} excludeLists - Existing optimizeDeps exclude arrays.
  * @returns {string[]} Merged exclude list.
  */
-function mergeTwigRuntimeOptimizeDepsExcludes(...excludeLists) {
+function mergeStorybookRuntimeOptimizeDepsExcludes(...excludeLists) {
   return Array.from(
     new Set([
       ...excludeLists.flatMap((excludeList) =>
         Array.isArray(excludeList) ? excludeList : [],
       ),
-      ...twigRuntimeOptimizeDepsExclude,
+      ...storybookRuntimeOptimizeDepsExclude,
     ]),
   );
 }
@@ -99,7 +105,7 @@ const TWIG_VIRTUAL_MODULE_PATTERN =
   /^virtual:emulsify-twig-(?:globs|asset-sources|asset-source-runtime)$/;
 
 /**
- * Keep Emulsify Twig virtual imports out of Storybook dependency prebundles.
+ * Keep Emulsify virtual imports out of Storybook dependency prebundles.
  *
  * Vite 8 optimizes dependencies with Rolldown rather than esbuild, so this is a
  * Rolldown plugin using the Rollup-compatible `resolveId` hook. It replaces the
@@ -108,15 +114,57 @@ const TWIG_VIRTUAL_MODULE_PATTERN =
  *
  * @returns {import('rolldown').Plugin} Rolldown plugin for optimizeDeps.
  */
-function makeTwigVirtualModuleOptimizerPlugin() {
+function makeStorybookVirtualModuleOptimizerPlugin() {
   return {
-    name: 'emulsify-twig-virtual-modules',
+    name: 'emulsify-storybook-virtual-modules',
     resolveId(source) {
-      if (!TWIG_VIRTUAL_MODULE_PATTERN.test(source)) return null;
+      if (
+        source !== axeRulesModuleId &&
+        !TWIG_VIRTUAL_MODULE_PATTERN.test(source)
+      ) {
+        return null;
+      }
 
       // Marking these external leaves them in the module graph for Emulsify's
       // virtual plugins to resolve during the normal Vite pipeline.
       return { id: source, external: true };
+    },
+  };
+}
+
+/**
+ * Compute the preview's default axe rules in Node and serve only the array.
+ *
+ * @returns {import('vite').Plugin} Plugin providing the serialized rules.
+ */
+function makeAxeRulesPlugin() {
+  // Resolve from the old preview import's location, including nested installs.
+  const requireFromPreview = createRequire(
+    new URL('./preview.js', import.meta.url),
+  );
+  const { getRules } = requireFromPreview('axe-core');
+  const tags = [
+    'wcag2a',
+    'wcag2aa',
+    'wcag21a',
+    'wcag21aa',
+    'wcag22aa',
+    'best-practice',
+  ];
+  const rules = getRules().map((rule) => ({
+    id: rule.ruleId,
+    enabled: tags.some((tag) => rule.tags.includes(tag)),
+  }));
+  const resolvedId = `\0${axeRulesModuleId}`;
+  const source = `export const axeRules = ${JSON.stringify(rules)};`;
+
+  return {
+    name: 'emulsify-axe-rules',
+    resolveId(id) {
+      return id === axeRulesModuleId ? resolvedId : null;
+    },
+    load(id) {
+      return id === resolvedId ? source : null;
     },
   };
 }
@@ -131,6 +179,7 @@ export function createViteFinal(resolvedStorybookEnv) {
   return async function viteFinal(config, { configType } = {}) {
     const { createLogger, mergeConfig } = await import('vite');
     const env = resolvedStorybookEnv;
+    reportProjectConfigError(env);
     const storybookBuildConfig = config?.build || {};
 
     // Keep using the `serve` branch of the shared Vite config here. Storybook
@@ -215,6 +264,8 @@ export function createViteFinal(resolvedStorybookEnv) {
       plugins: [
         ...(baseViteConfig?.plugins || []),
         makeGeneratedDistFilesPlugin(),
+        makeTwigBrowserModulesPlugin(),
+        makeAxeRulesPlugin(),
       ],
       esbuild: {
         // Some downstream code is authored as `.js` files containing JSX, so
@@ -228,7 +279,7 @@ export function createViteFinal(resolvedStorybookEnv) {
         ...baseOptimizeDeps,
         ...storybookOptimizeDeps,
         include: optimizeDepsInclude,
-        exclude: mergeTwigRuntimeOptimizeDepsExcludes(
+        exclude: mergeStorybookRuntimeOptimizeDepsExcludes(
           baseOptimizeDeps.exclude,
           storybookOptimizeDeps.exclude,
         ),
@@ -238,7 +289,8 @@ export function createViteFinal(resolvedStorybookEnv) {
           plugins: [
             ...(baseOptimizeDeps.rolldownOptions?.plugins || []),
             ...(storybookOptimizeDeps.rolldownOptions?.plugins || []),
-            makeTwigVirtualModuleOptimizerPlugin(),
+            makeStorybookVirtualModuleOptimizerPlugin(),
+            makeTwigBrowserModulesPlugin(),
           ],
           moduleTypes: {
             ...(baseOptimizeDeps.rolldownOptions?.moduleTypes || {}),
@@ -281,7 +333,7 @@ export function createViteFinal(resolvedStorybookEnv) {
         // merged result even though both inputs were cleaned above.
         ...mergedOptimizeDeps,
         include: mergeReactSingletonOptimizeDeps(mergedOptimizeDeps.include),
-        exclude: mergeTwigRuntimeOptimizeDepsExcludes(
+        exclude: mergeStorybookRuntimeOptimizeDepsExcludes(
           mergedOptimizeDeps.exclude,
         ),
         rolldownOptions: {

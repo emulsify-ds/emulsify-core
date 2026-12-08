@@ -40,6 +40,7 @@ under its own heading:
       output      dist/         9 files · 400 kB · largest global/style.css 388 kB
                   components/  32 files · 1.9 MB · largest forms/inputs/select/select.js 77 kB
                   total        41 files · 2.3 MB
+      packages    3 packages · 96 kB · largest tom-select/dist/js/tom-select.complete.js 48 kB
 
   ── build ────────────────────────────────────────────
 
@@ -88,13 +89,37 @@ this — 39 entries looks healthy whether or not a root was found at all.
 
 ### Reading The Output Row
 
-Each final output destination gets its own row with the number of files in that
-part of the emitted bundle, their combined size, and the largest file relative
-to that directory. Drupal projects that mirror SDC output show separate `dist/`
-and `components/` rows followed by their combined total. Other projects show
-only their Vite output directory, without a redundant total row. Watching the
-largest file in each destination is the cheapest way to notice a stylesheet or
-component bundle that has begun pulling in something it should not.
+Each final output destination gets its own row. The file count and combined size
+include all reportable files written to that destination. The `largest` value
+names the project's largest output file relative to the directory. This includes
+global styles and component bundles with inlined dependency code. Non-entry
+chunks and assets made entirely of package files are represented in the
+`packages` row and excluded when choosing `largest`.
+
+Drupal projects that mirror SDC output show separate `dist/` and `components/`
+rows followed by their combined total. Other projects show only their Vite
+output directory.
+
+### Reading The Packages Row
+
+The `packages` row appears in the first build summary when installed packages
+contribute code or assets to the bundle. It shows how many packages contributed,
+their combined attributed size, and the largest contributing file. The file
+name starts with the owning package's name, including its scope if it has one.
+
+The reporter uses the innermost `node_modules` directory in the resolved path to
+identify the owner. This covers direct and transitive dependencies as well as
+nested installations. Linked packages and workspace packages that resolve
+outside `node_modules` count as project files. For assets, Vite supplies the
+original file paths. Relative asset paths resolve against the Vite root.
+
+Chunk contributions use the bundler's rendered module sizes. If those sizes
+together exceed the emitted chunk size, the reporter scales the contributions
+down proportionally. This estimates each module's share in a minified build.
+The package total uses the exact emitted sizes of package-only chunks and
+assets. Source maps are excluded. Package CSS brought in through Sass `@use`
+or `@import` or through a JavaScript `.css` import goes toward the size of the
+resulting stylesheet.
 
 ### Reading The Build Line
 

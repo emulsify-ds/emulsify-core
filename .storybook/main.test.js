@@ -5,6 +5,65 @@
 import { execFileSync } from 'node:child_process';
 
 describe('Storybook main config', () => {
+  it.each([false, true])(
+    'reports alternate extensions only when the .js override is absent (%s)',
+    (hasJsOverride) => {
+      const script = `
+        const { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } = await import('node:fs');
+        const { tmpdir } = await import('node:os');
+        const { join } = await import('node:path');
+        const { pathToFileURL } = await import('node:url');
+        const repoRoot = process.cwd();
+        const projectRoot = mkdtempSync(join(tmpdir(), 'emulsify-storybook-overrides-'));
+        const scope = join(projectRoot, 'node_modules/@emulsify');
+        const directory = join(projectRoot, 'config/emulsify-core/storybook');
+        const warnings = [];
+        console.warn = message => warnings.push(message);
+        try {
+          mkdirSync(scope, { recursive: true });
+          mkdirSync(directory, { recursive: true });
+          symlinkSync(repoRoot, join(scope, 'core'), 'dir');
+          writeFileSync(join(directory, 'main.ts'), 'throw new Error("Do not import main.ts");');
+          writeFileSync(join(directory, 'preview.mjs'), 'throw new Error("Do not import preview.mjs");');
+          if (${JSON.stringify(hasJsOverride)}) {
+            writeFileSync(join(directory, 'main.js'), 'export default {};');
+            writeFileSync(join(directory, 'preview.js'), 'export const parameters = {};');
+          }
+
+          process.chdir(projectRoot);
+          const { default: config } = await import(
+            pathToFileURL(join(scope, 'core/.storybook/main.js')).href
+          );
+          const finalConfig = await config.viteFinal({});
+          const { ignoredStorybookPreviewOverrides } = JSON.parse(finalConfig.define.__EMULSIFY_ENV__);
+          console.log(JSON.stringify({ warnings, ignoredStorybookPreviewOverrides }));
+        } finally {
+          process.chdir(repoRoot);
+          rmSync(projectRoot, { recursive: true, force: true });
+        }
+      `;
+      const output = execFileSync(process.execPath, [
+        '--preserve-symlinks',
+        '--input-type=module',
+        '--eval',
+        script,
+      ]);
+      const { warnings, ignoredStorybookPreviewOverrides } = JSON.parse(
+        output.toString(),
+      );
+
+      if (hasJsOverride) {
+        expect(warnings).toEqual([]);
+        expect(ignoredStorybookPreviewOverrides).toBeUndefined();
+      } else {
+        expect(warnings).toEqual([
+          expect.stringMatching(/main\.ts.*main\.js.*extension-points\.md/),
+        ]);
+        expect(ignoredStorybookPreviewOverrides).toEqual(['preview.mjs']);
+      }
+    },
+  );
+
   it('appends project preview head overrides from installed package consumers', () => {
     const script = `
       const { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } = await import('node:fs');
@@ -261,6 +320,87 @@ describe('Storybook main config', () => {
     ]);
   });
 
+  it.each(['DEVELOPMENT', 'PRODUCTION'])(
+    'warns once about an unreadable config in %s',
+    (configType) => {
+      const script = `
+        const { mkdtempSync, rmSync, writeFileSync } = await import('node:fs');
+        const { tmpdir } = await import('node:os');
+        const { join } = await import('node:path');
+        const { pathToFileURL } = await import('node:url');
+        const repoRoot = process.cwd();
+        const projectRoot = mkdtempSync(join(tmpdir(), 'emulsify-storybook-config-'));
+        const warnings = [];
+        console.warn = (message) => warnings.push(message);
+        writeFileSync(
+          join(projectRoot, 'project.emulsify.json'),
+          '{ "project": { "platform": "drupal", "singleDirectoryComponents": true, } }',
+        );
+        delete process.env.EMULSIFY_PLATFORM;
+        process.chdir(projectRoot);
+        try {
+          const { default: config } = await import(
+            pathToFileURL(join(repoRoot, '.storybook/main.js')).href
+          );
+          const options = { configType: ${JSON.stringify(configType)} };
+          const finalConfig = await config.viteFinal({}, options);
+          await config.viteFinal({}, options);
+
+          if (options.configType === 'PRODUCTION') {
+            const reporter = finalConfig.plugins
+              .flat(Infinity)
+              .find((plugin) => plugin?.name === 'emulsify-develop-reporter');
+            reporter.configResolved(finalConfig);
+          }
+        } finally {
+          process.chdir(repoRoot);
+          rmSync(projectRoot, { recursive: true, force: true });
+        }
+        console.log(JSON.stringify(warnings));
+      `;
+      const output = execFileSync(process.execPath, [
+        '--input-type=module',
+        '--eval',
+        script,
+      ]);
+      const warnings = JSON.parse(output.toString());
+
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).toContain('Ignored project.emulsify.json');
+      expect(warnings[0]).toContain('"Expected double-quoted property name');
+      expect(warnings[0]).toContain('platform none');
+      expect(warnings[0]).toContain('SDC off');
+      expect(warnings[0]).toContain('output strategy dist');
+    },
+  );
+
+  it.each(['DEVELOPMENT', 'PRODUCTION'])(
+    'keeps the shared CSS sourcemap setting in %s',
+    (configType) => {
+      const script = `
+        const { default: config } = await import('./.storybook/main.js');
+        const { dev, css } = await config.viteFinal(
+          { mode: ${JSON.stringify(configType.toLowerCase())} },
+          { configType: ${JSON.stringify(configType)} },
+        );
+        console.log(JSON.stringify({
+          cssSourcemap: dev?.sourcemap?.css,
+          hasDeprecatedSourcemap: Object.hasOwn(css, 'devSourcemap'),
+        }));
+      `;
+      const output = execFileSync(process.execPath, [
+        '--input-type=module',
+        '--eval',
+        script,
+      ]);
+
+      expect(JSON.parse(output.toString())).toEqual({
+        cssSourcemap: true,
+        hasDeprecatedSourcemap: false,
+      });
+    },
+  );
+
   it('keeps Storybook preview build assets separate from static /assets', async () => {
     const script = `
       const { default: config } = await import('./.storybook/main.js');
@@ -452,7 +592,9 @@ describe('Storybook main config', () => {
 
   it('serves generated dist assets that appear after Storybook config loads', async () => {
     const script = `
-      const { mkdirSync, mkdtempSync, writeFileSync } = await import('node:fs');
+      const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = await import('node:fs');
+      const { once } = await import('node:events');
+      const { createServer } = await import('node:http');
       const { tmpdir } = await import('node:os');
       const path = await import('node:path');
       const { pathToFileURL } = await import('node:url');
@@ -493,37 +635,35 @@ describe('Storybook main config', () => {
       mkdirSync(path.join(projectRoot, 'dist/assets'), { recursive: true });
       writeFileSync(path.join(projectRoot, 'dist/assets/icons.svg'), '<svg></svg>');
 
-      const results = ['/assets/icons.svg', '/icons.svg'].map((url) => {
-        let nextCalled = false;
-        const response = {
-          headers: {},
-          statusCode: 0,
-          setHeader(name, value) {
-            this.headers[name] = value;
-          },
-          end(value = '') {
-            this.body = Buffer.isBuffer(value) ? value.toString('utf8') : String(value);
-          },
-        };
-        middleware(
-          { method: 'GET', url },
-          response,
-          () => {
-            nextCalled = true;
-          },
-        );
-        return {
-          body: response.body,
-          contentType: response.headers['Content-Type'],
-          nextCalled,
-          url,
-        };
+      let callsToNext = 0;
+      const server = createServer((req, res) => {
+        middleware(req, res, () => {
+          callsToNext++;
+          res.writeHead(404).end();
+        });
       });
+      server.listen(0, '127.0.0.1');
+      await once(server, 'listening');
 
-      console.log(JSON.stringify({
-        results,
-        staticDirs: config.staticDirs,
-      }));
+      try {
+        const results = [];
+        for (const url of ['/assets/icons.svg', '/icons.svg']) {
+          const previousCalls = callsToNext;
+          const response = await fetch('http://127.0.0.1:' + server.address().port + url);
+          results.push({
+            body: await response.text(),
+            contentType: response.headers.get('Content-Type'),
+            nextCalled: callsToNext !== previousCalls,
+            url,
+          });
+        }
+
+        console.log(JSON.stringify({ results, staticDirs: config.staticDirs }));
+      } finally {
+        await new Promise((resolve) => server.close(resolve));
+        process.chdir(repoRoot);
+        rmSync(projectRoot, { recursive: true, force: true });
+      }
     `;
     const output = execFileSync(process.execPath, [
       '--input-type=module',
@@ -549,7 +689,47 @@ describe('Storybook main config', () => {
     ]);
   });
 
-  // The final config must exclude only active Twig virtual modules from prebundling.
+  it('serves the original axe rule list from the Storybook Vite virtual module', () => {
+    const script = `
+      const { createRequire } = await import('node:module');
+      const { default: config } = await import('./.storybook/main.js');
+      const finalConfig = await config.viteFinal({ mode: 'production' });
+      const id = 'virtual:emulsify-axe-rules';
+      const plugin = finalConfig.plugins.find(({ name }) => name === 'emulsify-axe-rules');
+      if (!plugin) throw new Error('The axe rules virtual module plugin is missing');
+      const resolved = plugin.resolveId(id);
+      const source = plugin.load(resolved);
+      const { axeRules } = await import('data:text/javascript,' + encodeURIComponent(source));
+
+      const { getRules } = createRequire(new URL('./.storybook/preview.js', import.meta.url))('axe-core');
+      const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
+      const expected = getRules().map((rule) =>
+        tags.some((tag) => rule.tags.includes(tag))
+          ? { id: rule.ruleId, enabled: true }
+          : { id: rule.ruleId, enabled: false },
+      );
+      console.log(JSON.stringify({
+        resolved,
+        axeRules,
+        expected,
+        unrelatedResolution: plugin.resolveId('axe-core'),
+        unrelatedSource: plugin.load('axe-core'),
+      }));
+    `;
+    const output = execFileSync(process.execPath, [
+      '--input-type=module',
+      '--eval',
+      script,
+    ]);
+    const result = JSON.parse(output.toString());
+
+    expect(result.resolved).toBe('\0virtual:emulsify-axe-rules');
+    expect(result.axeRules).toEqual(result.expected);
+    expect(result.unrelatedResolution).toBeNull();
+    expect(result.unrelatedSource).toBeNull();
+  });
+
+  // Keep Core virtual modules available to Vite after prebundling.
   it('dedupes React runtime modules in the final Vite config', async () => {
     const script = `
       const { default: config } = await import('./.storybook/main.js');
@@ -571,6 +751,7 @@ describe('Storybook main config', () => {
         dedupe: finalConfig.resolve.dedupe,
         include: finalConfig.optimizeDeps.include,
         exclude: finalConfig.optimizeDeps.exclude,
+        pluginNames: finalConfig.plugins.map((plugin) => plugin.name),
         optimizerPluginNames:
           finalConfig.optimizeDeps.rolldownOptions.plugins.map(
             (plugin) => plugin.name,
@@ -604,6 +785,7 @@ describe('Storybook main config', () => {
       'react/jsx-dev-runtime',
     ]);
     expect(finalConfig.exclude).toEqual([
+      'virtual:emulsify-axe-rules',
       'virtual:emulsify-twig-globs',
       'virtual:emulsify-twig-asset-sources',
       'virtual:emulsify-twig-asset-source-runtime',
@@ -613,8 +795,12 @@ describe('Storybook main config', () => {
       '@emulsify/core/storybook/twig/resolver',
     ]);
     expect(finalConfig.optimizerPluginNames).toContain(
-      'emulsify-twig-virtual-modules',
+      'emulsify-storybook-virtual-modules',
     );
+    expect(finalConfig.optimizerPluginNames).toContain(
+      'emulsify-twig-browser-modules',
+    );
+    expect(finalConfig.pluginNames).toContain('emulsify-twig-browser-modules');
     expect(finalConfig.moduleTypes).toEqual({ '.js': 'jsx' });
     // Vite 8 optimizes with Rolldown; setting esbuildOptions logs a deprecation.
     expect(finalConfig.usesDeprecatedEsbuildOptions).toBe(false);

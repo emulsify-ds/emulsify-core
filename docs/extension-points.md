@@ -6,11 +6,11 @@ Emulsify Core provides shared Vite and Storybook conventions. Project-specific f
 
 Project-level extension locations live under `config/emulsify-core`:
 
-| Extension Type              | Directory                                          | Why                                                                                |
-| --------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Vite plugins/config patches | `config/emulsify-core/vite/plugins.(mjs\|js\|cjs)` | Build-time Vite extensions are loaded only by Node/Vite.                           |
-| Storybook overrides         | `config/emulsify-core/storybook/...`               | Storybook preview/head overrides are project-facing assets that Storybook imports. |
-| A11y config                 | `config/emulsify-core/a11y.config.js`              | Configure Pa11y ignores, manual Storybook IDs, and Storybook discovery behavior.   |
+| Extension Type              | Directory                             | Why                                                                                |
+| --------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------- |
+| Vite plugins/config patches | `config/emulsify-core/vite/`          | Build-time Vite extensions are loaded only by Node/Vite.                           |
+| Storybook overrides         | `config/emulsify-core/storybook/...`  | Storybook preview/head overrides are project-facing assets that Storybook imports. |
+| A11y config                 | `config/emulsify-core/a11y.config.js` | Configure Pa11y ignores, manual Storybook IDs, and Storybook discovery behavior.   |
 
 Vite extensions should use `config/emulsify-core/vite/`. Storybook overrides should continue using `config/emulsify-core/storybook/`, and the a11y script continues to read `config/emulsify-core/a11y.config.js`.
 
@@ -38,13 +38,17 @@ independent of the concurrency setting and is not required for existing themes.
 
 ## Vite Plugins And Config Patches
 
-Projects can extend the shared Vite config with one of these files:
+Core loads the first existing file in this order.
 
-- `config/emulsify-core/vite/plugins.mjs`
-- `config/emulsify-core/vite/plugins.js`
-- `config/emulsify-core/vite/plugins.cjs`
+1. `config/emulsify-core/vite/plugins.mjs`
+2. `config/emulsify-core/vite/plugins.js`
+3. `config/emulsify-core/vite/plugins.cjs`
+4. `config/emulsify-core/vite/plugins.mts`
+5. `config/emulsify-core/vite/plugins.ts`
 
-Supported plugin shapes:
+The default export can be a Vite `PluginOption` or a factory that receives
+the project context and returns one. Plugin options include individual plugins,
+nested arrays, falsy entries such as `false`, and promises.
 
 ```js
 export default [myVitePlugin()];
@@ -65,6 +69,62 @@ export const extendConfig = (config, { env }) => ({
 ```
 
 Use plugin arrays for normal framework integration. Use `extendConfig()` only when a plugin does not expose the needed config directly.
+
+### TypeScript extensions
+
+A `plugins.ts` file can use type annotations and type-only imports.
+
+```ts
+import type { Plugin } from 'vite';
+
+type ProjectContext = { env: { machineName: string } };
+
+export default ({ env }: ProjectContext): Plugin => ({
+  name: 'project-name',
+  config: () => ({
+    define: {
+      __PROJECT_NAME__: JSON.stringify(env.machineName),
+    },
+  }),
+});
+```
+
+Node 24 loads these files with native type stripping. Use erasable syntax
+such as annotations and interfaces. Enums, namespaces with runtime code, and
+constructor parameter properties require transpilation. Use `import type` for
+type-only imports and explicit file extensions for relative imports. Node
+ignores `tsconfig.json` path aliases.
+
+A `.mts` file is always an ES module. A `.ts` file follows the same module
+rules as a `.js` file. Choose `.mts` for an ES module extension in a CommonJS
+package or a package without a declared module type. [Node.js TypeScript documentation](https://nodejs.org/download/release/v24.18.0/docs/api/typescript.html#type-stripping)
+
+### Async extensions
+
+Core awaits the plugin factory and the `extendConfig()` patch. For example,
+an extension can load a local plugin and read build-time settings.
+
+```js
+import { readFile } from 'node:fs/promises';
+
+export default async ({ env }) => {
+  const { default: projectPlugin } = await import('./project-plugin.mjs');
+  return [projectPlugin({ env })];
+};
+
+export const extendConfig = async () => {
+  const tokens = await readFile(
+    new URL('./tokens.json', import.meta.url),
+    'utf8',
+  );
+
+  return {
+    define: {
+      __PROJECT_TOKENS__: JSON.stringify(JSON.parse(tokens)),
+    },
+  };
+};
+```
 
 ## Tailwind CSS
 
@@ -131,6 +191,13 @@ Emulsify Core should not carry optional framework dependencies for every consumi
 ## Storybook Main Overrides And Addons
 
 Projects can provide `config/emulsify-core/storybook/main.js` to extend the shared Storybook main configuration. Use this for Storybook features that belong in Node-side config, such as addons, additional static directories, or final config shaping.
+
+Use a default export for an override object or config factory. The named
+`extendConfig` hook also works on its own. When a main module has no default
+export and contains unrecognized exports, Storybook lists them in the terminal.
+If your file exports the legacy `configOverrides` name, review those settings
+before exporting them as the default. The default export makes the settings
+take effect.
 
 Project addons are appended to the Emulsify Core defaults, so a project can add one addon without repeating `@storybook/addon-a11y`, `@storybook/addon-links`, or `@storybook/addon-themes`.
 
@@ -203,6 +270,53 @@ export const parameters = {
   },
 };
 ```
+
+Core accepts the following preview annotations as named exports or in a default
+object with a plain `parameters` object. A valid named export takes precedence
+over the same field in the default object.
+
+| Annotations                                               | Merge behavior                                                                                                                                                                                                             |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parameters`                                              | Recursively merge plain objects with Core's parameters. Project arrays and other values replace Core's value.                                                                                                              |
+| `decorators`                                              | Core's platform decorator is first in the list. Project decorators wrap it. Core prepares legacy HTML before the wrapper receives the story and attaches platform behaviors after render. Core supplies `applyDecorators`. |
+| `loaders`, `beforeEach`, `beforeAll`, `argTypesEnhancers` | Append project entries after Core's, preserving each list's order.                                                                                                                                                         |
+| `globalTypes`, `initialGlobals`, `args`, `argTypes`       | Shallow merge by key. The project entry replaces Core's entry for the same key.                                                                                                                                            |
+| `tags`                                                    | Keep the first occurrence of each tag, starting with Core's tags.                                                                                                                                                          |
+
+Core reads parameters from a named `parameters` object first, then from
+`default.parameters`. A flat default object is always read as parameters,
+including keys such as `args` or `decorators`. To apply annotations, use named
+exports or a default object with a plain `parameters` object, such as
+`{ parameters: { layout: 'centered' }, decorators: [frame] }`.
+
+```js
+import { createElement } from 'react';
+
+export const decorators = [
+  (Story, { globals }) =>
+    createElement('div', { 'data-density': globals.density }, Story()),
+];
+
+export const globalTypes = {
+  density: {
+    description: 'Vertical spacing',
+    toolbar: { items: ['comfortable', 'compact'] },
+  },
+};
+
+export const initialGlobals = { density: 'comfortable' };
+```
+
+If an existing preview module has no supported parameters or annotations, the
+browser console lists its exports and the supported shapes. Rename the legacy
+`overrideParams` export to `parameters` after reviewing the settings that will
+take effect. A preview used only for side effects can export
+`parameters = {}` to indicate an intentional empty override.
+
+Core looks for the `.js` files at these paths. If the expected file is missing
+and a sibling such as `preview.ts`, `preview.mjs`, `main.ts`, or `main.mjs`
+exists, Storybook names the ignored file. Review its contents and use the `.js`
+filename when you want Core to load the override.
 
 Preview overrides are loaded in the browser-bundled Storybook preview through Vite-safe imports. They should not rely on CommonJS `require()`.
 

@@ -22,9 +22,12 @@ const EXPRESSION_WRAPPERS = new Set([
  * Select Babel parser plugins for a story file.
  *
  * @param {string} filePath - Story file path.
- * @returns {string[]} Babel parser plugins.
+ * @param {boolean} flow - Whether to parse Flow syntax.
+ * @returns {import('@babel/parser').ParserPlugin[]} Babel parser plugins.
  */
-function parserPlugins(filePath) {
+function parserPlugins(filePath, flow) {
+  if (flow) return ['jsx', ['flow', { all: true, enums: true }]];
+
   const extension = extname(filePath).toLowerCase();
 
   if (extension === '.ts') return ['typescript'];
@@ -37,21 +40,22 @@ function parserPlugins(filePath) {
  * Visit every Babel AST node.
  *
  * @param {object} node - Current AST node.
- * @param {(node: object) => void} visitor - Node visitor.
+ * @param {(node: object, parent?: object) => void} visitor - Node visitor.
+ * @param {object} [parent] - Parent node, when visiting a child.
  * @returns {void}
  */
-function visitAst(node, visitor) {
+export function visitAst(node, visitor, parent) {
   if (!node || typeof node !== 'object' || typeof node.type !== 'string') {
     return;
   }
 
-  visitor(node);
+  visitor(node, parent);
 
   for (const value of Object.values(node)) {
     if (Array.isArray(value)) {
-      for (const child of value) visitAst(child, visitor);
+      for (const child of value) visitAst(child, visitor, node);
     } else if (value && typeof value === 'object') {
-      visitAst(value, visitor);
+      visitAst(value, visitor, node);
     }
   }
 }
@@ -62,7 +66,7 @@ function visitAst(node, visitor) {
  * @param {object} node - Babel AST node.
  * @returns {number} One-based source line.
  */
-function nodeLine(node) {
+export function nodeLine(node) {
   return node.loc?.start?.line || 1;
 }
 
@@ -105,14 +109,20 @@ export function requiredTwigSpecifier(declarator) {
  *
  * @param {string} source - Story source.
  * @param {string} [filePath=''] - Story file path.
+ * @param {{tokens?: boolean, flow?: boolean}} [options={}] - Parsing options.
  * @returns {{ast: object}|null} Parsed Babel AST, or null on failure.
  */
-export function parseStoryModule(source, filePath = '') {
+export function parseStoryModule(
+  source,
+  filePath = '',
+  { tokens = false, flow = false } = {},
+) {
   try {
     const ast = parse(source, {
       sourceType: 'module',
       errorRecovery: true,
-      plugins: parserPlugins(filePath),
+      plugins: parserPlugins(filePath, flow),
+      tokens,
     });
 
     return { ast };

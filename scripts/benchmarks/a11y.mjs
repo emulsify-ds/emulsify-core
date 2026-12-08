@@ -2,7 +2,7 @@
 /**
  * Opt-in, real-browser timing for the accessibility runner in a chosen source tree.
  * Run only in an otherwise idle benchmark window. Every sample uses a fresh Node
- * process; every Pa11y check retains its normal fresh-browser lifecycle.
+ * process and exercises the normal browser lifecycle of the runner under test.
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -21,7 +21,7 @@ import { createRequire, registerHooks } from 'node:module';
 import { cpus, tmpdir, totalmem } from 'node:os';
 import { join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL, URL } from 'node:url';
 import { format, parseArgs } from 'node:util';
 
 const thisScript = fileURLToPath(import.meta.url);
@@ -209,9 +209,11 @@ async function runSample(options) {
   const pending = new Set();
   let active = 0;
   let peakActiveChecks = 0;
-  const launch = source.puppeteer.launch;
-  source.puppeteer.launch = async (...args) => {
-    const browser = await launch.apply(source.puppeteer, args);
+  // Wrap Puppeteer's launcher since its ESM namespace is immutable.
+  const launcher = source.puppeteer.BrowserLauncher.prototype;
+  const launch = launcher.launch;
+  launcher.launch = async function (...args) {
+    const browser = await launch.apply(this, args);
     browsers.add(browser);
     const pid = browser.process()?.pid;
     if (pid) browserPids.add(pid);
@@ -312,7 +314,7 @@ async function runSample(options) {
   } finally {
     memory = stopMemory();
     console.log = originalLog;
-    source.puppeteer.launch = launch;
+    launcher.launch = launch;
     await Promise.allSettled([...browsers].map((browser) => browser.close()));
     await server.close();
   }
@@ -360,9 +362,10 @@ async function runSample(options) {
 
 export function validateA11ySample(sample, requestedIds) {
   const observedIds = (sample.checks || []).map(({ storyId }) => storyId);
+  const expectedIds = requestedIds.toSorted();
   const storyIdsMatch =
-    observedIds.length === requestedIds.length &&
-    observedIds.every((id, index) => id === requestedIds[index]);
+    observedIds.length === expectedIds.length &&
+    observedIds.toSorted().every((id, index) => id === expectedIds[index]);
   const capRespected =
     sample.cap === 'unbounded'
       ? true
@@ -370,6 +373,22 @@ export function validateA11ySample(sample, requestedIds) {
         ? sample.peakActiveChecks <= sample.cap
         : null;
   const counts = sample.outputCounts;
+  // A supplied page can take time to start. Check the order of Core's
+  // reports when the runner emits a summary, independently of scan starts.
+  const reportedIds = counts?.summaryLines
+    ? (sample.output || []).flatMap((line) => {
+        const failure = line.match(/^Execution failed for story: ([^\n]+)/);
+        if (failure) return [failure[1]];
+        const report = line.match(
+          /^(?:No issues|Issues) found in component: (\S+)/,
+        );
+        return report ? [URL.parse(report[1])?.searchParams.get('id')] : [];
+      })
+    : null;
+  const reportOrderMatches =
+    reportedIds &&
+    reportedIds.length === requestedIds.length &&
+    reportedIds.every((id, index) => id === requestedIds[index]);
   const reportedAll = Boolean(
     counts &&
     counts.cleanReports + counts.findingReports + counts.failureReports ===
@@ -382,9 +401,12 @@ export function validateA11ySample(sample, requestedIds) {
     storyIdsMatch,
     capRespected,
     reportedAll,
+    reportedIds,
+    reportOrderMatches,
     complete: Boolean(
       sample.complete === true &&
       storyIdsMatch &&
+      reportOrderMatches !== false &&
       capRespected &&
       sample.checks.every(({ status }) =>
         ['completed', 'failed'].includes(status),
@@ -439,6 +461,9 @@ export function summarizeA11ySamples(raw) {
       ).length,
       invalidStoryIdSamples: rows.filter(({ storyIdsMatch }) => !storyIdsMatch)
         .length,
+      invalidReportOrderSamples: rows.filter(
+        ({ reportOrderMatches }) => reportOrderMatches === false,
+      ).length,
       capViolationSamples: rows.filter(
         ({ capRespected }) => capRespected === false,
       ).length,
@@ -555,7 +580,7 @@ export async function runA11yBenchmark({
       methodology: {
         samplesPerMode: samples,
         profiles:
-          'Fresh Node worker for every sample, fresh Chromium browser for every real Pa11y check; no synthetic delays or browser reuse.',
+          'Fresh Node worker for every sample, with the normal Chromium lifecycle of the runner under test and no synthetic delays.',
         cache:
           'No warmups are discarded. OS and filesystem caches can warm across samples. Cap order rotates between rounds.',
         timing:
@@ -563,7 +588,7 @@ export async function runA11yBenchmark({
         dependencies:
           'Dependencies resolve from sourceRoot; nodeModulesRoot and its symlink state identify shared controlled dependency trees.',
         validation:
-          'Complete samples require exact requested/observed story IDs, all checks settled, and no cap violation. Timing summaries include only complete samples with all reports, no execution failures, and exit status zero.',
+          'Complete samples require each requested story ID once, ordered reports from runners with a summary, all checks settled, and no cap violation. Timing summaries include only complete samples with all reports, no execution failures, and exit status zero.',
       },
       raw: validated,
       summary: summarizeA11ySamples(validated),

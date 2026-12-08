@@ -334,6 +334,53 @@ describe('resolveProjectConfig', () => {
     expect(env.projectStructure.storyRoots).toEqual(expectedRoots);
   });
 
+  it('reports malformed project JSON and retains the diagnostic with cached defaults', () => {
+    projectDir = makeTempProject();
+    const path = join(projectDir, 'project.emulsify.json');
+    writeFileSync(
+      path,
+      '{\n  "project": { "platform": "drupal", "singleDirectoryComponents": true, }\n}',
+    );
+
+    const config = resolveProjectConfig(projectDir, {});
+
+    expect(config).toMatchObject({
+      platform: 'none',
+      SDC: false,
+      outputStrategy: 'dist',
+      projectConfig: {},
+      projectConfigError: {
+        path,
+        message: expect.stringContaining('(line 2 column 73)'),
+        line: 2,
+        column: 73,
+      },
+    });
+    expect(resolveProjectConfig(projectDir, {})).toBe(config);
+  });
+
+  it('reports an empty project config without inventing a parse location', () => {
+    projectDir = makeTempProject();
+    const path = join(projectDir, 'project.emulsify.json');
+    writeFileSync(path, '');
+
+    expect(resolveProjectConfig(projectDir, {}).projectConfigError).toEqual({
+      path,
+      message: 'Unexpected end of JSON input',
+    });
+  });
+
+  it('reports a project config path that cannot be read as a file', () => {
+    projectDir = makeTempProject();
+    const path = join(projectDir, 'project.emulsify.json');
+    mkdirSync(path);
+
+    expect(resolveProjectConfig(projectDir, {}).projectConfigError).toEqual({
+      path,
+      message: expect.stringContaining('EISDIR'),
+    });
+  });
+
   it('memoizes normalized config for the same project and env', () => {
     projectDir = makeTempProject();
     mkdirSync(join(projectDir, 'src/components'), { recursive: true });
@@ -342,6 +389,7 @@ describe('resolveProjectConfig', () => {
     const second = resolveProjectConfig(projectDir, {});
 
     expect(second).toBe(first);
+    expect(first).not.toHaveProperty('projectConfigError');
   });
 
   it('lets EMULSIFY_PLATFORM override project and variant platform config', () => {

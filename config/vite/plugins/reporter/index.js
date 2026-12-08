@@ -59,6 +59,7 @@ import {
   fingerprintBundle,
   isReportableOutput,
   summarizeBundle,
+  summarizePackageFiles,
   watchedRootLabel,
 } from './source-roots.js';
 import {
@@ -68,6 +69,42 @@ import {
 } from './strict-mode.js';
 import { isDetailed } from './verbosity.js';
 import { resolvePackageVersion } from '../../utils/package-version.js';
+
+const reportedProjectConfigErrors = Symbol.for(
+  '@emulsify/core/reported-project-config-errors',
+);
+
+/**
+ * Warn once per project and process when the tools fall back from unreadable config.
+ *
+ * @param {{
+ *   projectDir?: string,
+ *   platform: string,
+ *   SDC: boolean,
+ *   outputStrategy: string,
+ *   projectConfigError?: {path: string, message: string}
+ * }} env - Resolved settings and optional configuration error.
+ * @returns {void}
+ */
+export function reportProjectConfigError({
+  projectDir,
+  platform,
+  SDC,
+  outputStrategy,
+  projectConfigError,
+}) {
+  if (!projectConfigError) return;
+
+  const { path, message } = projectConfigError;
+  // Vite and Storybook can evaluate separate copies of this module.
+  const reportedPaths = (process[reportedProjectConfigErrors] ??= new Set());
+  if (reportedPaths.has(path)) return;
+  reportedPaths.add(path);
+
+  console.warn(
+    `[Emulsify] Ignored ${displayPath(path, projectDir)}. ${JSON.stringify(message)}. Using project defaults (platform ${platform}, SDC ${SDC ? 'on' : 'off'}, output strategy ${outputStrategy}).`,
+  );
+}
 
 /**
  * Build the stylesheet glob handed to `sass-migrator`.
@@ -233,7 +270,7 @@ const mergeCopiedOutputChanges = (changed, removed, copyChanges) => {
  * Create the Emulsify develop reporter plugin.
  *
  * @param {{
- *   env: {projectDir?: string, platform?: string, isStorybookBuild?: boolean},
+ *   env: {projectDir?: string, platform?: string, SDC?: boolean, outputStrategy?: string, projectConfigError?: {path: string, message: string}, isStorybookBuild?: boolean},
  *   diagnostics: ReturnType<import('./diagnostics.js').createDiagnosticsCollector>,
  *   write?: (line: string) => void,
  *   now?: () => number,
@@ -277,6 +314,7 @@ export function developReporterPlugin({
   let oneShot = false;
   let oneShotPrinted = false;
   let oneShotAssetRows = [];
+  let buildRoot;
   let outDir = 'dist';
   let outputRows = [];
   let inputRows = [];
@@ -288,6 +326,7 @@ export function developReporterPlugin({
   let previousCycleFailed = false;
   let changedFiles = [];
   let writeTally;
+  let packageSummary;
   let outputFiles = [];
   let changedOutputs = [];
   let removedOutputs = [];
@@ -428,6 +467,7 @@ export function developReporterPlugin({
           durationMs,
           outDir,
           outputRows,
+          packageSummary,
           projectDir: env.projectDir,
           sourceGlob: resolveSourceGlob(env),
           assetRows,
@@ -515,11 +555,13 @@ export function developReporterPlugin({
     enforce: 'post',
 
     configResolved(config) {
+      reportProjectConfigError(env);
       watching = Boolean(config.build?.watch);
       oneShot = !watching;
       fullReport = !env.isStorybookBuild;
       if (!fullReport) return;
 
+      buildRoot = config.root;
       outDir = config.build?.outDir || 'dist';
       outputRows = buildOutputSummaryRows({
         outDir,
@@ -624,13 +666,19 @@ export function developReporterPlugin({
       sequential: true,
       handler(_options, bundle) {
         if (fullReport) {
-          writeTally = summarizeBundle(bundle);
-          outputRows = buildOutputSummaryRows({
-            bundle,
-            outDir,
-            mirrorComponentOutput: env.projectStructure?.mirrorComponentOutput,
-            componentOutput: env.projectStructure?.output?.components,
-          });
+          if (!firstCycleComplete) {
+            packageSummary = summarizePackageFiles(bundle, buildRoot);
+            const packageOutputs = packageSummary?.packageOutputs;
+            writeTally = summarizeBundle(bundle, packageOutputs);
+            outputRows = buildOutputSummaryRows({
+              bundle,
+              outDir,
+              packageOutputs,
+              mirrorComponentOutput:
+                env.projectStructure?.mirrorComponentOutput,
+              componentOutput: env.projectStructure?.output?.components,
+            });
+          }
 
           // Quiet mode does not hash output contents, but it still keeps the
           // path set needed to identify removals. Carry stable skipped outputs

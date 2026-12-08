@@ -12,6 +12,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,7 +20,7 @@ import { globSync } from 'glob';
 import { safeExists } from '../config/vite/utils/fs-safe.js';
 import { createUsage, parseArgs as parseCliArgs } from './lib/cli.js';
 import { directorySize } from './lib/fs.js';
-import { run } from './lib/proc.js';
+import { run, runNpm } from './lib/proc.js';
 import {
   recordFixtureOutcome,
   recordFixturePlan,
@@ -28,7 +29,12 @@ import {
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const fixturesRoot = join(repoRoot, '.github/fixtures/release');
 const viteBin = join(repoRoot, 'node_modules/vite/bin/vite.js');
-const storybookBin = join(repoRoot, 'node_modules/.bin/storybook');
+const require = createRequire(import.meta.url);
+const storybookManifest = require.resolve('storybook/package.json');
+const storybookBin = resolve(
+  dirname(storybookManifest),
+  JSON.parse(readFileSync(storybookManifest, 'utf8')).bin,
+);
 const viteConfig = join(repoRoot, 'config/vite/vite.config.js');
 const storybookConfigDir = join(repoRoot, '.storybook');
 const customElementBrowserTest = join(
@@ -403,6 +409,7 @@ const releaseFixtures = [
   {
     name: 'mixed-storybook',
     type: 'storybook',
+    installedConfig: true,
     assert: ['.out/iframe.html'],
     match: [
       '.out/storybook-assets/card.stories-*.js',
@@ -512,7 +519,7 @@ function copyFixture(fixture) {
   if (typeof setup === 'function') {
     setup(target);
   }
-  linkFixturePackages(target);
+  linkFixturePackages(target, fixture);
   return target;
 }
 
@@ -555,11 +562,35 @@ function setupLargeTwigStorybookFixture(projectDir) {
   }
 }
 
-function linkFixturePackages(projectDir) {
+/**
+ * Materialize Core at the installed config path so preview.js sees a fixture override.
+ * @param {string} coreDir - Directory for the package's published files.
+ */
+function copyPublishedCore(coreDir) {
+  const output = runNpm(['pack', '--dry-run', '--ignore-scripts', '--json'], {
+    cwd: repoRoot,
+    mode: 'exec',
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  const [{ files }] = JSON.parse(output);
+  for (const { path } of files) {
+    const target = join(coreDir, path);
+    mkdirSync(dirname(target), { recursive: true });
+    cpSync(join(repoRoot, path), target);
+  }
+  linkPackage(join(repoRoot, 'node_modules'), join(coreDir, 'node_modules'));
+}
+
+function linkFixturePackages(projectDir, fixture) {
   const nodeModulesDir = join(projectDir, 'node_modules');
   const scopeDir = join(nodeModulesDir, '@emulsify');
   mkdirSync(scopeDir, { recursive: true });
-  linkPackage(repoRoot, join(scopeDir, 'core'));
+  const coreDir = join(scopeDir, 'core');
+  if (fixture.installedConfig) {
+    copyPublishedCore(coreDir);
+  } else {
+    linkPackage(repoRoot, coreDir);
+  }
 
   for (const dependency of [
     '@storybook',
@@ -725,12 +756,15 @@ function runViteFixture(fixture) {
 function runStorybookFixture(fixture) {
   const projectDir = copyFixture(fixture);
   const outputDir = join(projectDir, '.out');
+  const configDir = fixture.installedConfig
+    ? join(projectDir, 'node_modules/@emulsify/core/.storybook')
+    : storybookConfigDir;
   try {
     console.log(`→ Running Storybook fixture: ${fixture.name}`);
     const startedAt = process.hrtime.bigint();
     run(
-      storybookBin,
-      ['build', '--config-dir', storybookConfigDir, '-o', outputDir],
+      process.execPath,
+      [storybookBin, 'build', '--config-dir', configDir, '-o', outputDir],
       fixtureRunOptions(projectDir),
     );
     const durationMs = Number(process.hrtime.bigint() - startedAt) / 1_000_000;

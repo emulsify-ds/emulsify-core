@@ -108,7 +108,7 @@ async function createViteConfig({ command, isStorybookBuild = false } = {}) {
   /**
    * @type {{
    *   projectPlugins: import('vite').PluginOption[],
-   *   extendConfig?: (base: import('vite').UserConfig, ctx: { env: EmulsifyEnv }) => import('vite').UserConfig
+   *   extendConfig?: (base: import('vite').UserConfig, ctx: { env: EmulsifyEnv }) => Promise<import('vite').UserConfig>
    * }}
    */
   const { projectPlugins, extendConfig } = await loadProjectExtensions({
@@ -180,12 +180,11 @@ async function createViteConfig({ command, isStorybookBuild = false } = {}) {
     // Keep React-based story helpers on the consumer project's React singleton.
     resolve: mergeReactSingletonResolve(),
 
-    // Ask Sass/PostCSS for maps. Vite uses them directly in its dev server;
+    // Ask Sass/PostCSS for maps. Vite uses them directly in its dev server.
     // Core's development map plugins retain them for extracted watch-build CSS.
-    // JS sourcemaps are controlled by `build.sourcemap` below.
-    css: {
-      devSourcemap: true,
+    dev: { sourcemap: { css: true } },
 
+    css: {
       // Route Sass warnings into the diagnostics collector instead of letting
       // Dart Sass print a formatted block per occurrence. The reporter prints
       // one deduplicated tally per develop session or standalone Storybook
@@ -277,7 +276,9 @@ async function createViteConfig({ command, isStorybookBuild = false } = {}) {
   // Let project extensions patch the final Vite config.
   /** @type {import('vite').UserConfig} */
   const extensionPatch =
-    typeof extendConfig === 'function' ? extendConfig(base, { env }) || {} : {};
+    typeof extendConfig === 'function'
+      ? (await extendConfig(base, { env })) || {}
+      : {};
   const patched =
     typeof extendConfig === 'function'
       ? mergeConfig(base, extensionPatch)

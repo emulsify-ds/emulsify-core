@@ -15,10 +15,15 @@ import fs from 'fs';
 import path, { resolve } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { resolveEnvironment } from '../config/vite/environment.js';
+import { firstExistingFile } from '../config/vite/utils/fs-safe.js';
 import {
   applyStorybookConfigOverrides,
   normalizeStorybookConfigOverrideModule,
 } from '../src/storybook/main-config.js';
+import {
+  storybookOverrideDirectory,
+  warnUnsupportedStorybookOverrideExtensions,
+} from '../src/storybook/override-diagnostics.js';
 import { buildAssetStaticDirs } from './main-static-assets.js';
 import { createViteFinal } from './main-vite.js';
 import {
@@ -75,6 +80,21 @@ function readOptionalHtmlFragment(relativePath) {
 }
 
 /**
+ * Find sibling script overrides only when the supported .js file is absent.
+ * @param {string} overridePath - Path where Storybook expects a .js override.
+ * @returns {string[]} Alternative script filenames, in extension order.
+ */
+function findAlternativeOverrideFiles(overridePath) {
+  if (fs.existsSync(overridePath)) return [];
+
+  const stem = overridePath.slice(0, -'.js'.length);
+  return ['.cjs', '.mjs', '.ts', '.cts', '.mts', '.jsx', '.tsx']
+    .map((extension) => `${stem}${extension}`)
+    .filter((candidate) => firstExistingFile([candidate]))
+    .map((candidate) => path.basename(candidate));
+}
+
+/**
  * Reads optional project-level Storybook overrides.
  *
  * Downstream projects can provide this file, but the shared config also needs
@@ -90,11 +110,17 @@ async function loadConfigOverrides() {
   );
 
   if (!fs.existsSync(overridePath)) {
+    warnUnsupportedStorybookOverrideExtensions(
+      'main.js',
+      findAlternativeOverrideFiles(overridePath),
+    );
     return normalizeStorybookConfigOverrideModule();
   }
 
   const configOverrides = await import(pathToFileURL(overridePath).href);
-  return normalizeStorybookConfigOverrideModule(configOverrides);
+  return normalizeStorybookConfigOverrideModule(configOverrides, {
+    warnOnIgnored: true,
+  });
 }
 
 /**
@@ -146,6 +172,13 @@ const safeConfigOverrides = await loadConfigOverrides();
  * @type {StorybookEnvironment}
  */
 const resolvedStorybookEnv = resolveEnvironment();
+const ignoredStorybookPreviewOverrides = findAlternativeOverrideFiles(
+  resolve(
+    resolvedStorybookEnv.projectDir,
+    storybookOverrideDirectory,
+    'preview.js',
+  ),
+);
 
 /**
  * Render Storybook's startup announcement in the Emulsify reporter's voice.
@@ -275,7 +308,11 @@ ${managerStyles}
       ${externalHtml}`;
   },
 
-  viteFinal: createViteFinal(resolvedStorybookEnv),
+  viteFinal: createViteFinal(
+    ignoredStorybookPreviewOverrides.length
+      ? { ...resolvedStorybookEnv, ignoredStorybookPreviewOverrides }
+      : resolvedStorybookEnv,
+  ),
 };
 
 /**

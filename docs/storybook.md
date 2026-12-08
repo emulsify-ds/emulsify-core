@@ -325,6 +325,17 @@ wins while it is present. Renderer options such as `argsAs`, `events`, and
   every shadow root in every setup; configure axe traversal when accessible UI
   lives inside a shadow tree.
 
+## Storybook Vite Config
+
+Core's Storybook Vite config resolves `fs` and `path` to an empty module
+only when Twig.js itself imports them, in both browser builds and the dev
+server's Rolldown dependency optimizer. Storybook renders Core's precompiled
+Twig templates and never uses Twig's filesystem loader. This prevents a
+consumer's hoisted Node polyfill from throwing during loader initialization.
+Other packages keep their normal resolution, and Node and Jest retain real
+filesystem access. See [Extension Points](extension-points.md) for project
+Storybook configuration.
+
 ## Storybook Twig Runtime
 
 Twig support in Storybook is optional and platform-agnostic. When Twig stories are used, Emulsify Core configures Twig.js with:
@@ -548,7 +559,32 @@ export const parameters = {
 };
 ```
 
+Use `initialGlobals` in the project preview override to set starting toolbar
+and viewport values. For Storybook 11 compatibility, move starting values out
+of `globalTypes.<name>.defaultValue` and `parameters.viewport.defaultViewport`.
+Keep toolbar options in `globalTypes`. For the viewport tooling, set the initial
+viewport under `initialGlobals.viewport.value`.
+
+If Storybook's compiled CSS import fails, the preview logs one `[emulsify]`
+error in the browser console with the loader (`components` or `dist`) and the
+original error message. The story can still render. To manage CSS imports from
+`preview.js`, set `parameters.emulsify.loadAllCSS` to `false` and import your
+styles there. See [Storybook CSS Loading](performance.md#storybook-css-loading).
+
 Preview head and manager head HTML remain separate extension points through:
 
 - `config/emulsify-core/storybook/preview-head.html`
 - `config/emulsify-core/storybook/manager-head.html`
+
+## Preparing for Storybook 11
+
+Core 4.6 supports `initialGlobals` in project preview overrides on Storybook 10,
+so you can move toolbar and viewport defaults before upgrading. To check your
+stories, overrides and package manifest for other migration work, run:
+
+```sh
+npx --no-install emulsify-audit --storybook-11
+```
+
+See the [readiness findings and fixes](audit.md#storybook-11-readiness) and the
+[Storybook 11 migration guide](https://github.com/storybookjs/storybook/blob/v11.0.3/MIGRATION.md#from-version-10x-to-1100).

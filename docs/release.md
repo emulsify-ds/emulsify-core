@@ -130,11 +130,34 @@ exact pushed `main` SHA before making publishing credentials available to its
 separate release job. The authenticated semantic-release dry run and real
 publish are never pull-request checks.
 
-## Required CI Checks
+## CI Checks
 
-Branch protection on both `develop` and `main` requires the following 19 check
-contexts, verified against the successful [CI run 32583016604](https://github.com/emulsify-ds/emulsify-core/actions/runs/32583016604)
-and the branch-protection API readback:
+### Jobs CI Runs
+
+The read-only [`lint.yml` workflow](../.github/workflows/lint.yml) defines the
+six groups below. Update this list when that workflow changes its jobs or
+matrix.
+
+- `release-readiness` runs lint, unit tests including the package export and
+  content assertions, and the repository Storybook build at both supported CI
+  Node versions.
+- `fixture-builds` runs each release fixture in its own matrix job.
+- `package-readiness` computes the dry-run package manifest and tests the
+  tarball in a clean temporary consumer. On pull requests into `main`, this
+  job also checks the release calculation.
+- `consumer-fixtures` runs `Packed consumer / whisk-drupal`,
+  `Packed consumer / none`, `Packed consumer / wordpress-twig`, and
+  `Packed consumer / twig-browser-modules`.
+- `react-peer-fixtures` builds the packed mixed Storybook consumer once per
+  supported React peer range.
+- The advisory `windows` job runs the unit tests and the mixed Storybook release
+  fixture on Windows. It has `continue-on-error: true`.
+
+### Checks Required By Branch Protection
+
+The GitHub branch-protection API reported the same 19 required check contexts
+for `main` and `develop` on December 8, 2026. The separate Twig browser-module
+and Windows jobs run in CI outside this required set.
 
 - `release-readiness (24.13.0)`
 - `release-readiness (24.18.0)`
@@ -167,21 +190,6 @@ on both branches. Registering these check contexts preserves every other
 existing protection setting, and the repository ruleset remains disabled.
 These protection settings are managed through GitHub, separately from the
 workflow and documentation commits.
-
-The read-only CI workflow in `.github/workflows/lint.yml` divides release
-readiness into five groups:
-
-- `release-readiness` runs linting, unit tests—including package-export and
-  package-content assertions—and the repository Storybook build.
-- `fixture-builds` runs each release fixture in its own matrix job.
-- `package-readiness` generates npm's no-script dry-run package manifest,
-  installs the tarball in a clean temporary consumer, and tests the packed
-  package. Release analysis also runs in this job for pull requests targeting
-  `main`.
-- `consumer-fixtures` installs the packed package into the Whisk-like Drupal,
-  `none`, and WordPress/Twig consumer shapes in separate matrix jobs.
-- `react-peer-fixtures` builds the packed mixed Storybook consumer with React
-  and React DOM 18.3.1 and 19.2.7.
 
 For pull requests targeting `main`, the packed-package job runs both tarball
 checks before predicting the semantic release from the latest release tag
@@ -251,13 +259,12 @@ npm run fixtures:consumer
 
 It packs Core, installs the tarball into clean temporary npm projects without
 repository-local symlinks, and exercises representative Vite, Storybook,
-ESLint, Stylelint, Jest, and Pa11y/axe workflows. The fixture shapes model
-Drupal Whisk, a `none` platform theme, WordPress/Twig, and a mixed Twig, React,
-and custom-element Storybook. The mixed fixture is built with the exact React
-peer test versions 18.3.1 and 19.2.7.
+ESLint, Stylelint, Jest, and Pa11y/axe workflows. The contract includes the
+three platform consumers, the Twig browser-module regression, and the mixed
+Storybook build on each supported React version.
 
-CI splits the three platform shapes and the two React peer versions into
-parallel jobs. The aggregate `release:verify` command runs the same contract
+CI runs these checks in the parallel jobs listed [above](#jobs-ci-runs).
+The aggregate `release:verify` command runs the same consumer contract
 sequentially. See [Dependency Contract](./dependency-contract.md) for the
 fixture-to-consumer mapping, npm flat-layout support boundary, and snapshot
 update procedure.

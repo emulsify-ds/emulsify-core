@@ -12,6 +12,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 describe('accessibility CLI cleanup', () => {
   let projectDir;
@@ -34,6 +35,11 @@ describe('accessibility CLI cleanup', () => {
     const tracePath = join(projectDir, 'checks.jsonl');
     const hookPath = join(projectDir, 'mock-pa11y-hook.mjs');
     const mockPath = join(projectDir, 'mock-pa11y.mjs');
+    const launcherPath = join(projectDir, 'mock-puppeteer.cjs');
+    const chromeLaunchConfig = {
+      executablePath: '/fixture/chromium',
+      args: ['--no-sandbox'],
+    };
     const configDir = join(projectDir, 'config/emulsify-core');
     const buildDir = join(projectDir, '.out');
     mkdirSync(configDir, { recursive: true });
@@ -47,6 +53,7 @@ describe('accessibility CLI cleanup', () => {
         discoverStories: false,
         components: names,
         storybookBuildDir: '.out',
+        pa11y: { chromeLaunchConfig },
       })};\n`,
     );
     writeFileSync(
@@ -55,11 +62,37 @@ describe('accessibility CLI cleanup', () => {
 import { pathToFileURL } from 'node:url';
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    return specifier === 'pa11y'
-      ? { url: pathToFileURL(${JSON.stringify(mockPath)}).href, shortCircuit: true }
-      : nextResolve(specifier, context);
+    if (specifier === 'pa11y') {
+      return { url: pathToFileURL(${JSON.stringify(mockPath)}).href, shortCircuit: true };
+    }
+    if (specifier === 'puppeteer' && context.parentURL?.endsWith('/pa11y/package.json')) {
+      return { url: pathToFileURL(${JSON.stringify(launcherPath)}).href, shortCircuit: true };
+    }
+    return nextResolve(specifier, context);
   },
 });\n`,
+    );
+    writeFileSync(
+      launcherPath,
+      `const { appendFileSync } = require('node:fs');
+const record = (event, id) => appendFileSync(
+  process.env.A11Y_CLI_TRACE,
+  JSON.stringify({ event, id }) + '\\n',
+);
+exports.launch = async (options) => {
+  record('launched', options);
+  return {
+    connected: true,
+    close: async () => record('browser-closed'),
+    createBrowserContext: async () => ({
+      newPage: async () => {
+        record('page-open');
+        return {};
+      },
+      close: async () => record('page-closed'),
+    }),
+  };
+};\n`,
     );
     writeFileSync(
       mockPath,
@@ -108,7 +141,12 @@ export default async function pa11y(pageUrl) {
 
     const result = spawnSync(
       process.execPath,
-      ['--import', hookPath, join(process.cwd(), 'scripts/a11y.js'), '-r'],
+      [
+        '--import',
+        pathToFileURL(hookPath).href,
+        join(process.cwd(), 'scripts/a11y.js'),
+        '-r',
+      ],
       {
         cwd: projectDir,
         env: { ...process.env, A11Y_CLI_TRACE: tracePath },
@@ -141,6 +179,16 @@ export default async function pa11y(pageUrl) {
         .map(({ id }) => id)
         .sort(),
     ).toEqual(names.slice(1).sort());
+    expect(events.filter(({ event }) => event === 'launched')).toEqual([
+      { event: 'launched', id: chromeLaunchConfig },
+    ]);
+    expect(events.filter(({ event }) => event === 'page-open')).toHaveLength(
+      names.length,
+    );
+    expect(events.filter(({ event }) => event === 'page-closed')).toHaveLength(
+      names.length,
+    );
+    expect(events.at(-1)).toEqual({ event: 'browser-closed' });
     const reportOrder = names.map((name) => result.stdout.indexOf(name));
     expect(reportOrder.every((position) => position >= 0)).toBe(true);
     expect(reportOrder).toEqual(

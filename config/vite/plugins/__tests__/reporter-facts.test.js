@@ -576,6 +576,36 @@ describe('facts block', () => {
     expect(output).not.toContain('largest components/card/card.js');
   });
 
+  it('aligns the packages row after the output total when supplied', () => {
+    const facts = {
+      platform: 'drupal',
+      outputRows: [{ path: 'dist/' }, { path: 'components/' }],
+      write: { fileCount: 41, totalBytes: 1458176 },
+      styler: plain,
+    };
+    const withoutPackages = renderFacts(facts);
+    const withPackages = renderFacts({
+      ...facts,
+      packageSummary: {
+        packageCount: 3,
+        totalBytes: 96 * 1024,
+        largest: {
+          fileName: 'tom-select/dist/js/tom-select.complete.js',
+          bytes: 48 * 1024,
+        },
+      },
+    });
+
+    expect(withoutPackages.at(-1)).toContain('total');
+    expect(withPackages).toEqual([
+      ...withoutPackages,
+      '      packages    3 packages · 96 kB · largest tom-select/dist/js/tom-select.complete.js 48 kB',
+    ]);
+    expect(withPackages.at(-1).indexOf('3 packages')).toBe(
+      withPackages[0].indexOf('Drupal'),
+    );
+  });
+
   it('states the output directory before the first build has written', () => {
     const output = renderFacts({
       platform: 'none',

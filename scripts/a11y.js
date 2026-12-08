@@ -7,6 +7,7 @@
 
 import { createReadStream, existsSync, readFileSync, statSync } from 'fs';
 import { createServer } from 'http';
+import { createRequire } from 'node:module';
 import path from 'path';
 import { pathToFileURL } from 'url';
 import pa11y from 'pa11y';
@@ -373,15 +374,76 @@ const storyUrl = (name, { baseUrl } = {}) =>
  * Run pa11y on a single Storybook story by its ID.
  * @param {string} name - Story ID (e.g., "components-button--primary").
  * @param {{baseUrl?: string}} [options={}] - Storybook origin options.
+ * @param {{browser?: object, page?: object}} [resources={}] - Core-owned browser and page, when present.
  * @returns {Promise<{ issues: Pa11yIssue[], pageUrl: string }>} Pa11y result.
  */
-const lintComponent = async (name, options = {}) =>
+const lintComponent = async (name, options = {}, resources = {}) =>
   pa11y(storyUrl(name, options), {
     includeNotices: true,
     includeWarnings: true,
     runners: ['axe'],
     ...pa11yConfig,
+    ...resources,
   });
+
+/**
+ * Launch Chromium using the same Puppeteer instance that Pa11y resolves.
+ *
+ * @param {object} chromeLaunchConfig - The effective Pa11y launch options.
+ * @returns {Promise<object>} The launched browser.
+ */
+const launchPa11yBrowser = async (chromeLaunchConfig) => {
+  const require = createRequire(import.meta.url);
+  const pa11yRequire = createRequire(require.resolve('pa11y/package.json'));
+  return pa11yRequire('puppeteer').launch(chromeLaunchConfig);
+};
+
+/**
+ * Scan with a fresh page and preserve the isolation of Pa11y's temporary
+ * browser profiles. Explicit Chrome profiles and extensions use default pages.
+ *
+ * @param {string} name - Story ID.
+ * @param {{baseUrl?: string}} options - Storybook origin options.
+ * @param {object} browser - Core-owned Puppeteer browser.
+ * @param {object} chromeLaunchConfig - The effective Pa11y launch options.
+ * @returns {Promise<{ issues: Pa11yIssue[], pageUrl: string }>} Pa11y result.
+ */
+const lintInOwnedBrowser = async (
+  name,
+  options,
+  browser,
+  chromeLaunchConfig,
+) => {
+  if (
+    chromeLaunchConfig?.userDataDir ||
+    chromeLaunchConfig?.enableExtensions ||
+    chromeLaunchConfig?.args?.some(
+      (arg) =>
+        arg.startsWith('--user-data-dir=') ||
+        arg.startsWith('--load-extension='),
+    )
+  ) {
+    return lintComponent(name, options, { browser });
+  }
+
+  const context = await browser.createBrowserContext({
+    downloadBehavior: chromeLaunchConfig?.downloadBehavior,
+  });
+  let scanFailed = false;
+  try {
+    const page = await context.newPage();
+    return await lintComponent(name, options, { browser, page });
+  } catch (cause) {
+    scanFailed = true;
+    throw cause;
+  } finally {
+    if (browser.connected) {
+      await context.close().catch((error) => {
+        if (!scanFailed) throw error;
+      });
+    }
+  }
+};
 
 /**
  * @typedef {Object} StoryOutcome
@@ -404,6 +466,32 @@ const lintComponent = async (name, options = {}) =>
 const lintReportAndExit = async (names, options = {}) => {
   /** @type {StoryOutcome[]} */
   const outcomes = new Array(names.length);
+  const { chromeLaunchConfig = pa11y.defaults.chromeLaunchConfig } =
+    pa11yConfig;
+  // Keep caller-owned resources and let Pa11y validate page and URL overrides.
+  const useOwnedBrowser = !(
+    pa11yConfig.browser ||
+    pa11yConfig.page ||
+    pa11yConfig.ignoreUrl
+  );
+  const ownedBrowsers = [];
+  let browserPromise;
+  let relaunched = false;
+  const launch = async () => {
+    const browser = await launchPa11yBrowser(chromeLaunchConfig);
+    ownedBrowsers.push(browser);
+    return browser;
+  };
+  const getBrowser = async () => {
+    browserPromise ??= launch();
+    const browser = await browserPromise;
+    if (!browser.connected && !relaunched) {
+      relaunched = true;
+      browserPromise = launch();
+    }
+    return browserPromise;
+  };
+
   let nextIndex = 0;
   const worker = async () => {
     while (nextIndex < names.length) {
@@ -412,7 +500,14 @@ const lintReportAndExit = async (names, options = {}) => {
       const storyId = names[index];
       const url = storyUrl(storyId, options);
       try {
-        const report = await lintComponent(storyId, options);
+        const report = useOwnedBrowser
+          ? await lintInOwnedBrowser(
+              storyId,
+              options,
+              await getBrowser(),
+              chromeLaunchConfig,
+            )
+          : await lintComponent(storyId, options);
         outcomes[index] = { storyId, url, status: 'completed', report };
       } catch (cause) {
         const error = new Error(
@@ -424,11 +519,19 @@ const lintReportAndExit = async (names, options = {}) => {
       }
     }
   };
-  // Pa11y releases its browsers before settling. Drain every worker before
-  // reporting or rejecting so the caller can safely close the Storybook server.
-  await Promise.all(
-    Array.from({ length: Math.min(concurrency, names.length) }, worker),
-  );
+  // Drain every worker before closing the owned browsers or reporting outcomes
+  // so the caller can safely close the Storybook server.
+  try {
+    await Promise.all(
+      Array.from({ length: Math.min(concurrency, names.length) }, worker),
+    );
+  } finally {
+    // One disconnected browser can still have a live process. Close all owned
+    // instances without letting a cleanup failure mask any of the scan outcomes.
+    await Promise.allSettled(
+      ownedBrowsers.map(async (browser) => browser.close()),
+    );
+  }
 
   const failures = [];
   let clean = 0;
