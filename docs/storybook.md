@@ -559,6 +559,13 @@ export const parameters = {
 };
 ```
 
+Use `initialGlobals` in the project preview override to set starting toolbar
+and viewport values. For Storybook 11 compatibility, move starting values out
+of `globalTypes.<name>.defaultValue` and `parameters.viewport.defaultViewport`.
+Keep toolbar options in `globalTypes`. For the viewport tooling, set the initial
+viewport under `initialGlobals.viewport.value`.
+[Storybook 11 migration guide](https://github.com/storybookjs/storybook/blob/next/docs/releases/migration-guide.mdx)
+
 If Storybook's compiled CSS import fails, the preview logs one `[emulsify]`
 error in the browser console with the loader (`components` or `dist`) and the
 original error message. The story can still render. To manage CSS imports from

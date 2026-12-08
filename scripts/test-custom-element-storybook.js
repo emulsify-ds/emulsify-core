@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @file Browser assertions for the built mixed Storybook custom-element stories.
+ * @file Browser assertions for the built mixed Storybook fixture.
  */
 
 import assert from 'node:assert/strict';
@@ -28,6 +28,23 @@ const propertyStoryId =
   'fixtures-mixed-storybook-custom-element--custom-element-card';
 const attributeStoryId =
   'fixtures-mixed-storybook-custom-element--attribute-mode';
+const previewStories = [
+  {
+    id: 'fixtures-mixed-storybook--react-card',
+    heading: 'React fixture',
+    selector: 'article.react-card > h2',
+  },
+  {
+    id: 'fixtures-mixed-storybook--twig-card',
+    heading: 'Twig fixture',
+    selector: '[data-emulsify-twig-story] article > h2',
+  },
+  {
+    id: 'fixtures-mixed-storybook--legacy-twig-card',
+    heading: 'Legacy Twig fixture',
+    selector: '[data-emulsify-twig-story] article > h2',
+  },
+];
 const defaultTimeout = 20_000;
 
 function requireBuildDirectory(argument) {
@@ -55,7 +72,11 @@ function assertStoryIds(buildDir) {
   );
   const entries = storyIndex.entries || storyIndex.stories || {};
 
-  for (const storyId of [propertyStoryId, attributeStoryId]) {
+  for (const storyId of [
+    propertyStoryId,
+    attributeStoryId,
+    ...previewStories.map(({ id }) => id),
+  ]) {
     assert.ok(
       entries[storyId],
       `Built Storybook index is missing stable story ID "${storyId}".`,
@@ -429,6 +450,52 @@ async function runAttributeStoryAssertions(page, baseUrl) {
   await waitForElementState(frame, 'featured', false);
 }
 
+/**
+ * Verify the project wrapper surrounds the Core-rendered React and Twig stories.
+ * @param {object} page - Puppeteer page.
+ * @param {string} baseUrl - Static Storybook server URL.
+ * @returns {Promise<void>} Resolves when all three preview formats are verified.
+ */
+async function runPreviewOverrideAssertions(page, baseUrl) {
+  for (const { id, heading, selector } of previewStories) {
+    const url = new URL('/iframe.html', baseUrl);
+    url.searchParams.set('id', id);
+    url.searchParams.set('viewMode', 'story');
+    await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+    const headingSelector = `#storybook-root ${selector}`;
+    await page.waitForSelector(headingSelector);
+    const state = await page.$eval(headingSelector, (element) => {
+      const decorator = element.closest('[data-fixture-preview-density]');
+      const twigWrapper = element.closest('[data-emulsify-twig-story]');
+      return {
+        heading: element.textContent,
+        density: decorator?.dataset.fixturePreviewDensity,
+        twigInsideDecorator: !twigWrapper || decorator?.contains(twigWrapper),
+      };
+    });
+    assert.deepEqual(
+      state,
+      { heading, density: 'compact', twigInsideDecorator: true },
+      `Project preview decorator and initialGlobals should apply to ${id}.`,
+    );
+  }
+
+  await page.goto(storyUrl(baseUrl, previewStories[0].id), {
+    waitUntil: 'domcontentloaded',
+  });
+  await page
+    .locator('::-p-aria([name="Preview density for the fixture Compact"])')
+    .click();
+  await page.locator('::-p-aria([name="Comfortable"])').click();
+  await page.waitForFunction(() =>
+    document
+      .querySelector('#storybook-preview-iframe')
+      ?.contentDocument?.querySelector(
+        '[data-fixture-preview-density="comfortable"]',
+      ),
+  );
+}
+
 async function capturePreviewState(page) {
   try {
     return await page.evaluate((tagName) => {
@@ -516,7 +583,7 @@ async function main() {
     page.setDefaultTimeout(defaultTimeout);
     await page.setViewport({ height: 900, width: 1440 });
     page.on('console', (message) => {
-      if (['error', 'warning'].includes(message.type())) {
+      if (['error', 'warn', 'warning'].includes(message.type())) {
         browserMessages.push({
           location: message.location(),
           text: message.text(),
@@ -541,7 +608,16 @@ async function main() {
 
     await runPropertyStoryAssertions(page, startedPreview.url);
     await runAttributeStoryAssertions(page, startedPreview.url);
-    console.log('✓ Built Storybook custom-element browser assertions passed.');
+    await runPreviewOverrideAssertions(page, startedPreview.url);
+    assert.ok(
+      !browserMessages.some(({ text }) =>
+        text.startsWith('[Emulsify] Ignored Storybook preview override'),
+      ),
+      'The annotations-only override should not log an ignored warning.',
+    );
+    console.log(
+      '✓ Built Storybook custom-element and preview override browser assertions passed.',
+    );
   } catch (error) {
     let diagnosticMessage = '';
     if (page) {

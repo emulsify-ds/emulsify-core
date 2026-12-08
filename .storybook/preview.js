@@ -7,7 +7,9 @@ import { defaultDecorateStory, useEffect } from 'storybook/preview-api';
 import Twig from 'twig';
 import { twigExtensionInstallers } from 'virtual:emulsify-twig-extension-installers';
 import {
+  mergePreviewAnnotations,
   mergePreviewParameters,
+  normalizePreviewAnnotations,
   normalizePreviewOverrideModule,
 } from '../src/storybook/preview-parameters.js';
 import {
@@ -108,34 +110,42 @@ export const applyDecorators = (storyFn, decorators) =>
   applyStoryDecorators(defaultDecorateStory, storyFn, decorators);
 
 /**
- * Storybook decorators to apply platform-specific behavior after each story render.
- * @type {Array<import('@storybook/react').Decorator>}
+ * Attach platform behavior on mount and args updates, and render legacy Twig
+ * HTML through Core before the result reaches the project wrappers.
+ * @type {import('@storybook/react').Decorator}
  */
-export const decorators = [
-  /**
-   * Decorator that attaches platform behavior on story mount and args updates.
-   * Legacy Twig stories that return HTML strings are wrapped so React
-   * Storybook renders them as markup while projects migrate to renderTwig().
-   *
-   * @param {Function} Story The story component to render.
-   * @param {object} context Story context including args.
-   * @returns {*} Rendered story.
-   */
-  (Story, context) => {
-    const { args } = context;
+const platformDecorator = (Story, context) => {
+  const { args } = context;
 
-    useEffect(() => {
-      void attachStorybookBehaviors({
-        adapter: platformAdapter,
-        behaviorShimReady: platformBehaviorShimReady,
-      });
-    }, [args]);
-
-    return renderPreviewStory(Story, context, {
-      platformAdapter,
+  useEffect(() => {
+    void attachStorybookBehaviors({
+      adapter: platformAdapter,
+      behaviorShimReady: platformBehaviorShimReady,
     });
-  },
-];
+  }, [args]);
+
+  return renderPreviewStory(Story, context, {
+    platformAdapter,
+  });
+};
+
+// Storybook wraps earlier decorators in later ones. Put Core inside project
+// decorators so React wrappers receive the normalized story result.
+export const {
+  decorators,
+  loaders,
+  beforeEach,
+  beforeAll,
+  globalTypes,
+  initialGlobals,
+  args,
+  argTypes,
+  argTypesEnhancers,
+  tags,
+} = mergePreviewAnnotations(
+  { decorators: [platformDecorator] },
+  normalizePreviewAnnotations(previewOverrideModule),
+);
 
 /**
  * Default Storybook parameters before applying overrides.

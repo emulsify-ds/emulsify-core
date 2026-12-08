@@ -4,6 +4,8 @@
 
 import { resolve } from 'node:path';
 
+import { previewAnnotationNames } from '../../../src/storybook/preview-parameters.js';
+
 import {
   STORYBOOK_OVERRIDE_PATHS,
   createAuditFixTargetChecker,
@@ -17,7 +19,7 @@ const docs =
 const overrides = {
   preview: {
     legacy: 'overrideParams',
-    supported: ['parameters', 'default'],
+    supported: ['parameters', 'default', ...previewAnnotationNames],
     advice: 'Rename it to parameters.',
   },
   main: {
@@ -189,10 +191,10 @@ export function auditStorybookOverrides({ projectDir, sourceRoots }) {
     if (!legacyExport && (supported || starExport || !exports.length))
       return [];
 
-    const conflicts =
-      kind === 'preview'
-        ? supported
-        : exports.some(({ name }) => name === 'default');
+    const conflicts = exports.some(
+      ({ name }) =>
+        name === 'default' || (kind === 'preview' && name === 'parameters'),
+    );
     const fix =
       legacyExport && !conflicts && !starExport && canFix(filePath)
         ? legacyEdit({ ast, source, filePath, legacyExport, kind })
