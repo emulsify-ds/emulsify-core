@@ -2,11 +2,33 @@
  * @file Deterministic reporting and worker-drain coverage for accessibility runs.
  */
 
+import { createRequire } from 'node:module';
 import pa11y from 'pa11y';
 import a11yConfig from '../config/a11y.config.js';
 import { applyProjectA11yConfig, lintReportAndExit } from './a11y.js';
 
-jest.mock('pa11y', () => jest.fn());
+jest.mock('pa11y', () =>
+  Object.assign(jest.fn(), { defaults: { chromeLaunchConfig: {} } }),
+);
+jest.mock('node:module', () => ({ createRequire: jest.fn() }));
+
+const launch = jest.fn();
+const makeBrowser = () => {
+  const contexts = [];
+  return {
+    connected: true,
+    contexts,
+    close: jest.fn().mockResolvedValue(undefined),
+    createBrowserContext: jest.fn(async () => {
+      const context = {
+        close: jest.fn().mockResolvedValue(undefined),
+        newPage: jest.fn().mockResolvedValue({}),
+      };
+      contexts.push(context);
+      return context;
+    }),
+  };
+};
 
 const baseUrl = 'http://127.0.0.1:4321/iframe.html';
 const storyUrl = (id) => `${baseUrl}?id=${id}`;
@@ -73,6 +95,13 @@ describe('accessibility run outcomes', () => {
     jest.spyOn(console, 'log').mockImplementation(record);
     jest.spyOn(console, 'error').mockImplementation(record);
     pa11y.mockReset();
+    const pa11yManifest = '/dependencies/pa11y/package.json';
+    createRequire.mockImplementation((from) =>
+      from === pa11yManifest
+        ? () => ({ launch })
+        : { resolve: () => pa11yManifest },
+    );
+    launch.mockReset().mockImplementation(async () => makeBrowser());
     applyProjectA11yConfig({
       concurrency: 2,
       ignore: { codes: ['ignored-rule'], descriptions: [] },
@@ -221,10 +250,144 @@ describe('accessibility run outcomes', () => {
     await expect(lintReportAndExit([], { baseUrl })).resolves.toBeUndefined();
 
     expect(pa11y).not.toHaveBeenCalled();
+    expect(launch).not.toHaveBeenCalled();
     expect(events).toEqual([
       'Accessibility summary: 0 attempted, 0 clean, 0 with findings, 0 failed to execute.',
     ]);
     expect(process.exitCode).toBe(0);
+  });
+
+  it('opens a separate page and closes it for each story before closing the browser', async () => {
+    const browser = makeBrowser();
+    launch.mockResolvedValue(browser);
+    pa11y.mockImplementation(async (pageUrl) => ({ issues: [], pageUrl }));
+
+    await lintReportAndExit(['first', 'second', 'third'], { baseUrl });
+
+    expect(launch).toHaveBeenCalledTimes(1);
+    expect(browser.close).toHaveBeenCalledTimes(1);
+    expect(browser.contexts).toHaveLength(3);
+    for (const context of browser.contexts) {
+      expect(context.newPage).toHaveBeenCalledTimes(1);
+      expect(context.close).toHaveBeenCalledTimes(1);
+      expect(context.close.mock.invocationCallOrder[0]).toBeLessThan(
+        browser.close.mock.invocationCallOrder[0],
+      );
+    }
+    expect(new Set(pa11y.mock.calls.map(([, { page }]) => page)).size).toBe(3);
+  });
+
+  it('preserves the scan failure if the browser disconnects during page cleanup', async () => {
+    const browser = makeBrowser();
+    const cause = new Error('Scan failed');
+    const context = {
+      newPage: jest.fn().mockResolvedValue({}),
+      close: jest.fn(async () => {
+        browser.connected = false;
+        throw new Error('Context disconnected');
+      }),
+    };
+    browser.createBrowserContext.mockResolvedValueOnce(context);
+    launch.mockResolvedValue(browser);
+    pa11y.mockRejectedValueOnce(cause);
+
+    await expect(
+      lintReportAndExit(['broken'], { baseUrl }),
+    ).rejects.toMatchObject({
+      errors: [expect.objectContaining({ storyId: 'broken', cause })],
+    });
+
+    expect(context.close).toHaveBeenCalledTimes(1);
+    expect(browser.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('relaunches once for remaining work after two workers lose the shared browser', async () => {
+    const first = makeBrowser();
+    const replacement = makeBrowser();
+    launch.mockResolvedValueOnce(first).mockResolvedValueOnce(replacement);
+    const initialPages = deferred();
+    const names = ['first', 'second', 'third', 'fourth', 'fifth'];
+    const causes = [
+      new Error('First page disconnected'),
+      new Error('Second page disconnected'),
+    ];
+    const active = [];
+    pa11y.mockImplementation(async (pageUrl, { browser }) => {
+      const index = names.indexOf(storyId(pageUrl));
+      active[index] = browser;
+      if (index < 2) {
+        if (index === 1) initialPages.resolve();
+        await initialPages.promise;
+        if (browser) browser.connected = false;
+        throw causes[index];
+      }
+      return { issues: [], pageUrl };
+    });
+
+    await expect(lintReportAndExit(names, { baseUrl })).rejects.toMatchObject({
+      errors: [
+        expect.objectContaining({ storyId: 'first', cause: causes[0] }),
+        expect.objectContaining({ storyId: 'second', cause: causes[1] }),
+      ],
+    });
+
+    expect(active).toEqual([
+      first,
+      first,
+      replacement,
+      replacement,
+      replacement,
+    ]);
+    expect(launch).toHaveBeenCalledTimes(2);
+    expect(first.close).toHaveBeenCalledTimes(1);
+    expect(replacement.close).toHaveBeenCalledTimes(1);
+    expect(reportedIds(events, names)).toEqual(names);
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('keeps reporting failed stories without a third launch after a second disconnect', async () => {
+    const first = makeBrowser();
+    const replacement = makeBrowser();
+    launch.mockResolvedValueOnce(first).mockResolvedValueOnce(replacement);
+    applyProjectA11yConfig({ concurrency: 1 });
+    const cause = new Error('Connection closed');
+    const names = ['first', 'second', 'third'];
+    pa11y.mockImplementation(async (_url, { browser }) => {
+      if (browser) browser.connected = false;
+      throw cause;
+    });
+
+    await expect(lintReportAndExit(names, { baseUrl })).rejects.toMatchObject({
+      errors: names.map((name) =>
+        expect.objectContaining({ storyId: name, cause }),
+      ),
+    });
+
+    expect(pa11y.mock.calls.map(([, { browser }]) => browser)).toEqual([
+      first,
+      replacement,
+      replacement,
+    ]);
+    expect(launch).toHaveBeenCalledTimes(2);
+    expect(first.close).toHaveBeenCalledTimes(1);
+    expect(replacement.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a launch rejection as one failure per story with the original cause', async () => {
+    const cause = new Error('Launch failed');
+    launch.mockRejectedValueOnce(cause);
+    pa11y.mockRejectedValue(cause);
+    const names = ['first', 'second', 'third'];
+
+    await expect(lintReportAndExit(names, { baseUrl })).rejects.toMatchObject({
+      errors: names.map((name) =>
+        expect.objectContaining({ storyId: name, cause }),
+      ),
+    });
+
+    expect(launch).toHaveBeenCalledTimes(1);
+    expect(pa11y).not.toHaveBeenCalled();
+    expect(reportedIds(events, names)).toEqual(names);
   });
 
   it('resolves without a return value when completed checks contain findings', async () => {
