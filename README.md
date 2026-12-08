@@ -260,6 +260,9 @@ public package export.
 
 ## Contributing
 
+For repository setup, test selection, and pull requests, see the
+[contributing guide](docs/contributing.md).
+
 Contributions should keep the codebase clear for the next person working in it.
 Maintained JavaScript source, config, scripts, and tests should use consistent
 comments:
