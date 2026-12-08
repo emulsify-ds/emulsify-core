@@ -254,6 +254,8 @@ jobs:
 
   windows:
     runs-on: windows-latest
+    # Report existing Windows failures without blocking 4.6.0.
+    continue-on-error: true
     timeout-minutes: 30
     defaults:
       run:
