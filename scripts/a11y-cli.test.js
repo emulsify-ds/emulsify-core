@@ -12,6 +12,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 describe('accessibility CLI cleanup', () => {
   let projectDir;
@@ -140,7 +141,12 @@ export default async function pa11y(pageUrl) {
 
     const result = spawnSync(
       process.execPath,
-      ['--import', hookPath, join(process.cwd(), 'scripts/a11y.js'), '-r'],
+      [
+        '--import',
+        pathToFileURL(hookPath).href,
+        join(process.cwd(), 'scripts/a11y.js'),
+        '-r',
+      ],
       {
         cwd: projectDir,
         env: { ...process.env, A11Y_CLI_TRACE: tracePath },
