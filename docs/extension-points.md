@@ -272,8 +272,8 @@ export const parameters = {
 ```
 
 Core accepts the following preview annotations as named exports or in a default
-annotations object. A valid named export takes precedence over the same field
-in the default object.
+object with a plain `parameters` object. A valid named export takes precedence
+over the same field in the default object.
 
 | Annotations                                               | Merge behavior                                                                                                                                                                                                             |
 | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -284,11 +284,10 @@ in the default object.
 | `tags`                                                    | Keep the first occurrence of each tag, starting with Core's tags.                                                                                                                                                          |
 
 Core reads parameters from a named `parameters` object first, then from
-`default.parameters`. A plain default object with extra keys such as `layout`
-continues to work as a flat parameters object. A default object containing only
-recognized annotation keys and at least one valid annotation is read as
-annotations. To combine flat parameters and annotations, use a default object
-like `{ parameters: { layout: 'centered' }, decorators: [frame] }`.
+`default.parameters`. A flat default object is always read as parameters,
+including keys such as `args` or `decorators`. To apply annotations, use named
+exports or a default object with a plain `parameters` object, such as
+`{ parameters: { layout: 'centered' }, decorators: [frame] }`.
 
 ```js
 import { createElement } from 'react';

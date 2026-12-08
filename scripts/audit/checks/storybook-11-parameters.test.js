@@ -74,6 +74,29 @@ describe('Storybook 11 annotation checks', () => {
     });
   });
 
+  it.each([
+    'export default { argTypes: { label: { defaultValue: "custom" } } };',
+    'export default { globalTypes: { theme: { defaultValue: "custom" } } };',
+    'export default { parameters: null, argTypes: { label: { defaultValue: "custom" } } };',
+  ])('leaves legacy preview parameter data alone in %s', (source) => {
+    expect(inspect(source, { kind: 'preview' })).toEqual([]);
+  });
+
+  it('checks annotation fields next to a plain default parameters object', () => {
+    const source = [
+      'const parameters = {};',
+      'export default { parameters, argTypes: { label: { defaultValue: "old" } },',
+      '  globalTypes: { theme: { defaultValue: "light" } } };',
+    ].join('\n');
+
+    const findings = inspect(source, { kind: 'preview' });
+    expect(findings.map(({ id }) => id)).toEqual([
+      prefix + 'argtypes-default-value',
+      prefix + 'globaltypes-default-value',
+    ]);
+    expect(findings[0].fix).toBeDefined();
+  });
+
   it('reads a named CSF2 export alias and noncomputed story properties', () => {
     const source = [
       'const Local = () => null;',

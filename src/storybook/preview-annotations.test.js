@@ -67,19 +67,26 @@ describe('project preview annotations', () => {
     );
   });
 
-  it('recognizes annotation-only defaults without treating them as parameters', () => {
-    const module = {
-      default: { ...makeAnnotations(), applyDecorators: jest.fn() },
-    };
+  it.each([
+    ['args', () => ({ label: 'legacy' })],
+    ['decorators', () => [jest.fn()]],
+  ])('keeps a flat default %s key as a preview parameter', (key, value) => {
+    const parameters = { [key]: value() };
+    const module = { default: parameters };
+
+    expect(normalizePreviewOverrideModule(module)).toBe(parameters);
+    expect(normalizePreviewAnnotations(module)).toEqual({});
+  });
+
+  it('keeps all keys of an annotation-shaped flat default as parameters', () => {
+    const parameters = { ...makeAnnotations(), applyDecorators: jest.fn() };
+    const module = { default: parameters };
 
     expect(
       normalizePreviewOverrideModule(module, { warnOnIgnored: true }),
-    ).toEqual({});
+    ).toBe(parameters);
     expect(warn).not.toHaveBeenCalled();
-    expect(normalizePreviewAnnotations(module)).toHaveProperty(
-      'initialGlobals',
-      { density: 'compact' },
-    );
+    expect(normalizePreviewAnnotations(module)).toEqual({});
   });
 
   it('leaves a mixed flat default export intact as legacy parameters', () => {

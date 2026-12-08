@@ -2,7 +2,6 @@
  * @file Audit Storybook annotations and offer conservative source edits.
  */
 
-import { previewAnnotationNames } from '../../../src/storybook/preview-parameters.js';
 import {
   collectModuleDeclarations,
   identifierName,
@@ -373,15 +372,13 @@ export function auditStorybook11Parameters({
       }
 
       const fields = readObject(value, context, editable);
-      const legacyPreview =
-        kind === 'preview' &&
-        !fields.some((field) => field.name === 'parameters') &&
-        fields.some(
-          (field) =>
-            field.name !== 'applyDecorators' &&
-            !previewAnnotationNames.includes(field.name),
-        );
-      if (legacyPreview) {
+      const parameters = fields.findLast(
+        (field) => field.name === 'parameters',
+      );
+      const wrapped =
+        resolveModuleValue(parameters?.value, declarations)?.type ===
+        'ObjectExpression';
+      if (kind === 'preview' && !wrapped) {
         inspectParameters(fields, context, false, add);
       } else {
         inspectExportedObject(
