@@ -49,7 +49,7 @@ const cliFailureExitCode = 2;
  */
 function usage() {
   return createUsage(
-    'Usage: emulsify-audit [--root <dir>] [--json] [--fix] [--dry-run] [--fail-on <severity>] [--fail-on-found] [--twig-threshold <count>]',
+    'Usage: emulsify-audit [--root <dir>] [--json] [--fix] [--dry-run] [--fail-on <severity>] [--fail-on-found] [--twig-threshold <count>] [--storybook-11]',
     [
       '  --root <dir>              Project root to scan. Defaults to the current directory.',
       '  --json                    Print machine-readable JSON.',
@@ -58,6 +58,7 @@ function usage() {
       '  --fail-on <severity>       Exit with code 1 for error, warn, info, or any findings at that threshold.',
       '  --fail-on-found           Compatibility alias for --fail-on any.',
       `  --twig-threshold <count>  Warn when Storybook roots contain more than this many Twig files. Default: ${DEFAULT_TWIG_THRESHOLD}.`,
+      '  --storybook-11            Include opt-in Storybook 11 readiness warnings.',
       '  --help                    Print this help text.',
     ],
   );
@@ -88,6 +89,7 @@ function parseArgs(argv) {
       '--json': 'json',
       '--fix': 'fix',
       '--dry-run': 'dryRun',
+      '--storybook-11': 'storybook11',
     },
     options: {
       '--fail-on': {
