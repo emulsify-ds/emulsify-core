@@ -69,6 +69,62 @@ describe('Vite build policy', () => {
   });
 
   it.each([
+    ['serve', ['serve']],
+    ['watch build', ['build', '--watch']],
+  ])('enables dev CSS source maps for %s without a warning', (_label, args) => {
+    const configUrl = pathToFileURL(
+      join(process.cwd(), 'config/vite/vite.config.js'),
+    ).href;
+    const result = spawnSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '--eval',
+        `
+          import { createLogger, resolveConfig } from 'vite';
+
+          const { default: viteConfig } = await import(${JSON.stringify(configUrl)});
+          const args = ${JSON.stringify(args)};
+          const [command] = args;
+          process.argv = ['node', 'vite', ...args];
+
+          const warnings = [];
+          const customLogger = createLogger('silent');
+          customLogger.warn = (message) => warnings.push(message);
+          customLogger.warnOnce = customLogger.warn;
+
+          const config = await viteConfig({ command });
+          const resolved = await resolveConfig({
+            ...config,
+            configFile: false,
+            customLogger,
+          }, command);
+
+          console.log(JSON.stringify({
+            sourcemap: config.dev?.sourcemap,
+            deprecatedOption: Object.hasOwn(config.css ?? {}, 'devSourcemap'),
+            resolvedSourcemap: resolved.dev.sourcemap,
+            warnings,
+          }));
+        `,
+      ],
+      { cwd: process.cwd(), encoding: 'utf8' },
+    );
+
+    if (result.status !== 0) {
+      throw new Error(result.stderr || result.stdout);
+    }
+
+    // The watch reporter can print its banner before the final JSON line.
+    expect(JSON.parse(result.stdout.trim().split('\n').at(-1))).toEqual({
+      sourcemap: { css: true },
+      deprecatedOption: false,
+      resolvedSourcemap: { js: true, css: true },
+      warnings: [],
+    });
+  });
+
+  it.each([
     ['a synchronous', '', { watch: {} }],
     ['an asynchronous', 'async ', { watch: {}, cssMinify: true }],
   ])(

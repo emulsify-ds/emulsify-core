@@ -180,12 +180,11 @@ async function createViteConfig({ command, isStorybookBuild = false } = {}) {
     // Keep React-based story helpers on the consumer project's React singleton.
     resolve: mergeReactSingletonResolve(),
 
-    // Ask Sass/PostCSS for maps. Vite uses them directly in its dev server;
+    // Ask Sass/PostCSS for maps. Vite uses them directly in its dev server.
     // Core's development map plugins retain them for extracted watch-build CSS.
-    // JS sourcemaps are controlled by `build.sourcemap` below.
-    css: {
-      devSourcemap: true,
+    dev: { sourcemap: { css: true } },
 
+    css: {
       // Route Sass warnings into the diagnostics collector instead of letting
       // Dart Sass print a formatted block per occurrence. The reporter prints
       // one deduplicated tally per develop session or standalone Storybook

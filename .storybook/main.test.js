@@ -374,6 +374,33 @@ describe('Storybook main config', () => {
     },
   );
 
+  it.each(['DEVELOPMENT', 'PRODUCTION'])(
+    'keeps the shared CSS sourcemap setting in %s',
+    (configType) => {
+      const script = `
+        const { default: config } = await import('./.storybook/main.js');
+        const { dev, css } = await config.viteFinal(
+          { mode: ${JSON.stringify(configType.toLowerCase())} },
+          { configType: ${JSON.stringify(configType)} },
+        );
+        console.log(JSON.stringify({
+          cssSourcemap: dev?.sourcemap?.css,
+          hasDeprecatedSourcemap: Object.hasOwn(css, 'devSourcemap'),
+        }));
+      `;
+      const output = execFileSync(process.execPath, [
+        '--input-type=module',
+        '--eval',
+        script,
+      ]);
+
+      expect(JSON.parse(output.toString())).toEqual({
+        cssSourcemap: true,
+        hasDeprecatedSourcemap: false,
+      });
+    },
+  );
+
   it('keeps Storybook preview build assets separate from static /assets', async () => {
     const script = `
       const { default: config } = await import('./.storybook/main.js');
