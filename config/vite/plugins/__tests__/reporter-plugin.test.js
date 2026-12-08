@@ -508,6 +508,54 @@ describe('develop reporter output', () => {
     ]);
   });
 
+  it('attributes package files only for the first watch summary', () => {
+    const { plugin, lines, advance } = createHarness();
+    const readModules = jest.fn(() => ({
+      '/project/node_modules/lit/index.js': { renderedLength: 42 },
+    }));
+    const bundle = {
+      'card.js': { type: 'chunk', isEntry: true, code: 'x'.repeat(20) },
+      'vendor.js': {
+        type: 'chunk',
+        isEntry: false,
+        code: 'y'.repeat(60),
+        get modules() {
+          return readModules();
+        },
+      },
+      'font.woff2': {
+        type: 'asset',
+        source: new Uint8Array(80),
+        originalFileNames: ['node_modules/storybook/assets/font.woff2'],
+      },
+    };
+
+    plugin.configResolved({ ...resolvedConfig(), root: '/project' });
+    expect(lines.join('\n')).not.toContain('packages');
+    plugin.buildStart();
+    writeBundle(plugin, {}, bundle);
+
+    expect(lines.join('\n')).toContain(
+      '3 files · 160 B · largest card.js 20 B',
+    );
+    expect(lines.filter((line) => line.includes('packages'))).toEqual([
+      '      packages    2 packages · 140 B · largest storybook/assets/font.woff2 80 B',
+    ]);
+    expect(readModules).toHaveBeenCalled();
+
+    lines.length = 0;
+    readModules.mockClear();
+    plugin.buildStart();
+    plugin.watchChange('/project/src/components/card/card.js');
+    advance(84);
+    writeBundle(plugin, {}, bundle);
+
+    expect(readModules).not.toHaveBeenCalled();
+    expect(lines).toEqual([
+      '  14:31:22 ~ src/components/card/card.js · rebuilt in 84ms',
+    ]);
+  });
+
   it('does not repeat the deprecation tally on every rebuild', () => {
     const { plugin, lines, collector, advance } = createHarness();
 

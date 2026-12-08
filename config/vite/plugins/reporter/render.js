@@ -132,13 +132,18 @@ export function renderBanner({ version, unicode = true, styler }) {
 /**
  * Labels for the rows in the facts block.
  *
- * @type {{platform: string, input: string, output: string}}
+ * @type {{platform: string, input: string, output: string, packages: string}}
  */
 const FACT_LABELS = {
   platform: 'platform',
   input: 'input',
   output: 'output',
+  packages: 'packages',
 };
+
+/**
+ * @typedef {{packageCount: number, totalBytes: number, largest: {fileName: string, bytes: number}}} PackageSummary
+ */
 
 /**
  * Render the project facts block.
@@ -153,6 +158,7 @@ const FACT_LABELS = {
  *   inputRows?: Array<{name: string, path: string, count: number}>,
  *   outDir?: string,
  *   outputRows?: Array<{path: string, write?: {fileCount: number, totalBytes: number, largest?: {fileName: string, bytes: number}}}>,
+ *   packageSummary?: PackageSummary,
  *   write?: {fileCount: number, totalBytes: number, largest?: {fileName: string, bytes: number}},
  *   styler: (format: string|string[], text: string) => string
  * }} options - Facts inputs.
@@ -163,6 +169,7 @@ export function renderFacts({
   inputRows = [],
   outDir = 'dist',
   outputRows = [],
+  packageSummary,
   write,
   styler,
 }) {
@@ -264,6 +271,18 @@ export function renderFacts({
         '',
         `${styler('gray', 'total'.padEnd(pathWidth))}${outputSuffix(write, false)}`,
       ),
+    );
+  }
+
+  if (packageSummary) {
+    const { packageCount, totalBytes, largest } = packageSummary;
+    const facts = [
+      pluralize(packageCount, 'package'),
+      formatBytes(totalBytes),
+      `largest ${largest.fileName} ${formatBytes(largest.bytes)}`,
+    ];
+    lines.push(
+      row(FACT_LABELS.packages, styler('gray', facts.join(SEPARATOR))),
     );
   }
 
@@ -1319,6 +1338,7 @@ export function renderAssetSummary({ assetRows = [], rebases = [], styler }) {
  *   durationMs: number,
  *   outDir?: string,
  *   outputRows?: Array<{path: string, write?: {fileCount: number, totalBytes: number, largest?: {fileName: string, bytes: number}}}>,
+ *   packageSummary?: PackageSummary,
  *   projectDir?: string,
  *   sourceGlob?: string,
  *   assetRows?: Array<object>,
@@ -1341,6 +1361,7 @@ export function renderSummary({
   durationMs,
   outDir = 'dist',
   outputRows = [],
+  packageSummary,
   projectDir = '',
   sourceGlob = 'src/**/*.scss',
   assetRows = [],
@@ -1385,7 +1406,15 @@ export function renderSummary({
     '',
     renderDivider('project', unicode, styler),
     '',
-    ...renderFacts({ platform, inputRows, outDir, outputRows, write, styler }),
+    ...renderFacts({
+      platform,
+      inputRows,
+      outDir,
+      outputRows,
+      packageSummary,
+      write,
+      styler,
+    }),
     // The verbose listings expand the two rows above them, so they sit directly
     // under the totals they itemize rather than after the build result.
     ...renderInputFiles(inputFiles, unicode, styler),
