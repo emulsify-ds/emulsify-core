@@ -2,7 +2,11 @@
  * @file Tests for shared process helpers.
  */
 
-import { run } from './proc.js';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { run, runNpm } from './proc.js';
+
+const require = createRequire(import.meta.url);
 
 describe('script process helpers', () => {
   it('returns stdout in exec mode', () => {
@@ -23,6 +27,18 @@ describe('script process helpers', () => {
 
     expect(result.status).toBe(0);
     expect(result.stdout).toBe('spawn-output');
+  });
+
+  it('runs the locked npm CLI without an npm launcher on PATH', () => {
+    const stdout = runNpm(['--version'], {
+      env: { ...process.env, PATH: '' },
+      mode: 'exec',
+    });
+
+    const manifest = require.resolve('npm/package.json');
+    expect(stdout.trim()).toBe(
+      JSON.parse(readFileSync(manifest, 'utf8')).version,
+    );
   });
 
   it('throws a caller-provided message when a spawn exits non-zero', () => {

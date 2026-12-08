@@ -1268,9 +1268,10 @@ export function emulsifyTwigModulePlugin(options) {
         return undefined;
       }
 
+      // Vite indexes the module graph with forward-slash file paths.
       const modules = new Set([
         ...changedModules,
-        ...(moduleGraph.getModulesByFile(filePath) || []),
+        ...(moduleGraph.getModulesByFile(toPosixPath(filePath)) || []),
       ]);
       const dependencyModule = moduleGraph.getModuleById?.(dependencyModuleId);
       if (dependencyModule) {
@@ -1280,7 +1281,8 @@ export function emulsifyTwigModulePlugin(options) {
       for (const importer of affectedImporters) {
         compileCache.delete(importer);
 
-        const importerModules = moduleGraph.getModulesByFile(importer) || [];
+        const importerModules =
+          moduleGraph.getModulesByFile(toPosixPath(importer)) || [];
 
         for (const module of importerModules) {
           moduleGraph.invalidateModule?.(module);

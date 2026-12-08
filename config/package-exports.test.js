@@ -6,6 +6,8 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
+import { runNpm } from '../scripts/lib/proc.js';
+import { toPosixPath } from './vite/utils/paths.js';
 
 const require = createRequire(import.meta.url);
 const packageJson = require('../package.json');
@@ -14,7 +16,7 @@ const SINGLE_QUOTE = String.fromCharCode(39);
 const DOUBLE_QUOTE = '"';
 
 function normalizePackagePath(filePath) {
-  return posix.normalize(filePath).replace(/^\.\//, '');
+  return posix.normalize(toPosixPath(filePath)).replace(/^\.\//, '');
 }
 
 function isRelativeJsSpecifier(value) {
@@ -77,14 +79,10 @@ function collectExportTargets(exportValue, targets = new Set()) {
 }
 
 function dryRunPackFiles() {
-  const output = execFileSync(
-    'npm',
-    ['pack', '--dry-run', '--ignore-scripts', '--json'],
-    {
-      cwd: packageRoot,
-      encoding: 'utf8',
-    },
-  );
+  const output = runNpm(['pack', '--dry-run', '--ignore-scripts', '--json'], {
+    cwd: packageRoot,
+    mode: 'exec',
+  });
   const [pack] = JSON.parse(output);
 
   return pack.files.map(({ path: filePath }) => normalizePackagePath(filePath));

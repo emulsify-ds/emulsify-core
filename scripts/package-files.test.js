@@ -29,10 +29,11 @@
  * the only model of `files` that cannot drift from npm.
  */
 
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { toPosixPath } from '../config/vite/utils/paths.js';
+import { runNpm } from './lib/proc.js';
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -81,16 +82,15 @@ let packedPathCache;
 function packedPaths() {
   if (packedPathCache) return packedPathCache;
 
-  const output = execFileSync(
-    'npm',
-    ['pack', '--dry-run', '--ignore-scripts', '--json'],
-    { cwd: packageRoot, encoding: 'utf8' },
-  );
+  const output = runNpm(['pack', '--dry-run', '--ignore-scripts', '--json'], {
+    cwd: packageRoot,
+    mode: 'exec',
+  });
   const [pack] = JSON.parse(output);
 
   packedPathCache = new Set(
     pack.files.map(({ path: filePath }) =>
-      filePath.replace(/\\/g, '/').replace(/^\.\//, ''),
+      toPosixPath(filePath).replace(/^\.\//, ''),
     ),
   );
 
@@ -126,7 +126,7 @@ function resolveRelative(specifier, importerPath) {
 
   for (const candidate of candidates) {
     if (existsSync(candidate) && !candidate.endsWith('/')) {
-      const relativePath = relative(packageRoot, candidate);
+      const relativePath = toPosixPath(relative(packageRoot, candidate));
       if (!relativePath.startsWith('..')) return relativePath;
     }
   }

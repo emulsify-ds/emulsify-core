@@ -3,10 +3,11 @@
  */
 
 import fs from 'fs';
-import { join } from 'path';
+import { dirname, join } from 'path';
 import Twig from 'twig';
 
 import { resolveProjectConfig } from '../../project-config.js';
+import { toPosixPath } from '../../utils/paths.js';
 import twigDrupalFilters from '../../../../src/storybook/twig/drupal-filters.js';
 import {
   emulsifyTwigModulePlugin,
@@ -945,7 +946,7 @@ describe('Twig module plugin', () => {
     const environment = {
       moduleGraph: {
         getModulesByFile: jest.fn((filePath) =>
-          filePath === cardFile ? [importerModule] : [],
+          filePath === toPosixPath(cardFile) ? [importerModule] : [],
         ),
         invalidateModule: jest.fn(),
       },
@@ -1090,7 +1091,7 @@ describe('Twig module plugin', () => {
     const environment = {
       moduleGraph: {
         getModulesByFile: jest.fn((filePath) =>
-          filePath === cardFile ? [importerModule] : [],
+          filePath === toPosixPath(cardFile) ? [importerModule] : [],
         ),
         invalidateModule: jest.fn(),
       },
@@ -1139,7 +1140,7 @@ describe('Twig module plugin', () => {
     const environment = {
       moduleGraph: {
         getModulesByFile: jest.fn((filePath) =>
-          filePath === cardFile ? [importerModule] : [],
+          filePath === toPosixPath(cardFile) ? [importerModule] : [],
         ),
         invalidateModule: jest.fn(),
       },
@@ -1288,6 +1289,37 @@ describe('Twig module plugin', () => {
     ).toContain('<h2>Included</h2>');
   });
 
+  it('normalizes Twig HMR paths to Vite module graph keys', async () => {
+    projectDir = makeTempProject();
+    // Exercise backslash input even on hosts whose native separator is a slash.
+    const importer = join(projectDir, 'src/components', 'nested\\card.twig');
+    const file = join(projectDir, 'src/components', 'nested\\heading.twig');
+    fs.mkdirSync(dirname(importer), { recursive: true });
+    fs.writeFileSync(importer, '<p>Card</p>');
+
+    const twigPlugin = makeTwigModulePlugin(makeEnv(projectDir));
+    await transformTwigModule(twigPlugin, importer);
+
+    const changedModule = { id: 'changed-template' };
+    const importerModule = { id: 'importer-template' };
+    const changedKey = toPosixPath(file);
+    const importerKey = toPosixPath(importer);
+    const modules = new Map([
+      [changedKey, [changedModule]],
+      [importerKey, [importerModule]],
+    ]);
+    const getModulesByFile = jest.fn((key) => modules.get(key));
+
+    expect(
+      hotUpdate(twigPlugin, {
+        type: 'create',
+        file,
+        environment: { moduleGraph: { getModulesByFile } },
+      }),
+    ).toEqual([changedModule, importerModule]);
+    expect(getModulesByFile.mock.calls).toEqual([[changedKey], [importerKey]]);
+  });
+
   it('clears cached Twig compilations for changed templates and their importers', async () => {
     projectDir = makeTempProject();
     const parentFile = join(projectDir, 'src/components/parent/parent.twig');
@@ -1311,8 +1343,8 @@ describe('Twig module plugin', () => {
     const environment = {
       moduleGraph: {
         getModulesByFile: jest.fn((filePath) => {
-          if (filePath === sharedFile) return [changedModule];
-          if (filePath === parentFile) return [importerModule];
+          if (filePath === toPosixPath(sharedFile)) return [changedModule];
+          if (filePath === toPosixPath(parentFile)) return [importerModule];
           return [];
         }),
         invalidateModule: jest.fn(),
@@ -1378,9 +1410,9 @@ describe('Twig module plugin', () => {
       moduleGraph: {
         getModuleById: jest.fn(() => dependencyModule),
         getModulesByFile: jest.fn((filePath) => {
-          if (filePath === sharedFile) return [changedModule];
-          if (filePath === firstFile) return [firstModule];
-          if (filePath === secondFile) return [secondModule];
+          if (filePath === toPosixPath(sharedFile)) return [changedModule];
+          if (filePath === toPosixPath(firstFile)) return [firstModule];
+          if (filePath === toPosixPath(secondFile)) return [secondModule];
           return [];
         }),
         invalidateModule: jest.fn(),
@@ -1449,8 +1481,8 @@ describe('Twig module plugin', () => {
     const unlinkEnvironment = {
       moduleGraph: {
         getModulesByFile: jest.fn((filePath) => {
-          if (filePath === sharedFile) return [deletedModule];
-          if (filePath === parentFile) return [importerModule];
+          if (filePath === toPosixPath(sharedFile)) return [deletedModule];
+          if (filePath === toPosixPath(parentFile)) return [importerModule];
           return [];
         }),
         invalidateModule: jest.fn(),
