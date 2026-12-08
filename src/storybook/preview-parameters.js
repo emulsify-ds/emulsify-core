@@ -2,6 +2,11 @@
  * @file Storybook preview parameter override helpers.
  */
 
+import {
+  storybookOverrideDirectory,
+  warnIgnoredStorybookOverride,
+} from './override-diagnostics.js';
+
 /**
  * Determine whether a value is a plain object suitable for recursive merging.
  *
@@ -57,9 +62,13 @@ export function mergePreviewParameters(defaults = {}, overrides = {}) {
  *   export default { parameters: { layout: 'centered' } }
  *
  * @param {object} [module] - Imported preview override module.
+ * @param {{warnOnIgnored?: boolean}} [options] - Emit a warning for an ignored module.
  * @returns {object} Preview parameter overrides.
  */
-export function normalizePreviewOverrideModule(module = {}) {
+export function normalizePreviewOverrideModule(
+  module,
+  { warnOnIgnored = false } = {},
+) {
   const defaultExport = module?.default;
 
   if (isPlainObject(module?.parameters)) {
@@ -70,6 +79,15 @@ export function normalizePreviewOverrideModule(module = {}) {
   }
   if (isPlainObject(defaultExport)) {
     return defaultExport;
+  }
+  if (warnOnIgnored && module) {
+    const exports = Object.keys(module);
+    const hint = exports.includes('overrideParams')
+      ? ' Rename `overrideParams` to `parameters`.'
+      : '';
+    warnIgnoredStorybookOverride(
+      `Ignored Storybook preview override in ${storybookOverrideDirectory}/preview.js. Found exports: ${exports.join(', ') || '(none)'}. Supported shapes are named parameters, default.parameters, or a plain default parameter object.${hint}`,
+    );
   }
   if (isPlainObject(module)) {
     return module;

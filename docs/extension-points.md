@@ -132,6 +132,13 @@ Emulsify Core should not carry optional framework dependencies for every consumi
 
 Projects can provide `config/emulsify-core/storybook/main.js` to extend the shared Storybook main configuration. Use this for Storybook features that belong in Node-side config, such as addons, additional static directories, or final config shaping.
 
+Use a default export for an override object or config factory. The named
+`extendConfig` hook also works on its own. When a main module has no default
+export and contains unrecognized exports, Storybook lists them in the terminal.
+If your file exports the legacy `configOverrides` name, review those settings
+before exporting them as the default. The default export makes the settings
+take effect.
+
 Project addons are appended to the Emulsify Core defaults, so a project can add one addon without repeating `@storybook/addon-a11y`, `@storybook/addon-links`, or `@storybook/addon-themes`.
 
 ```sh
@@ -203,6 +210,18 @@ export const parameters = {
   },
 };
 ```
+
+Core reads a named `parameters` object first, then `default.parameters`, then a
+plain default-exported parameters object. If an existing preview module uses
+none of these shapes, the browser console lists its exports and the supported
+shapes. Rename the legacy `overrideParams` export to `parameters` after reviewing
+the settings that will take effect. A preview used only for side effects can
+export `parameters = {}` to indicate an intentional empty override.
+
+Core looks for the `.js` files at these paths. If the expected file is missing
+and a sibling such as `preview.ts`, `preview.mjs`, `main.ts`, or `main.mjs`
+exists, Storybook names the ignored file. Review its contents and use the `.js`
+filename when you want Core to load the override.
 
 Preview overrides are loaded in the browser-bundled Storybook preview through Vite-safe imports. They should not rely on CommonJS `require()`.
 

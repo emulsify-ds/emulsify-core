@@ -2,6 +2,11 @@
  * @file Helpers for applying project Storybook main configuration overrides.
  */
 
+import {
+  storybookOverrideDirectory,
+  warnIgnoredStorybookOverride,
+} from './override-diagnostics.js';
+
 /**
  * Identify a Storybook addon so project config can override default addon
  * options without duplicating the addon in the final list.
@@ -61,20 +66,41 @@ export function mergeStorybookAddons(
  * Normalize an optional project `config/emulsify-core/storybook/main.js` module.
  *
  * @param {object} [module] - ESM module namespace loaded from the project.
+ * @param {{warnOnIgnored?: boolean}} [options] - Emit a warning for ignored exports.
  * @returns {{ config: object|Function, extendConfig?: Function, replaceAddons: boolean }}
  * Normalized override details.
  */
-export function normalizeStorybookConfigOverrideModule(module = {}) {
-  const config = module.default || {};
+export function normalizeStorybookConfigOverrideModule(
+  module,
+  { warnOnIgnored = false } = {},
+) {
+  const config = module?.default || {};
+  const extendConfig =
+    typeof module?.extendConfig === 'function'
+      ? module.extendConfig
+      : undefined;
+  const replaceAddons = module?.replaceAddons === true;
 
-  return {
-    config,
-    extendConfig:
-      typeof module.extendConfig === 'function'
-        ? module.extendConfig
-        : undefined,
-    replaceAddons: module.replaceAddons === true,
-  };
+  if (warnOnIgnored && module && !Object.hasOwn(module, 'default')) {
+    const exports = Object.keys(module);
+    const hasIgnoredExports = exports.some(
+      (name) =>
+        !(name === 'extendConfig' && extendConfig) &&
+        !(
+          name === 'replaceAddons' && typeof module.replaceAddons === 'boolean'
+        ),
+    );
+    if (!exports.length || hasIgnoredExports) {
+      const hint = exports.includes('configOverrides')
+        ? ' Export `configOverrides` as the default export.'
+        : '';
+      warnIgnoredStorybookOverride(
+        `Ignored Storybook main override exports in ${storybookOverrideDirectory}/main.js. Found exports: ${exports.join(', ') || '(none)'}. Supported shapes are a default export and the named extendConfig and replaceAddons exports.${hint}`,
+      );
+    }
+  }
+
+  return { config, extendConfig, replaceAddons };
 }
 
 /**

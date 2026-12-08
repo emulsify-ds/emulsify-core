@@ -31,6 +31,12 @@ import {
   resetFileReadCache,
 } from './lib/files.js';
 
+// Allow only these authored Storybook files outside the configured source roots.
+export const STORYBOOK_OVERRIDE_PATHS = Object.freeze({
+  preview: 'config/emulsify-core/storybook/preview.js',
+  main: 'config/emulsify-core/storybook/main.js',
+});
+
 const maximumTemporaryNameBytes = 255;
 const temporaryFileGlob = '**/.*.*.*.tmp';
 const temporaryFilePattern =
@@ -150,8 +156,15 @@ function createFixScope(projectDir, sourceRoots) {
  */
 function auditFixTargetStatus(filePath, scope) {
   const sourcePath = resolve(filePath);
+  const relativePath = relative(scope.projectPath, sourcePath);
+  const isOverride = Object.values(STORYBOOK_OVERRIDE_PATHS).includes(
+    relativePath.split(sep).join('/'),
+  );
 
-  if (!scope.lexicalRoots.some((root) => isContained(sourcePath, root))) {
+  if (
+    !isOverride &&
+    !scope.lexicalRoots.some((root) => isContained(sourcePath, root))
+  ) {
     return {
       writable: false,
       reason: `source path is outside scanned roots: ${sourcePath}`,
@@ -159,7 +172,12 @@ function auditFixTargetStatus(filePath, scope) {
   }
 
   const realTarget = fs.realpathSync(sourcePath);
-  if (!scope.realRoots.some((root) => isContained(realTarget, root))) {
+  // An override must resolve to its own project location, never an alias
+  // to another file inside or outside the configured source roots.
+  const isAllowedTarget = isOverride
+    ? realTarget === resolve(scope.realProject, relativePath)
+    : scope.realRoots.some((root) => isContained(realTarget, root));
+  if (!isAllowedTarget) {
     return {
       writable: false,
       realTarget,
