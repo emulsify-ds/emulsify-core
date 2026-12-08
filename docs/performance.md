@@ -38,6 +38,13 @@ that value without changing the selector or declaration's source line.
 Development maps remain on disk for devtools but are excluded from reporter
 counts, sizes, largest-file summaries, verbose listings, and rebuild details.
 
+## Storybook Accessibility
+
+Core computes the default accessibility rule list in Node when it configures
+Storybook. The preview receives the rule data from Vite, and Storybook's
+accessibility addon loads the axe engine when it runs a scan. Projects can
+continue to override `parameters.a11y` in their preview configuration.
+
 ## Storybook Twig Imports
 
 Storybook's Twig resolver eagerly imports compiled Twig modules with `import.meta.glob(..., { eager: true })`, but raw Twig source strings and text asset strings for `source()` are loaded lazily.

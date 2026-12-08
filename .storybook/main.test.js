@@ -662,7 +662,47 @@ describe('Storybook main config', () => {
     ]);
   });
 
-  // The final config must exclude only active Twig virtual modules from prebundling.
+  it('serves the original axe rule list from the Storybook Vite virtual module', () => {
+    const script = `
+      const { createRequire } = await import('node:module');
+      const { default: config } = await import('./.storybook/main.js');
+      const finalConfig = await config.viteFinal({ mode: 'production' });
+      const id = 'virtual:emulsify-axe-rules';
+      const plugin = finalConfig.plugins.find(({ name }) => name === 'emulsify-axe-rules');
+      if (!plugin) throw new Error('The axe rules virtual module plugin is missing');
+      const resolved = plugin.resolveId(id);
+      const source = plugin.load(resolved);
+      const { axeRules } = await import('data:text/javascript,' + encodeURIComponent(source));
+
+      const { getRules } = createRequire(new URL('./.storybook/preview.js', import.meta.url))('axe-core');
+      const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
+      const expected = getRules().map((rule) =>
+        tags.some((tag) => rule.tags.includes(tag))
+          ? { id: rule.ruleId, enabled: true }
+          : { id: rule.ruleId, enabled: false },
+      );
+      console.log(JSON.stringify({
+        resolved,
+        axeRules,
+        expected,
+        unrelatedResolution: plugin.resolveId('axe-core'),
+        unrelatedSource: plugin.load('axe-core'),
+      }));
+    `;
+    const output = execFileSync(process.execPath, [
+      '--input-type=module',
+      '--eval',
+      script,
+    ]);
+    const result = JSON.parse(output.toString());
+
+    expect(result.resolved).toBe('\0virtual:emulsify-axe-rules');
+    expect(result.axeRules).toEqual(result.expected);
+    expect(result.unrelatedResolution).toBeNull();
+    expect(result.unrelatedSource).toBeNull();
+  });
+
+  // Keep Core virtual modules available to Vite after prebundling.
   it('dedupes React runtime modules in the final Vite config', async () => {
     const script = `
       const { default: config } = await import('./.storybook/main.js');
@@ -718,6 +758,7 @@ describe('Storybook main config', () => {
       'react/jsx-dev-runtime',
     ]);
     expect(finalConfig.exclude).toEqual([
+      'virtual:emulsify-axe-rules',
       'virtual:emulsify-twig-globs',
       'virtual:emulsify-twig-asset-sources',
       'virtual:emulsify-twig-asset-source-runtime',
@@ -727,7 +768,7 @@ describe('Storybook main config', () => {
       '@emulsify/core/storybook/twig/resolver',
     ]);
     expect(finalConfig.optimizerPluginNames).toContain(
-      'emulsify-twig-virtual-modules',
+      'emulsify-storybook-virtual-modules',
     );
     expect(finalConfig.optimizerPluginNames).toContain(
       'emulsify-twig-browser-modules',

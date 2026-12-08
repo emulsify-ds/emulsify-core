@@ -2,9 +2,9 @@
  * @file Storybook preview configuration shared by Emulsify projects.
  */
 
-import { getRules } from 'axe-core';
 import { defaultDecorateStory, useEffect } from 'storybook/preview-api';
 import Twig from 'twig';
+import { axeRules } from 'virtual:emulsify-axe-rules';
 import { twigExtensionInstallers } from 'virtual:emulsify-twig-extension-installers';
 import {
   mergePreviewAnnotations,
@@ -71,33 +71,6 @@ const platformBehaviorShimReady = platformAdapter.loadDrupalBehaviorShim
 const configuredTwigExtensions = twigExtensionInstallers;
 
 /**
- * Filters accessibility rules by matching tags.
- * @param {string[]} [tags=[]] List of WCAG rule tags to enable.
- * @returns {{id: string, enabled: boolean}[]} Array of rule configurations.
- */
-function enableRulesByTag(tags = []) {
-  const allRules = getRules();
-  return allRules.map((rule) =>
-    tags.some((t) => rule.tags.includes(t))
-      ? { id: rule.ruleId, enabled: true }
-      : { id: rule.ruleId, enabled: false },
-  );
-}
-
-/**
- * Precomputed Axe accessibility rules enabled by default.
- * @type {{id: string, enabled: boolean}[]}
- */
-const AxeRules = enableRulesByTag([
-  'wcag2a',
-  'wcag2aa',
-  'wcag21a',
-  'wcag21aa',
-  'wcag22aa',
-  'best-practice',
-]);
-
-/**
  * Storybook React wraps story functions in React elements before decorators run.
  * Preserve that React-safe behavior while giving old stringifying decorators a
  * useful string result for legacy Twig stories.
@@ -157,7 +130,7 @@ const defaultParams = {
     config: {
       detailedReport: true,
       detailedReportOptions: { html: true },
-      rules: AxeRules,
+      rules: axeRules,
     },
   },
   layout: 'fullscreen',
