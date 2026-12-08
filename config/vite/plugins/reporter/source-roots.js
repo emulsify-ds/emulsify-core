@@ -16,6 +16,7 @@
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { statSync } from 'node:fs';
+import { win32 } from 'node:path';
 
 import { findSourceRoot, relativeFrom } from '../../project-structure.js';
 import { isGeneratedSourceMap } from '../../utils/source-maps.js';
@@ -520,6 +521,124 @@ export function diffFingerprints(previous = new Map(), current = new Map()) {
   return { changed: changed.sort(), removed: removed.sort() };
 }
 
+const nodeModulesSegment = '/node_modules/';
+
+function isVirtualModule(id) {
+  return id.startsWith('\0') || id.startsWith('virtual:');
+}
+
+/**
+ * Extract a display path and its owner from a resolved package file.
+ *
+ * @param {string} id - Module ID or original asset path.
+ * @param {string} [root] - Vite root for resolving original asset paths.
+ * @returns {{fileName: string, packageName: string}|undefined} Package file.
+ */
+function packageFile(id, root) {
+  if (typeof id !== 'string' || isVirtualModule(id)) return undefined;
+
+  let path = id.replaceAll('\\', '/').split('?', 1)[0];
+  if (!win32.isAbsolute(path)) {
+    if (!root || !win32.isAbsolute(root)) return undefined;
+    path = win32.resolve(root, path).replaceAll('\\', '/');
+  }
+
+  const segment = path.lastIndexOf(nodeModulesSegment);
+  if (segment < 0) return undefined;
+
+  const fileName = path.slice(segment + nodeModulesSegment.length);
+  const [scopeOrName, name] = fileName.split('/', 2);
+  if (!scopeOrName) return undefined;
+  if (!scopeOrName.startsWith('@'))
+    return { fileName, packageName: scopeOrName };
+  if (name) return { fileName, packageName: scopeOrName + '/' + name };
+  return undefined;
+}
+
+/**
+ * Attribute emitted bytes to installed package modules and package-only assets.
+ *
+ * @param {Record<string, object>} [bundle] - Rolldown output bundle.
+ * @param {string} [root] - Vite root for resolving original asset paths.
+ * @returns {{packageCount: number, totalBytes: number, largest: {fileName: string, packageName: string, bytes: number, outputFileName: string}, packageOutputs: Set<string>}|undefined} Package write tally.
+ */
+export function summarizePackageFiles(bundle, root) {
+  if (!bundle || typeof bundle !== 'object') return undefined;
+
+  const packages = new Set();
+  const packageOutputs = new Set();
+  let totalBytes = 0;
+  let largest;
+
+  function record(file, bytes, outputFileName) {
+    packages.add(file.packageName);
+
+    const firstOnTie =
+      largest &&
+      bytes === largest.bytes &&
+      (file.fileName.localeCompare(largest.fileName, 'en') ||
+        outputFileName.localeCompare(largest.outputFileName, 'en')) < 0;
+    if (!largest || bytes > largest.bytes || firstOnTie) {
+      largest = { ...file, bytes, outputFileName };
+    }
+  }
+
+  for (const [outputFileName, output] of Object.entries(bundle)) {
+    if (!isReportableOutput(outputFileName)) continue;
+
+    if (output?.type === 'asset') {
+      // Vite writes original asset names relative to its configured root.
+      const originals = output.originalFileNames?.map((id) =>
+        packageFile(id, root),
+      );
+      if (originals?.length && originals.every(Boolean)) {
+        const bytes = outputByteLength(output);
+        packageOutputs.add(outputFileName);
+        totalBytes += bytes;
+        record(originals[0], bytes, outputFileName);
+      }
+      continue;
+    }
+    if (output?.type !== 'chunk') continue;
+
+    const files = [];
+    let renderedBytes = 0;
+    let packageOnly = !output.isEntry;
+
+    for (const [id, module] of Object.entries(output.modules || {})) {
+      const length = module?.renderedLength;
+      const bytes = Number.isFinite(length) && length > 0 ? length : 0;
+      renderedBytes += bytes;
+
+      if (isVirtualModule(id)) continue;
+      const file = packageFile(id);
+      if (file) files.push({ file, bytes });
+      else packageOnly = false;
+    }
+
+    if (files.length === 0) continue;
+    const emittedBytes = outputByteLength(output);
+    const scale =
+      renderedBytes > emittedBytes ? emittedBytes / renderedBytes : 1;
+
+    // The total can include the whole package-only chunk, including bundler
+    // overhead. A module's share still never exceeds its rendered length.
+    if (packageOnly) {
+      packageOutputs.add(outputFileName);
+      totalBytes += emittedBytes;
+    }
+    for (const { file, bytes } of files) {
+      const attributedBytes = bytes * scale;
+      if (attributedBytes <= 0) continue;
+      if (!packageOnly) totalBytes += attributedBytes;
+      record(file, attributedBytes, outputFileName);
+    }
+  }
+
+  if (!largest) return undefined;
+  return { packageCount: packages.size, totalBytes, largest, packageOutputs };
+}
+
 /**
  * Reduce a written bundle to the facts worth keeping from Rolldown's table.
  *
@@ -533,9 +652,10 @@ export function diffFingerprints(previous = new Map(), current = new Map()) {
  * back off disk, so this adds no I/O to the cycle.
  *
  * @param {Record<string, {type?: string, code?: string, source?: string|Uint8Array}>} [bundle] - Rollup output bundle.
+ * @param {Set<string>} [packageOutputs] - Files excluded from the largest library file.
  * @returns {{fileCount: number, totalBytes: number, largest?: {fileName: string, bytes: number}}|undefined} Write tally.
  */
-export function summarizeBundle(bundle) {
+export function summarizeBundle(bundle, packageOutputs) {
   if (!bundle || typeof bundle !== 'object') return undefined;
 
   const files = Object.entries(bundle).filter(([fileName]) =>
@@ -550,7 +670,7 @@ export function summarizeBundle(bundle) {
     const bytes = outputByteLength(output);
     totalBytes += bytes;
 
-    if (!largest || bytes > largest.bytes) {
+    if (!packageOutputs?.has(fileName) && (!largest || bytes > largest.bytes)) {
       largest = { fileName, bytes };
     }
   }
@@ -574,7 +694,8 @@ export function summarizeBundle(bundle) {
  *   bundle?: Record<string, {type?: string, code?: string, source?: string|Uint8Array}>,
  *   outDir?: string,
  *   mirrorComponentOutput?: boolean,
- *   componentOutput?: string
+ *   componentOutput?: string,
+ *   packageOutputs?: Set<string>
  * }} [options] - Output routing inputs.
  * @returns {Array<{path: string, write?: {fileCount: number, totalBytes: number, largest?: {fileName: string, bytes: number}}}>} Destination rows.
  */
@@ -583,20 +704,26 @@ export function buildOutputSummaryRows({
   outDir = 'dist',
   mirrorComponentOutput = false,
   componentOutput = 'components',
+  packageOutputs,
 } = {}) {
   if (!mirrorComponentOutput) {
-    return [{ path: outDir, write: summarizeBundle(bundle) }];
+    return [{ path: outDir, write: summarizeBundle(bundle, packageOutputs) }];
   }
 
   const componentPath = displayRoot(componentOutput);
   const distBundle = {};
   const componentBundle = {};
+  const componentPackageOutputs = packageOutputs && new Set();
 
   for (const [fileName, output] of Object.entries(bundle || {})) {
     const normalizedFileName = fileName.split('\\').join('/');
 
     if (normalizedFileName.startsWith(componentPath)) {
-      componentBundle[normalizedFileName.slice(componentPath.length)] = output;
+      const componentFileName = normalizedFileName.slice(componentPath.length);
+      componentBundle[componentFileName] = output;
+      if (packageOutputs?.has(fileName)) {
+        componentPackageOutputs.add(componentFileName);
+      }
     } else {
       distBundle[fileName] = output;
     }
@@ -608,10 +735,14 @@ export function buildOutputSummaryRows({
       : undefined;
 
   return [
-    { path: outDir, write: summarizeBundle(distBundle) || emptyWrite },
+    {
+      path: outDir,
+      write: summarizeBundle(distBundle, packageOutputs) || emptyWrite,
+    },
     {
       path: componentPath,
-      write: summarizeBundle(componentBundle) || emptyWrite,
+      write:
+        summarizeBundle(componentBundle, componentPackageOutputs) || emptyWrite,
     },
   ];
 }

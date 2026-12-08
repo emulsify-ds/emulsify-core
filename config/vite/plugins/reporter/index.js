@@ -59,6 +59,7 @@ import {
   fingerprintBundle,
   isReportableOutput,
   summarizeBundle,
+  summarizePackageFiles,
   watchedRootLabel,
 } from './source-roots.js';
 import {
@@ -313,6 +314,7 @@ export function developReporterPlugin({
   let oneShot = false;
   let oneShotPrinted = false;
   let oneShotAssetRows = [];
+  let buildRoot;
   let outDir = 'dist';
   let outputRows = [];
   let inputRows = [];
@@ -324,6 +326,7 @@ export function developReporterPlugin({
   let previousCycleFailed = false;
   let changedFiles = [];
   let writeTally;
+  let packageSummary;
   let outputFiles = [];
   let changedOutputs = [];
   let removedOutputs = [];
@@ -464,6 +467,7 @@ export function developReporterPlugin({
           durationMs,
           outDir,
           outputRows,
+          packageSummary,
           projectDir: env.projectDir,
           sourceGlob: resolveSourceGlob(env),
           assetRows,
@@ -557,6 +561,7 @@ export function developReporterPlugin({
       fullReport = !env.isStorybookBuild;
       if (!fullReport) return;
 
+      buildRoot = config.root;
       outDir = config.build?.outDir || 'dist';
       outputRows = buildOutputSummaryRows({
         outDir,
@@ -661,13 +666,19 @@ export function developReporterPlugin({
       sequential: true,
       handler(_options, bundle) {
         if (fullReport) {
-          writeTally = summarizeBundle(bundle);
-          outputRows = buildOutputSummaryRows({
-            bundle,
-            outDir,
-            mirrorComponentOutput: env.projectStructure?.mirrorComponentOutput,
-            componentOutput: env.projectStructure?.output?.components,
-          });
+          if (!firstCycleComplete) {
+            packageSummary = summarizePackageFiles(bundle, buildRoot);
+            const packageOutputs = packageSummary?.packageOutputs;
+            writeTally = summarizeBundle(bundle, packageOutputs);
+            outputRows = buildOutputSummaryRows({
+              bundle,
+              outDir,
+              packageOutputs,
+              mirrorComponentOutput:
+                env.projectStructure?.mirrorComponentOutput,
+              componentOutput: env.projectStructure?.output?.components,
+            });
+          }
 
           // Quiet mode does not hash output contents, but it still keeps the
           // path set needed to identify removals. Carry stable skipped outputs
