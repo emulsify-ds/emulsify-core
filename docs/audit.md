@@ -161,6 +161,53 @@ the rewrite is unambiguous. Inspect the proposed edits with
 `npx emulsify-audit --fix --dry-run`, then use `npx emulsify-audit --fix` to apply
 them. See [Storybook override shapes](extension-points.md#storybook-preview-overrides).
 
+## Storybook 11 Readiness
+
+Run the readiness checks while your project is still on Storybook 10:
+
+```sh
+npx --no-install emulsify-audit --storybook-11
+npx --no-install emulsify-audit --storybook-11 --json
+```
+
+The checks inspect stories, project Storybook overrides and the
+`package.json` at the selected project root. The Testing Library check also
+inspects imports under the configured source roots. Every readiness finding is a
+warning with a file and line. The usual
+[thresholds](#failure-thresholds) apply, including `--fail-on warn`. Without
+the flag, the audit output and exit codes are unchanged.
+
+| Finding ID                                | What to review                                                                                                                                                                   |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `storybook-11-csf-story-annotation`       | Convert `Story.story = { ... }` annotations to CSF 3. Run `npx storybook@11 migrate csf-2-to-3 --glob "<story glob>"` for your stories.                                          |
+| `storybook-11-argtypes-default-value`     | Set starting argument values in `args` and remove `argTypes.<name>.defaultValue`.                                                                                                |
+| `storybook-11-globaltypes-default-value`  | Set starting toolbar values in the preview override's `initialGlobals`.                                                                                                          |
+| `storybook-11-default-viewport`           | Set the starting viewport in `initialGlobals.viewport.value`.                                                                                                                    |
+| `storybook-11-story-sort`                 | Move `parameters.options.storySort` from the preview override to `storySorts` in the main override when you upgrade.                                                             |
+| `storybook-11-component-subtitle`         | Move `parameters.componentSubtitle` to `parameters.docs.subtitle`.                                                                                                               |
+| `storybook-11-feature-flag`               | Review the removal of `argTypeTargetsV7`, `disallowImplicitActionsInRenderV8`, `legacyDecoratorFileOrder` or `changeDetection` before dropping the flag from your main override. |
+| `storybook-11-legacy-context`             | Replace context reads of `kind` and `story` with `title` and `name`. Use the story or component's declared arg types where you read `context.argTypes`.                          |
+| `storybook-11-legacy-links`               | Update `LinkTo` and `linkTo` to use the supported title and name inputs.                                                                                                         |
+| `storybook-11-theme-parameters`           | Replace `useThemeParameters` with a read of `context.parameters.themes`.                                                                                                         |
+| `storybook-11-vision-simulation`          | Review use of `protanomaly`, `deuteranomaly` or `tritanomaly`. Choose a supported vision simulation if your workflow still needs one.                                            |
+| `storybook-11-global-import`              | Use native `globalThis` in place of `@storybook/global`, which is deprecated in Storybook 11.                                                                                    |
+| `storybook-11-testing-library-dependency` | Declare each imported `@testing-library/*` package in your own `package.json`.                                                                                                   |
+| `storybook-11-flow`                       | Move story source to supported JavaScript or TypeScript syntax and remove any `@flow` pragma.                                                                                    |
+| `storybook-11-test-runner`                | Migrate off `@storybook/test-runner` before upgrading. Vite projects can use the Storybook Vitest addon.                                                                         |
+| `storybook-11-no-open`                    | Remove `--no-open` from `storybook dev` scripts after upgrading. Storybook 11 leaves the browser closed by default.                                                              |
+
+The audit offers Storybook 10-compatible fixes for single, unambiguous
+occurrences of `argTypes.<name>.defaultValue` and
+`parameters.componentSubtitle`. Review the proposed removal of the deprecated
+default or move to `parameters.docs.subtitle` before applying it.
+
+```sh
+npx --no-install emulsify-audit --storybook-11 --fix --dry-run
+npx --no-install emulsify-audit --storybook-11 --fix
+```
+
+See the [Storybook 11 migration guide](https://github.com/storybookjs/storybook/blob/v11.0.3/MIGRATION.md#from-version-10x-to-1100).
+
 ## Fixing CSS Asset URLs
 
 With asset rebasing enabled (the default), `/assets/...` and `@assets/...` are

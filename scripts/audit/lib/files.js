@@ -10,6 +10,7 @@ import {
   safeReadFile,
 } from '../../../config/vite/utils/fs-safe.js';
 
+export const TEST_CODE_GLOB = '**/*.test.{js,jsx,ts,tsx,mjs,cjs}';
 export const DEFAULT_IGNORES = [
   '**/.coverage/**',
   '**/.git/**',
@@ -17,7 +18,7 @@ export const DEFAULT_IGNORES = [
   '**/.out/**',
   '**/dist/**',
   '**/*.min.css',
-  '**/*.test.{js,jsx,ts,tsx,mjs,cjs}',
+  TEST_CODE_GLOB,
   '**/node_modules/**',
   '**/scripts/audit.js',
   '**/vendor/**',
@@ -122,9 +123,15 @@ export function normalizeAuditRoots(projectDir, roots = []) {
  * @param {string} projectDir - Absolute project root.
  * @param {string|string[]} patterns - Glob pattern or patterns.
  * @param {string[]} roots - Absolute roots to scan.
+ * @param {string[]} [ignore=DEFAULT_IGNORES] - Paths to exclude.
  * @returns {string[]} Absolute file paths.
  */
-export function collectRootedProjectFiles(projectDir, patterns, roots = []) {
+export function collectRootedProjectFiles(
+  projectDir,
+  patterns,
+  roots = [],
+  ignore = DEFAULT_IGNORES,
+) {
   const files = new Set();
 
   for (const root of normalizeAuditRoots(projectDir, roots)) {
@@ -132,7 +139,7 @@ export function collectRootedProjectFiles(projectDir, patterns, roots = []) {
       cwd: root,
       nodir: true,
       absolute: true,
-      ignore: DEFAULT_IGNORES,
+      ignore,
     })) {
       files.add(resolve(filePath));
     }
