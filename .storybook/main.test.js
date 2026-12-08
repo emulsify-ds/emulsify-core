@@ -565,7 +565,9 @@ describe('Storybook main config', () => {
 
   it('serves generated dist assets that appear after Storybook config loads', async () => {
     const script = `
-      const { mkdirSync, mkdtempSync, writeFileSync } = await import('node:fs');
+      const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = await import('node:fs');
+      const { once } = await import('node:events');
+      const { createServer } = await import('node:http');
       const { tmpdir } = await import('node:os');
       const path = await import('node:path');
       const { pathToFileURL } = await import('node:url');
@@ -606,37 +608,35 @@ describe('Storybook main config', () => {
       mkdirSync(path.join(projectRoot, 'dist/assets'), { recursive: true });
       writeFileSync(path.join(projectRoot, 'dist/assets/icons.svg'), '<svg></svg>');
 
-      const results = ['/assets/icons.svg', '/icons.svg'].map((url) => {
-        let nextCalled = false;
-        const response = {
-          headers: {},
-          statusCode: 0,
-          setHeader(name, value) {
-            this.headers[name] = value;
-          },
-          end(value = '') {
-            this.body = Buffer.isBuffer(value) ? value.toString('utf8') : String(value);
-          },
-        };
-        middleware(
-          { method: 'GET', url },
-          response,
-          () => {
-            nextCalled = true;
-          },
-        );
-        return {
-          body: response.body,
-          contentType: response.headers['Content-Type'],
-          nextCalled,
-          url,
-        };
+      let callsToNext = 0;
+      const server = createServer((req, res) => {
+        middleware(req, res, () => {
+          callsToNext++;
+          res.writeHead(404).end();
+        });
       });
+      server.listen(0, '127.0.0.1');
+      await once(server, 'listening');
 
-      console.log(JSON.stringify({
-        results,
-        staticDirs: config.staticDirs,
-      }));
+      try {
+        const results = [];
+        for (const url of ['/assets/icons.svg', '/icons.svg']) {
+          const previousCalls = callsToNext;
+          const response = await fetch('http://127.0.0.1:' + server.address().port + url);
+          results.push({
+            body: await response.text(),
+            contentType: response.headers.get('Content-Type'),
+            nextCalled: callsToNext !== previousCalls,
+            url,
+          });
+        }
+
+        console.log(JSON.stringify({ results, staticDirs: config.staticDirs }));
+      } finally {
+        await new Promise((resolve) => server.close(resolve));
+        process.chdir(repoRoot);
+        rmSync(projectRoot, { recursive: true, force: true });
+      }
     `;
     const output = execFileSync(process.execPath, [
       '--input-type=module',

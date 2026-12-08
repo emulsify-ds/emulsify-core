@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { pipeline } from 'node:stream/promises';
 import path from 'path';
 
 import { resolveAssetRoots } from '../config/vite/utils/asset-roots.js';
@@ -114,9 +115,9 @@ function contentTypeForFile(filePath) {
  * @param {import('http').IncomingMessage} req - Vite dev server request.
  * @param {import('http').ServerResponse} res - Vite dev server response.
  * @param {Function} next - Next middleware callback.
- * @returns {void}
+ * @returns {Promise<void>}
  */
-function serveGeneratedDistFile(req, res, next) {
+async function serveGeneratedDistFile(req, res, next) {
   const method = req.method || 'GET';
   if (method !== 'GET' && method !== 'HEAD') {
     next();
@@ -166,15 +167,31 @@ function serveGeneratedDistFile(req, res, next) {
     return;
   }
 
+  let stats;
   try {
-    const stats = fs.statSync(filePath);
-    if (!stats.isFile()) {
-      next();
-      return;
-    }
-    if (path.extname(filePath).toLowerCase() === '.css') {
-      next();
-      return;
+    stats = fs.statSync(filePath);
+  } catch {
+    next();
+    return;
+  }
+  if (!stats.isFile() || path.extname(filePath).toLowerCase() === '.css') {
+    next();
+    return;
+  }
+
+  let body;
+  const stopReading = () => body.destroy(new Error('Asset response closed.'));
+  try {
+    if (method === 'GET') {
+      body = fs.createReadStream(filePath);
+      res.once('close', stopReading);
+      // Wait for the first read or EOF before committing headers. Keep the
+      // error listener through the handoff to pipeline, which can destroy res.
+      await new Promise((resolve, reject) => {
+        body.once('readable', resolve);
+        body.once('error', reject);
+      });
+      if (body.errored) throw body.errored;
     }
 
     res.statusCode = 200;
@@ -184,9 +201,18 @@ function serveGeneratedDistFile(req, res, next) {
       res.end();
       return;
     }
-    res.end(fs.readFileSync(filePath));
+    res.flushHeaders();
+    await pipeline(body, res);
   } catch {
+    body?.destroy();
+    if (res.destroyed) return;
+    if (res.headersSent) {
+      res.destroy();
+      return;
+    }
     next();
+  } finally {
+    if (body) res.off('close', stopReading);
   }
 }
 
