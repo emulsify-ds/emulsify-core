@@ -211,12 +211,48 @@ export const parameters = {
 };
 ```
 
-Core reads a named `parameters` object first, then `default.parameters`, then a
-plain default-exported parameters object. If an existing preview module uses
-none of these shapes, the browser console lists its exports and the supported
-shapes. Rename the legacy `overrideParams` export to `parameters` after reviewing
-the settings that will take effect. A preview used only for side effects can
-export `parameters = {}` to indicate an intentional empty override.
+Core accepts the following preview annotations as named exports or in a default
+annotations object. A valid named export takes precedence over the same field
+in the default object.
+
+| Annotations                                               | Merge behavior                                                                                                                                                                                                             |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parameters`                                              | Recursively merge plain objects with Core's parameters. Project arrays and other values replace Core's value.                                                                                                              |
+| `decorators`                                              | Core's platform decorator is first in the list. Project decorators wrap it. Core prepares legacy HTML before the wrapper receives the story and attaches platform behaviors after render. Core supplies `applyDecorators`. |
+| `loaders`, `beforeEach`, `beforeAll`, `argTypesEnhancers` | Append project entries after Core's, preserving each list's order.                                                                                                                                                         |
+| `globalTypes`, `initialGlobals`, `args`, `argTypes`       | Shallow merge by key. The project entry replaces Core's entry for the same key.                                                                                                                                            |
+| `tags`                                                    | Keep the first occurrence of each tag, starting with Core's tags.                                                                                                                                                          |
+
+Core reads parameters from a named `parameters` object first, then from
+`default.parameters`. A plain default object with extra keys such as `layout`
+continues to work as a flat parameters object. A default object containing only
+recognized annotation keys and at least one valid annotation is read as
+annotations. To combine flat parameters and annotations, use a default object
+like `{ parameters: { layout: 'centered' }, decorators: [frame] }`.
+
+```js
+import { createElement } from 'react';
+
+export const decorators = [
+  (Story, { globals }) =>
+    createElement('div', { 'data-density': globals.density }, Story()),
+];
+
+export const globalTypes = {
+  density: {
+    description: 'Vertical spacing',
+    toolbar: { items: ['comfortable', 'compact'] },
+  },
+};
+
+export const initialGlobals = { density: 'comfortable' };
+```
+
+If an existing preview module has no supported parameters or annotations, the
+browser console lists its exports and the supported shapes. Rename the legacy
+`overrideParams` export to `parameters` after reviewing the settings that will
+take effect. A preview used only for side effects can export
+`parameters = {}` to indicate an intentional empty override.
 
 Core looks for the `.js` files at these paths. If the expected file is missing
 and a sibling such as `preview.ts`, `preview.mjs`, `main.ts`, or `main.mjs`

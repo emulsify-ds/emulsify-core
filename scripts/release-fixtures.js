@@ -403,6 +403,7 @@ const releaseFixtures = [
   {
     name: 'mixed-storybook',
     type: 'storybook',
+    installedConfig: true,
     assert: ['.out/iframe.html'],
     match: [
       '.out/storybook-assets/card.stories-*.js',
@@ -512,7 +513,7 @@ function copyFixture(fixture) {
   if (typeof setup === 'function') {
     setup(target);
   }
-  linkFixturePackages(target);
+  linkFixturePackages(target, fixture);
   return target;
 }
 
@@ -555,11 +556,39 @@ function setupLargeTwigStorybookFixture(projectDir) {
   }
 }
 
-function linkFixturePackages(projectDir) {
+/**
+ * Materialize Core at the installed config path so preview.js sees a fixture override.
+ * @param {string} coreDir - Directory for the package's published files.
+ */
+function copyPublishedCore(coreDir) {
+  const output = run(
+    'npm',
+    ['pack', '--dry-run', '--ignore-scripts', '--json'],
+    {
+      cwd: repoRoot,
+      mode: 'exec',
+      stdio: ['ignore', 'pipe', 'inherit'],
+    },
+  );
+  const [{ files }] = JSON.parse(output);
+  for (const { path } of files) {
+    const target = join(coreDir, path);
+    mkdirSync(dirname(target), { recursive: true });
+    cpSync(join(repoRoot, path), target);
+  }
+  linkPackage(join(repoRoot, 'node_modules'), join(coreDir, 'node_modules'));
+}
+
+function linkFixturePackages(projectDir, fixture) {
   const nodeModulesDir = join(projectDir, 'node_modules');
   const scopeDir = join(nodeModulesDir, '@emulsify');
   mkdirSync(scopeDir, { recursive: true });
-  linkPackage(repoRoot, join(scopeDir, 'core'));
+  const coreDir = join(scopeDir, 'core');
+  if (fixture.installedConfig) {
+    copyPublishedCore(coreDir);
+  } else {
+    linkPackage(repoRoot, coreDir);
+  }
 
   for (const dependency of [
     '@storybook',
@@ -725,12 +754,15 @@ function runViteFixture(fixture) {
 function runStorybookFixture(fixture) {
   const projectDir = copyFixture(fixture);
   const outputDir = join(projectDir, '.out');
+  const configDir = fixture.installedConfig
+    ? join(projectDir, 'node_modules/@emulsify/core/.storybook')
+    : storybookConfigDir;
   try {
     console.log(`→ Running Storybook fixture: ${fixture.name}`);
     const startedAt = process.hrtime.bigint();
     run(
       storybookBin,
-      ['build', '--config-dir', storybookConfigDir, '-o', outputDir],
+      ['build', '--config-dir', configDir, '-o', outputDir],
       fixtureRunOptions(projectDir),
     );
     const durationMs = Number(process.hrtime.bigint() - startedAt) / 1_000_000;

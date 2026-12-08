@@ -176,6 +176,80 @@ describe('audit CLI Storybook override fixes', () => {
     expect(readFileSync(mainFile, 'utf8')).toBe(source);
   });
 
+  it.each([
+    ['decorators', '[(Story) => Story()]'],
+    ['loaders', '[() => ({ value: 1 })]'],
+    ['beforeEach', '() => {}'],
+    ['beforeAll', '() => {}'],
+    ['globalTypes', '{ theme: { description: "Theme" } }'],
+    ['initialGlobals', '{ theme: "dark" }'],
+    ['args', '{ title: "Preview" }'],
+    ['argTypes', '{ title: { control: "text" } }'],
+    ['argTypesEnhancers', '[(context) => context.argTypes]'],
+    ['tags', '["preview"]'],
+  ])('accepts the named %s annotation on its own', (name, value) => {
+    writeFile(projectDir, previewPath, `export const ${name} = ${value};`);
+
+    expect(audit().findings).toEqual([]);
+  });
+
+  it('accepts a default annotations object', () => {
+    writeFile(
+      projectDir,
+      previewPath,
+      'export default { decorators: [(Story) => Story()], initialGlobals: { theme: "dark" } };',
+    );
+
+    expect(audit().findings).toEqual([]);
+  });
+
+  it('keeps a safe legacy fix available alongside named annotations', () => {
+    const previewFile = writeFile(
+      projectDir,
+      previewPath,
+      [
+        'export const initialGlobals = { theme: "dark" };',
+        'export const overrideParams = { layout: "fullscreen" };',
+      ].join('\n'),
+    );
+
+    const { findings, fixes } = audit('--fix');
+    expect(findings).toEqual([]);
+    expect(fixes.applied).toEqual([
+      expect.objectContaining({
+        path: previewPath,
+        from: 'overrideParams',
+        to: 'parameters',
+      }),
+    ]);
+    expect(readFileSync(previewFile, 'utf8')).toBe(
+      [
+        'export const initialGlobals = { theme: "dark" };',
+        'export const parameters = { layout: "fullscreen" };',
+      ].join('\n'),
+    );
+  });
+
+  it('warns without a fix when both parameter exports accompany an annotation', () => {
+    const source = [
+      'export const initialGlobals = { theme: "dark" };',
+      'export const overrideParams = { layout: "fullscreen" };',
+      'export const parameters = { layout: "centered" };',
+    ].join('\n');
+    const previewFile = writeFile(projectDir, previewPath, source);
+
+    const { findings, fixes } = audit('--fix');
+    expect(findings).toEqual([
+      expect.objectContaining({
+        path: previewPath,
+        line: 2,
+        message: expect.stringContaining('overrideParams'),
+      }),
+    ]);
+    expect(fixes).toEqual({ dryRun: false, applied: [], skipped: [] });
+    expect(readFileSync(previewFile, 'utf8')).toBe(source);
+  });
+
   it('reports unsupported exports without guessing a rewrite', () => {
     writeFile(projectDir, previewPath, 'export const annotations = {};');
     writeFile(
