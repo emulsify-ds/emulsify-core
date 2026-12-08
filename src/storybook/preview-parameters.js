@@ -60,28 +60,10 @@ function normalizeAnnotation(name, value) {
 /**
  * Distinguish a default annotations export from a flat parameters export.
  * @param {*} value - Module's default export.
- * @returns {boolean} True for a parameters wrapper or an annotation-only object.
+ * @returns {boolean} True for a plain object with a plain parameters wrapper.
  */
 function isDefaultAnnotations(value) {
-  if (!isPlainObject(value)) return false;
-  if (isPlainObject(value.parameters)) return true;
-
-  const keys = Object.keys(value);
-  // Mixed flat objects remain legacy parameters. A parameters wrapper opts in
-  // explicitly when a project needs additional fields on the same object.
-  return (
-    keys.every(
-      (key) =>
-        key === 'parameters' ||
-        key === 'applyDecorators' ||
-        previewAnnotationNames.includes(key),
-    ) &&
-    keys.some(
-      (key) =>
-        previewAnnotationNames.includes(key) &&
-        normalizeAnnotation(key, value[key]) !== undefined,
-    )
-  );
+  return isPlainObject(value) && isPlainObject(value.parameters);
 }
 
 /**
@@ -192,13 +174,21 @@ export function normalizePreviewOverrideModule(
     return defaultExport.parameters;
   }
   if (isPlainObject(defaultExport)) {
-    return isDefaultAnnotations(defaultExport) ? {} : defaultExport;
+    return defaultExport;
   }
-  // Keep direct mixed objects on the legacy plain-parameters path.
+  // Named module exports may be represented by a plain object. Keep direct
+  // parameter objects with other keys on the legacy path.
+  const canBeNamedModule =
+    !isPlainObject(module) ||
+    Object.keys(module).every(
+      (key) =>
+        key === 'parameters' ||
+        key === 'applyDecorators' ||
+        previewAnnotationNames.includes(key),
+    );
   if (
-    isDefaultAnnotations(module) ||
-    (!isPlainObject(module) &&
-      Object.keys(normalizePreviewAnnotations(module)).length)
+    canBeNamedModule &&
+    Object.keys(normalizePreviewAnnotations(module)).length
   ) {
     return {};
   }
