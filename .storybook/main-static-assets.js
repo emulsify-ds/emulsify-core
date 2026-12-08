@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { pipeline } from 'node:stream/promises';
 import path from 'path';
 
 import { resolveAssetRoots } from '../config/vite/utils/asset-roots.js';
@@ -88,14 +89,29 @@ function contentTypeForFile(filePath) {
   const extension = path.extname(filePath).toLowerCase();
   // Keep this map small; unknown generated files can still download as binary.
   const types = {
+    '.avif': 'image/avif',
     '.css': 'text/css; charset=utf-8',
+    '.eot': 'application/vnd.ms-fontobject',
     '.gif': 'image/gif',
+    '.ico': 'image/vnd.microsoft.icon',
     '.jpg': 'image/jpeg',
     '.jpeg': 'image/jpeg',
     '.js': 'text/javascript; charset=utf-8',
     '.json': 'application/json; charset=utf-8',
+    '.map': 'application/json; charset=utf-8',
+    '.mjs': 'text/javascript; charset=utf-8',
+    '.mp3': 'audio/mpeg',
+    '.mp4': 'video/mp4',
+    '.ogg': 'audio/ogg',
+    '.otf': 'font/otf',
+    '.pdf': 'application/pdf',
     '.png': 'image/png',
     '.svg': 'image/svg+xml; charset=utf-8',
+    '.ttf': 'font/ttf',
+    '.txt': 'text/plain; charset=utf-8',
+    '.wasm': 'application/wasm',
+    '.wav': 'audio/wav',
+    '.webm': 'video/webm',
     '.webp': 'image/webp',
     '.woff': 'font/woff',
     '.woff2': 'font/woff2',
@@ -114,9 +130,9 @@ function contentTypeForFile(filePath) {
  * @param {import('http').IncomingMessage} req - Vite dev server request.
  * @param {import('http').ServerResponse} res - Vite dev server response.
  * @param {Function} next - Next middleware callback.
- * @returns {void}
+ * @returns {Promise<void>}
  */
-function serveGeneratedDistFile(req, res, next) {
+async function serveGeneratedDistFile(req, res, next) {
   const method = req.method || 'GET';
   if (method !== 'GET' && method !== 'HEAD') {
     next();
@@ -166,15 +182,31 @@ function serveGeneratedDistFile(req, res, next) {
     return;
   }
 
+  let stats;
   try {
-    const stats = fs.statSync(filePath);
-    if (!stats.isFile()) {
-      next();
-      return;
-    }
-    if (path.extname(filePath).toLowerCase() === '.css') {
-      next();
-      return;
+    stats = fs.statSync(filePath);
+  } catch {
+    next();
+    return;
+  }
+  if (!stats.isFile() || path.extname(filePath).toLowerCase() === '.css') {
+    next();
+    return;
+  }
+
+  let body;
+  const stopReading = () => body.destroy(new Error('Asset response closed.'));
+  try {
+    if (method === 'GET') {
+      body = fs.createReadStream(filePath);
+      res.once('close', stopReading);
+      // Wait for the first read or EOF before committing headers. Keep the
+      // error listener through the handoff to pipeline, which can destroy res.
+      await new Promise((resolve, reject) => {
+        body.once('readable', resolve);
+        body.once('error', reject);
+      });
+      if (body.errored) throw body.errored;
     }
 
     res.statusCode = 200;
@@ -184,9 +216,18 @@ function serveGeneratedDistFile(req, res, next) {
       res.end();
       return;
     }
-    res.end(fs.readFileSync(filePath));
+    res.flushHeaders();
+    await pipeline(body, res);
   } catch {
+    body?.destroy();
+    if (res.destroyed) return;
+    if (res.headersSent) {
+      res.destroy();
+      return;
+    }
     next();
+  } finally {
+    if (body) res.off('close', stopReading);
   }
 }
 
