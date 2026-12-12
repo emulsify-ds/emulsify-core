@@ -10,6 +10,7 @@ import { reportProjectConfigError } from '../config/vite/plugins/reporter/index.
 import { createDevServerLogger } from '../config/vite/plugins/reporter/vite-logger.js';
 import { STORYBOOK_VITE_ASSETS_DIR } from '../config/vite/plugins/assets/storybook-output.js';
 import { makeGeneratedDistFilesPlugin } from './main-static-assets.js';
+import { makeStorybookSkinsPlugin, SKINS_MODULE_ID } from './skins.js';
 import { makeTwigBrowserModulesPlugin } from './twig-browser-modules.js';
 
 const axeRulesModuleId = 'virtual:emulsify-axe-rules';
@@ -24,6 +25,7 @@ const twigVirtualModuleIds = [
 
 const storybookRuntimeOptimizeDepsExclude = [
   axeRulesModuleId,
+  SKINS_MODULE_ID,
   ...twigVirtualModuleIds,
   '@emulsify/core/storybook/twig/source-function',
   '@emulsify/core/storybook/twig/source',
@@ -120,6 +122,7 @@ function makeStorybookVirtualModuleOptimizerPlugin() {
     resolveId(source) {
       if (
         source !== axeRulesModuleId &&
+        source !== SKINS_MODULE_ID &&
         !TWIG_VIRTUAL_MODULE_PATTERN.test(source)
       ) {
         return null;
@@ -265,6 +268,7 @@ export function createViteFinal(resolvedStorybookEnv) {
         ...(baseViteConfig?.plugins || []),
         makeGeneratedDistFilesPlugin(),
         makeTwigBrowserModulesPlugin(),
+        makeStorybookSkinsPlugin(env),
         makeAxeRulesPlugin(),
       ],
       esbuild: {
