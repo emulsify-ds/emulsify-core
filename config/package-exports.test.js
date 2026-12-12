@@ -261,6 +261,7 @@ describe('@emulsify/core package exports', () => {
       '.storybook/preview.js',
       'config/vite/vite.config.js',
       'config/vite/plugins.js',
+      'config/stylelint/structure-skin.js',
       'scripts/audit.js',
       'scripts/audit-twig-stories.js',
       'scripts/audit/index.js',

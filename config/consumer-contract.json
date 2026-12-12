@@ -13,7 +13,11 @@
         "audit",
         "audit:twig-stories"
       ],
-      "assert": ["components/card/card.js", ".out/index.json"],
+      "assert": [
+        "components/card/card.js",
+        "components/skin-card/skin-card.css",
+        ".out/index.json"
+      ],
       "stories": ["fixtures-consumer-whisk--twig-card"]
     },
     "none": {
@@ -105,6 +109,8 @@
     "sass": ["build", "vite", "storybook", "storybook-build", "develop"],
     "postcss": ["build", "vite", "storybook", "storybook-build", "develop"],
     "postcss-scss": ["lint-styles"],
+    "postcss-selector-parser": ["lint-styles"],
+    "postcss-value-parser": ["lint-styles"],
     "autoprefixer": [
       "build",
       "vite",
@@ -153,6 +159,8 @@
     "sass": "Kept because Whisk Vite and Storybook scripts compile Sass through Core's shared tooling.",
     "postcss": "Kept because Whisk Vite and Storybook scripts process CSS through Core's shared PostCSS tooling.",
     "postcss-scss": "Kept because Core's Stylelint config parses SCSS for Whisk lint-styles.",
+    "postcss-selector-parser": "Required by Core's structure and skin Stylelint rule to inspect selectors in Whisk lint-styles.",
+    "postcss-value-parser": "Required by Core's structure and skin Stylelint rule to inspect declaration values in Whisk lint-styles.",
     "autoprefixer": "Kept because Core's PostCSS config loads Autoprefixer for Whisk Vite and Storybook CSS output.",
     "normalize.css": "Kept because verified Compound and Emulsify UI Kit consumers import normalize.css from SCSS compiled by Core scripts."
   }
