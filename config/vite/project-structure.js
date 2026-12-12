@@ -309,6 +309,7 @@ export function resolveProjectStructure(env) {
   );
 
   const structure = {
+    projectDir,
     structureOverrides,
     componentRootRecords,
     globalRootRecords,

@@ -41,6 +41,7 @@ import {
 } from './plugins/reporter/vite-logger.js';
 import { isWatchInvocation } from './plugins/reporter/watch-mode.js';
 import { loadProjectExtensions } from './project-extensions.js';
+import { createSkinImporter } from './skins.js';
 import { mergeReactSingletonResolve } from './utils/react-singleton.js';
 
 async function createViteConfig({ command, isStorybookBuild = false } = {}) {
@@ -190,9 +191,14 @@ async function createViteConfig({ command, isStorybookBuild = false } = {}) {
       // one deduplicated tally per develop session or standalone Storybook
       // build, so the debt stays visible without the repetition.
       // `shouldQuietSass` owns which invocations get this.
-      ...(shouldQuietSass({ watching, command, verbose: isVerbose() })
-        ? { preprocessorOptions: { scss: createSassOptions(diagnostics) } }
-        : {}),
+      preprocessorOptions: {
+        scss: {
+          importers: [createSkinImporter({ projectDir: env.projectDir })],
+          ...(shouldQuietSass({ watching, command, verbose: isVerbose() })
+            ? createSassOptions(diagnostics)
+            : {}),
+        },
+      },
     },
 
     build: {

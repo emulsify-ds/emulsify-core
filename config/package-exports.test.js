@@ -148,6 +148,10 @@ describe('@emulsify/core package exports', () => {
       ['@emulsify/core/storybook/twig/drupal-filters', ['default']],
       ['@emulsify/core/vite', ['default']],
       [
+        '@emulsify/core/skins',
+        ['createSkinImporter', 'listSkins', 'resolveActiveSkin'],
+      ],
+      [
         '@emulsify/core/vite/plugins',
         ['makePlugins', 'makeTwigNamespaces', 'makeTwigPluginOptions'],
       ],
