@@ -2,7 +2,7 @@
  * @file Project skin selection and Sass slot loading.
  */
 
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -14,12 +14,8 @@ import {
 } from './utils/fs-safe.js';
 
 const slotPrefix = 'emulsify-skin:';
-const emptyScheme = 'emulsify-empty-skin:';
-const syntaxByExtension = new Map([
-  ['.sass', 'indented'],
-  ['.scss', 'scss'],
-  ['.css', 'css'],
-]);
+const emptyStylesheet = new URL('./empty-skin.scss', import.meta.url);
+const stylesheetExtensions = new Set(['.sass', '.scss', '.css']);
 
 export function resolveSkinsDirectory(projectDir) {
   const src = resolve(projectDir, 'src');
@@ -152,7 +148,7 @@ function findStylesheet(file, fromImport) {
   // Sass resolves partials and full files at the same precedence. Explicit
   // extensions narrow the search, Sass files take priority over CSS, and index
   // files are considered after files with the requested basename.
-  if (syntaxByExtension.has(extension)) {
+  if (stylesheetExtensions.has(extension)) {
     const importOnly = file.slice(0, -extension.length) + '.import' + extension;
     return (
       (fromImport &&
@@ -178,11 +174,12 @@ export function createSkinSlotResolver({
   const installed = listSkins(projectDir);
   const active =
     skin ?? selectActiveSkin(projectDir, directory, installed).name;
-  const roots = skinChain(active, installed).map((name) =>
-    safeRealPath(join(directory, name)),
-  );
+  const roots = skinChain(active, installed).map((name) => {
+    const path = join(directory, name);
+    return { path, realPath: safeRealPath(path) };
+  });
 
-  return (slotPath, { fromImport = false } = {}) => {
+  return (slotPath, { fromImport = false, resolveBySass = false } = {}) => {
     const parts = slotPath.split('/');
     if (
       parts.some((part) => !part || part === '..') ||
@@ -193,16 +190,21 @@ export function createSkinSlotResolver({
       );
     }
 
-    for (const root of roots) {
-      const file = findStylesheet(join(root, ...parts), fromImport);
+    for (const { path, realPath } of roots) {
+      const request = join(path, ...parts);
+      const file = findStylesheet(request, fromImport);
       if (!file) continue;
       const realFile = safeRealPath(file);
-      if (!coerceToProjectPath(root, realFile)) {
+      if (!coerceToProjectPath(realPath, realFile)) {
         throw new Error(
           'Emulsify skin slot resolves outside its skin: ' + slotPath,
         );
       }
-      return new URL(pathToFileURL(realFile).href);
+
+      // Sass applies partial and import-only lookup to FileImporter results.
+      // Keep the original request and the project's path spelling for Sass.
+      const stylesheet = resolveBySass ? request : realFile;
+      return new URL(pathToFileURL(stylesheet).href);
     }
 
     return null;
@@ -219,44 +221,22 @@ export function createSkinImporter(options = {}) {
     coerceToProjectPath(realDirectory, safeRealPath(file));
 
   return {
-    // Sass only provides the containing file for absolute custom URLs whose
-    // scheme is declared here. Real stylesheet URLs keep their file scheme.
-    nonCanonicalScheme: 'emulsify-skin',
-    canonicalize(url, context = {}) {
-      if (url.startsWith(slotPrefix)) {
-        const { containingUrl } = context;
-        if (
-          containingUrl?.protocol === 'file:' &&
-          isSkinFile(fileURLToPath(containingUrl.href))
-        ) {
-          throw new Error(
-            'Skin stylesheets load their own files with relative paths. Only slots use emulsify-skin: URLs.',
-          );
-        }
-
-        const slotPath = decodeURIComponent(url.slice(slotPrefix.length));
-        return (
-          resolveSlot(slotPath, context) ||
-          new URL(emptyScheme + encodeURIComponent(slotPath))
+    findFileUrl(url, { containingUrl, fromImport } = {}) {
+      if (!url.startsWith(slotPrefix)) return null;
+      if (
+        containingUrl?.protocol === 'file:' &&
+        isSkinFile(fileURLToPath(containingUrl.href))
+      ) {
+        throw new Error(
+          'Skin stylesheets load their own files with relative paths. Only slots use emulsify-skin: URLs.',
         );
       }
 
-      // Sass presents relative loads from our modules as absolute file URLs.
-      if (!url.startsWith('file:')) return null;
-      const requested = fileURLToPath(url);
-      if (!isSkinFile(requested)) return null;
-      const file = findStylesheet(requested, context.fromImport);
-      return file ? new URL(pathToFileURL(safeRealPath(file)).href) : null;
-    },
-    load(url) {
-      if (url.protocol === emptyScheme) return { contents: '', syntax: 'scss' };
-
-      const file = fileURLToPath(url.href);
-      return {
-        contents: readFileSync(file, 'utf8'),
-        syntax: syntaxByExtension.get(extname(file)),
-        sourceMapUrl: url,
-      };
+      const slotPath = decodeURIComponent(url.slice(slotPrefix.length));
+      return (
+        resolveSlot(slotPath, { fromImport, resolveBySass: true }) ??
+        emptyStylesheet
+      );
     },
   };
 }

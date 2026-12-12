@@ -262,6 +262,7 @@ describe('@emulsify/core package exports', () => {
       'config/vite/vite.config.js',
       'config/vite/plugins.js',
       'config/stylelint/structure-skin.js',
+      'config/vite/empty-skin.scss',
       'scripts/audit.js',
       'scripts/audit-twig-stories.js',
       'scripts/audit/index.js',

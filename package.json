@@ -60,6 +60,7 @@
     "config/eslint.config.js",
     "config/postcss.config.js",
     "config/stylelint/structure-skin.js",
+    "config/vite/empty-skin.scss",
     "config/vite/entries.js",
     "config/vite/environment.js",
     "config/vite/platforms.js",

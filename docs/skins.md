@@ -83,9 +83,12 @@ and extension.
 
 Core resolves the path inside each skin with Sass's partial, extension and
 directory index rules. Each slot loads only its matching module. Use relative
-loads inside a skin package, for example `@use '../../base/base-skin';` from
-a skin's `components/button/_button-skin.scss`. Relative loads resolve
-from the stylesheet that made the request.
+paths from the stylesheet that makes the request. A skin's
+`components/button/_button-skin.scss` can load another stylesheet in the same skin with
+`@use '../../base/base-skin';` or shared project Sass with
+`@use '../../../../base';`. The same paths work when compiling Sass directly
+or through Vite. Sass loads a shared module once when both structure and skin
+refer to it through the same project path.
 
 For the rules governing which declarations belong in each file, see
 [Structure And Skin Partials](component-authoring.md#structure-and-skin-partials).

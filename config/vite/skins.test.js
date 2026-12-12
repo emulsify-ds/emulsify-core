@@ -7,6 +7,7 @@ import {
   mkdtempSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,10 +18,11 @@ import { compile } from 'sass';
 import { resetProjectConfigCache } from './project-config.js';
 import { createSkinImporter, listSkins, resolveActiveSkin } from './skins.js';
 
-const fileHref = (file) => pathToFileURL(realpathSync(file)).href;
+const fileHref = (file) => pathToFileURL(file).href;
 const hrefs = (result) => result.loadedUrls.map((url) => url.href);
 
 describe('project skins', () => {
+  let tempRoot;
   let project;
   let originalSkin;
   let directory;
@@ -50,7 +52,8 @@ describe('project skins', () => {
   }
 
   beforeEach(() => {
-    project = mkdtempSync(join(tmpdir(), 'emulsify-skins-'));
+    tempRoot = realpathSync(mkdtempSync(join(tmpdir(), 'emulsify-skins-')));
+    project = join(tempRoot, 'project');
     directory = 'src/skins';
     mkdirSync(join(project, directory), { recursive: true });
     originalSkin = process.env.EMULSIFY_SKIN;
@@ -61,7 +64,7 @@ describe('project skins', () => {
     if (originalSkin === undefined) delete process.env.EMULSIFY_SKIN;
     else process.env.EMULSIFY_SKIN = originalSkin;
     resetProjectConfigCache();
-    rmSync(project, { recursive: true, force: true });
+    rmSync(tempRoot, { recursive: true, force: true });
   });
 
   it('selects the env, project, manifest, and only-skin settings in order', () => {
@@ -114,7 +117,7 @@ describe('project skins', () => {
     ]);
   });
 
-  it('loads the closest module, falls back through parents and tracks real paths', () => {
+  it('loads the closest module, falls back through parents and tracks stylesheet URLs', () => {
     install('classic');
     install('night', { extends: 'classic' });
     install('high-contrast', { extends: 'night' });
@@ -151,15 +154,99 @@ describe('project skins', () => {
     expect(hrefs(fallback)).toContain(fileHref(badge));
   });
 
+  it.each(['real', 'symlinked'])(
+    'loads shared Sass once through a %s project path without Vite',
+    (projectPathType) => {
+      install('classic');
+      install('night', { extends: 'classic' });
+      write('src/base/_index.scss', '$ink: blue; .base { color: $ink; }');
+      write('src/base/_forwarded.scss', '.forwarded { color: green; }');
+      write('src/base/_legacy.scss', '.legacy { color: red; }');
+      write(
+        'src/components/card/card.scss',
+        '@use "card-structure";\n@use "card-skin";',
+      );
+      write('src/components/card/_card-structure.scss', '@use "../../base";');
+      write(
+        'src/components/card/_card-skin.scss',
+        '@forward "emulsify-skin:components/card/card-skin";',
+      );
+      write(
+        'src/skins/classic/components/card/_card-skin.scss',
+        [
+          '@use "../../../../base";',
+          '@forward "../../../../base/forwarded";',
+          '@import "../../../../base/legacy";',
+          '.card { color: base.$ink; }',
+        ].join('\n'),
+      );
+
+      const projectDir =
+        projectPathType === 'real' ? project : join(tempRoot, 'linked-project');
+      if (projectDir !== project) symlinkSync(project, projectDir, 'junction');
+
+      const result = compile(
+        join(projectDir, 'src/components/card/card.scss'),
+        {
+          importers: [createSkinImporter({ projectDir, skin: 'night' })],
+          loadPaths: [join(projectDir, 'src')],
+          silenceDeprecations: ['import'],
+        },
+      );
+
+      expect(result.css.match(/\.base\s*\{/g)).toHaveLength(1);
+      expect(result.css).toContain('.card {\n  color: blue;');
+      expect(result.css).toContain('.forwarded');
+      expect(result.css).toContain('.legacy');
+      expect(hrefs(result)).toContain(
+        fileHref(join(projectDir, 'src/base/_index.scss')),
+      );
+    },
+  );
+
+  it('rejects a slot that resolves through a symlink outside its skin', () => {
+    install('classic');
+    write('src/base/_escape.scss', '.escaped { color: red; }');
+    symlinkSync(
+      join(project, 'src/base'),
+      join(project, 'src/skins/classic/outside'),
+      'junction',
+    );
+
+    expect(() => compileSlot('outside/escape')).toThrow(
+      /Emulsify skin slot resolves outside its skin: outside\/escape/,
+    );
+  });
+
   it('prefers Sass to CSS, respects extensions and reports ambiguous files', () => {
     install('classic');
     write('src/skins/classic/styles.css', '.css { color: red; }');
     write('src/skins/classic/_styles.sass', '.sass\n  color: blue\n');
+    write('src/skins/classic/__styles.sass', '.other\n  color: green\n');
     expect(compileSlot('styles').css).toContain('.sass');
     expect(compileSlot('styles.css').css).toContain('.css');
 
     write('src/skins/classic/styles.scss', '.scss { color: green; }');
     expect(() => compileSlot('styles')).toThrow(/Ambiguous Sass stylesheet/);
+  });
+
+  it('uses the same import-only partial as a direct Sass import', () => {
+    install('classic');
+    write('src/skins/classic/_styles.import.scss', '.legacy { color: red; }');
+    write(
+      'src/skins/classic/_styles.import.import.scss',
+      '.other { color: green; }',
+    );
+    const entry = write(
+      'src/components/card/card.scss',
+      '@import "emulsify-skin:styles";',
+    );
+    const { css } = compile(entry, {
+      importers: [createSkinImporter({ projectDir: project })],
+      silenceDeprecations: ['import'],
+    });
+    expect(css).toContain('.legacy');
+    expect(css).not.toContain('.other');
   });
 
   it('loads an empty stylesheet for a missing module or for none', () => {
