@@ -52,7 +52,7 @@ src/
   global/
 ```
 
-No configuration is needed and no directory name is required — the build handles every directory under `src/` this way. `foundation/`, `base/`, and `global/` are the conventional names, and the develop reporter lists those three on their own `input` rows so you can see what each contributed; see [Develop Reporter](develop-reporter.md). Other directory names build identically but report under the `src/` row.
+The build treats other directories under `src/` as global sources by default, with the exception of installed [skin packages](#skin-packages). `foundation/`, `base/`, and `global/` are the conventional names, and the develop reporter lists those three on their own `input` rows so you can see what each contributed; see [Develop Reporter](develop-reporter.md). Other directory names build identically but report under the `src/` row.
 
 These directories are deliberately not Twig namespaces. A namespace exists so a template can `include()` another template, and global CSS and JS are not templates. Directories that do hold templates — `layout/` and `tokens/` — are discovered as namespaces automatically, as described in [Twig Namespace Roots](#twig-namespace-roots).
 
@@ -115,6 +115,14 @@ Projects using this structure do not need to create `src/` just to use the curre
 ```
 
 Each implementation name becomes a structure root and Twig namespace, so templates can reference names such as `@components`, `@foundation`, `@layout`, and `@tokens`. Configured paths that resolve outside the project root are ignored.
+
+### Skin Packages
+
+Skin packages live in `src/skins/` when the project has a `src/` directory,
+or `skins/` otherwise. They mirror the source paths used by Sass slots.
+Core skips the directory in normal entry discovery when it contains an
+installed skin. Sass compiles those modules when a slot loads them. See
+[Skins](skins.md) for package metadata, selection and inheritance.
 
 ### Asset Roots
 

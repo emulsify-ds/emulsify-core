@@ -576,6 +576,12 @@ Preview head and manager head HTML remain separate extension points through:
 - `config/emulsify-core/storybook/preview-head.html`
 - `config/emulsify-core/storybook/manager-head.html`
 
+## Skin Stylesheets
+
+Projects with Sass skin slots can use `virtual:emulsify-skins` to load each
+installed skin as CSS text. See [Skins](skins.md#switch-skins-in-storybook)
+for an example preview override that adds a Skin toolbar.
+
 ## Preparing for Storybook 11
 
 Core 4.6 supports `initialGlobals` in project preview overrides on Storybook 10,
