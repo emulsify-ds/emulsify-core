@@ -32,12 +32,12 @@ implementation details where they belong.
 
 ## Node.js Runtime Policy
 
-- Consumers are supported on Node.js 24.13.0 or later. The strictest published
-  toolchain dependency, `stylelint-selector-bem-pattern` 5, requires that patch.
-- Contributors should use Node.js 24.18.0, the exact version pinned in `.nvmrc`.
-- Release-readiness CI runs on both the public 24.13.0 floor and the recommended
-  24.18.0 version. Other CI and release jobs read the exact version from
-  `.nvmrc`.
+- Emulsify Core 5 requires Node.js 26.13.0 or later. The release toolchain
+  requires this minimum.
+- Contributors use Node.js 26.15.0 from `.nvmrc` and npm 12.2.3 from
+  `package.json#packageManager`.
+- Release-readiness CI runs on Node.js 26.13.0 and 26.15.0. Other Core CI and
+  release jobs read `.nvmrc`.
 
 ## Project Evolution
 

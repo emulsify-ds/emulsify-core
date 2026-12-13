@@ -3,9 +3,11 @@
 ## Set up the repository
 
 Start with the [local check commands](../AGENTS.md#local-checks). They use the
-pinned development runtime and npm's locked install. A clean or uncached
-install needs access to the package registry. Browser checks also need a Chrome
-executable. See the [browser requirements and measured checks](agents/workflow-facts.md#browser-checks)
+pinned development runtime and npm's locked install. After `nvm use`, install
+the repository's pinned npm version with `npm install --global npm@12.2.3`
+before running `npm ci`. A clean or uncached install needs access to the package
+registry. Browser checks also need a Chrome executable. See the
+[browser requirements and measured checks](agents/workflow-facts.md#browser-checks)
 if an install or a browser launch fails.
 
 For documentation changes, verify changed commands and examples. Report any

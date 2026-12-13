@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { runNpm } from '../scripts/lib/proc.js';
+import { parseNpmPackOutput, runNpm } from '../scripts/lib/proc.js';
 import { toPosixPath } from './vite/utils/paths.js';
 
 const require = createRequire(import.meta.url);
@@ -83,7 +83,7 @@ function dryRunPackFiles() {
     cwd: packageRoot,
     mode: 'exec',
   });
-  const [pack] = JSON.parse(output);
+  const pack = parseNpmPackOutput(output);
 
   return pack.files.map(({ path: filePath }) => normalizePackagePath(filePath));
 }

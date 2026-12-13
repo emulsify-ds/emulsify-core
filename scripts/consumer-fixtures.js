@@ -17,7 +17,7 @@ import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createUsage, parseArgs as parseCliArgs } from './lib/cli.js';
-import { run } from './lib/proc.js';
+import { parseNpmPackOutput, run } from './lib/proc.js';
 import {
   recordFixtureOutcome,
   recordFixturePlan,
@@ -344,7 +344,7 @@ function packCore(suiteDir) {
       stdio: ['ignore', 'pipe', 'inherit'],
     },
   );
-  const [pack] = JSON.parse(output);
+  const pack = parseNpmPackOutput(output);
 
   const tarballPath = isAbsolute(pack.filename)
     ? pack.filename

@@ -1,9 +1,12 @@
 # Storybook
 
-Emulsify Core uses `@storybook/react-vite`. React components render directly
+Emulsify Core uses Storybook 11 with `@storybook/react-vite`. React components render directly
 through Storybook's React framework, Twig templates render through Emulsify's
 Twig story helper, and autonomous custom elements render through a focused
 custom-element adapter.
+
+The Storybook manager requires Chrome 147+, Edge 150+, Firefox 152+, or
+Safari 26.5+. [Storybook browser support](https://github.com/storybookjs/storybook/blob/v11.0.5/MIGRATION.md#raised-browser-support-floors).
 
 ## Twig Stories
 
@@ -560,10 +563,10 @@ export const parameters = {
 ```
 
 Use `initialGlobals` in the project preview override to set starting toolbar
-and viewport values. For Storybook 11 compatibility, move starting values out
-of `globalTypes.<name>.defaultValue` and `parameters.viewport.defaultViewport`.
-Keep toolbar options in `globalTypes`. For the viewport tooling, set the initial
-viewport under `initialGlobals.viewport.value`.
+and viewport values. Define custom toolbars in `globalTypes` and set the
+starting viewport under `initialGlobals.viewport.value`. To customize the
+available viewports, set `parameters.viewport.options` and import presets from
+`storybook/viewport`. [Storybook viewport settings](https://storybook.js.org/docs/essentials/viewport).
 
 If Storybook's compiled CSS import fails, the preview logs one `[emulsify]`
 error in the browser console with the loader (`components` or `dist`) and the
@@ -593,4 +596,4 @@ npx --no-install emulsify-audit --storybook-11
 ```
 
 See the [readiness findings and fixes](audit.md#storybook-11-readiness) and the
-[Storybook 11 migration guide](https://github.com/storybookjs/storybook/blob/v11.0.3/MIGRATION.md#from-version-10x-to-1100).
+[Storybook 11 migration guide](https://github.com/storybookjs/storybook/blob/v11.0.5/MIGRATION.md#from-version-10x-to-1100).

@@ -20,7 +20,7 @@ import { globSync } from 'glob';
 import { safeExists } from '../config/vite/utils/fs-safe.js';
 import { createUsage, parseArgs as parseCliArgs } from './lib/cli.js';
 import { directorySize } from './lib/fs.js';
-import { run, runNpm } from './lib/proc.js';
+import { parseNpmPackOutput, run, runNpm } from './lib/proc.js';
 import {
   recordFixtureOutcome,
   recordFixturePlan,
@@ -572,7 +572,7 @@ function copyPublishedCore(coreDir) {
     mode: 'exec',
     stdio: ['ignore', 'pipe', 'inherit'],
   });
-  const [{ files }] = JSON.parse(output);
+  const { files } = parseNpmPackOutput(output);
   for (const { path } of files) {
     const target = join(coreDir, path);
     mkdirSync(dirname(target), { recursive: true });

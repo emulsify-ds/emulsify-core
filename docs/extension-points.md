@@ -89,7 +89,7 @@ export default ({ env }: ProjectContext): Plugin => ({
 });
 ```
 
-Node 24 loads these files with native type stripping. Use erasable syntax
+Node.js loads these files with native type stripping. Use erasable syntax
 such as annotations and interfaces. Enums, namespaces with runtime code, and
 constructor parameter properties require transpilation. Use `import type` for
 type-only imports and explicit file extensions for relative imports. Node
@@ -97,7 +97,7 @@ ignores `tsconfig.json` path aliases.
 
 A `.mts` file is always an ES module. A `.ts` file follows the same module
 rules as a `.js` file. Choose `.mts` for an ES module extension in a CommonJS
-package or a package without a declared module type. [Node.js TypeScript documentation](https://nodejs.org/download/release/v24.18.0/docs/api/typescript.html#type-stripping)
+package or a package without a declared module type. [Node.js TypeScript documentation](https://nodejs.org/download/release/latest-lithium/docs/api/typescript.html#type-stripping)
 
 ### Async extensions
 
@@ -199,16 +199,16 @@ If your file exports the legacy `configOverrides` name, review those settings
 before exporting them as the default. The default export makes the settings
 take effect.
 
-Project addons are appended to the Emulsify Core defaults, so a project can add one addon without repeating `@storybook/addon-a11y`, `@storybook/addon-links`, or `@storybook/addon-themes`.
+Project addons are appended to the Emulsify Core defaults, so a project can add one addon without repeating `@storybook/addon-a11y`, `@storybook/addon-links`, or `@storybook/addon-themes`. Install a version of the addon that matches your project's Storybook version. For example, use the following to add Docs with Storybook 11.0.5.
 
 ```sh
-npm install @storybook/addon-viewport
+npm install --save-dev --save-exact @storybook/addon-docs@11.0.5
 ```
 
 ```js
 // config/emulsify-core/storybook/main.js
 export default {
-  addons: ['@storybook/addon-viewport'],
+  addons: ['@storybook/addon-docs'],
 };
 ```
 
@@ -220,9 +220,7 @@ export default {
   addons: [
     {
       name: '@storybook/addon-a11y',
-      options: {
-        manual: true,
-      },
+      options: {},
     },
   ],
 };
@@ -235,7 +233,7 @@ When a project intentionally wants to replace the full addon list, export `repla
 export const replaceAddons = true;
 
 export default {
-  addons: ['@storybook/addon-viewport'],
+  addons: ['@storybook/addon-docs'],
 };
 ```
 

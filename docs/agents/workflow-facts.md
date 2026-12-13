@@ -1,20 +1,20 @@
 # Workflow Facts
 
-These are observations from December 8, 2026, on macOS 27.2.1 arm64 with
+The measurements below are from December 8, 2026, on macOS 27.2.1 arm64 with
 Node 24.18.0, npm 12.0.2, a populated npm cache, and an existing Chrome
 executable. The timings are elapsed samples, without a time budget. (source: `sw_vers`, `uname -m`,
 `nvm use`, `npm --version`, and the timed commands below)
 
 ## Toolchain
 
-- Contributors use the `.nvmrc` pin. The package supports Node 24.13.0 or
-  newer and CI tests both the floor and the contributor pin. npm enforces
-  engines during install. The release verifier invokes the script version
-  check as its first step. (source: [.nvmrc:1](../../.nvmrc),
-  [package.json:21–22](../../package.json), [.npmrc:1–2](../../.npmrc),
-  [lint.yml:19–36](../../.github/workflows/lint.yml),
-  [release-evidence.js:24–34](../../scripts/release-evidence.js))
-- npm 12.0.2 used the version 3 lockfile. The install-script policy names
+- For Core 5, contributors use Node 26.15.0 from `.nvmrc` and npm 12.2.3 from
+  `package.json#packageManager`. CI tests both Node 26.13.0 and the contributor
+  pin. npm enforces engines during install. The release verifier invokes the
+  script version check as its first step. (source: [`.nvmrc`](../../.nvmrc),
+  [`package.json`](../../package.json), [`.npmrc`](../../.npmrc),
+  [`lint.yml`](../../.github/workflows/lint.yml),
+  [`release-evidence.js`](../../scripts/release-evidence.js))
+- The December 8 measurements used npm 12.0.2 and a version 3 lockfile. The install-script policy names
   exact package versions and tests them against the lockfile. A fresh
   install can need access to the npm registry and a Chrome download.
   (source: `npm --version`, [package-lock.json:1–5](../../package-lock.json),
