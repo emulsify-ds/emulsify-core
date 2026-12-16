@@ -9,7 +9,11 @@ import { readdirSync } from 'fs';
 import { join, relative, sep } from 'path';
 
 import { relativeFrom } from '../../project-structure.js';
-import { listSkins, resolveSkinsDirectory } from '../../skins.js';
+import {
+  findBesideSkinRoot,
+  listSkins,
+  resolveSkinsDirectory,
+} from '../../skins.js';
 import { DEFAULT_SKIP_DIRS } from '../../utils/source-directory-skips.js';
 
 /**
@@ -135,14 +139,20 @@ export function createSourceFileIndex(structure) {
   let componentFilesArr = null;
   let globalFilesArr = null;
 
-  // Installed skin packages are Sass modules, not independent entries or
-  // source assets. Keep ordinary folders named skins in legacy projects.
-  const skinRoot =
-    structure.projectDir && listSkins(structure.projectDir).length
-      ? resolveSkinsDirectory(structure.projectDir)
-      : null;
+  // Skin styles are loaded through Sass slots. Preserve ordinary source
+  // directories with the same name when they are not installed skins.
+  const installedNames = new Set(
+    structure.projectDir
+      ? listSkins(structure.projectDir).map(({ name }) => name)
+      : [],
+  );
+  const skinRoot = installedNames.size
+    ? resolveSkinsDirectory(structure.projectDir)
+    : null;
   const isInSkinRoot = (directory) =>
-    skinRoot && isSameOrInsideDir(directory, skinRoot);
+    skinRoot &&
+    (isSameOrInsideDir(directory, skinRoot) ||
+      findBesideSkinRoot(directory, installedNames, structure.projectDir));
 
   const indexRoot = (root, rootType, { shouldSkipDir } = {}) => {
     if (isInSkinRoot(root.directory)) return [];

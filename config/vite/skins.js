@@ -52,6 +52,25 @@ export function listSkins(projectDir = process.cwd()) {
   );
 }
 
+/** Return the closest `skins/<installed-name>` ancestor of a source path. */
+export function findBesideSkinRoot(file, installedNames, projectDir) {
+  if (!installedNames.size) return undefined;
+  const projectRoot = resolve(projectDir);
+  let folder = coerceToProjectPath(projectRoot, file);
+  while (folder && folder !== projectRoot) {
+    const parent = dirname(folder);
+    if (
+      parent !== projectRoot &&
+      basename(parent) === 'skins' &&
+      installedNames.has(basename(folder))
+    ) {
+      return folder;
+    }
+    folder = parent;
+  }
+  return undefined;
+}
+
 function selectActiveSkin(projectDir, directory, installed) {
   const overrides = [
     ['EMULSIFY_SKIN', process.env.EMULSIFY_SKIN],
@@ -171,15 +190,47 @@ export function createSkinSlotResolver({
   skin,
 } = {}) {
   const directory = resolveSkinsDirectory(projectDir);
+  const realDirectory = safeRealPath(directory);
+  const realProject = safeRealPath(projectDir);
   const installed = listSkins(projectDir);
+  const installedNames = new Set(installed.map(({ name }) => name));
   const active =
     skin ?? selectActiveSkin(projectDir, directory, installed).name;
   const roots = skinChain(active, installed).map((name) => {
     const path = join(directory, name);
-    return { path, realPath: safeRealPath(path) };
+    return { name, path, realPath: safeRealPath(path) };
   });
 
-  return (slotPath, { fromImport = false, resolveBySass = false } = {}) => {
+  function slotDirectory(slotPath, containingUrl) {
+    if (containingUrl?.protocol !== 'file:') {
+      return dirname(join(dirname(directory), slotPath));
+    }
+
+    const file = fileURLToPath(containingUrl.href);
+    const realFile = safeRealPath(file);
+    if (
+      coerceToProjectPath(directory, file) ||
+      coerceToProjectPath(realDirectory, realFile) ||
+      findBesideSkinRoot(file, installedNames, projectDir) ||
+      findBesideSkinRoot(realFile, installedNames, realProject)
+    ) {
+      throw new Error(
+        'Skin stylesheets load their own files with relative paths. Only slots use emulsify-skin: URLs.',
+      );
+    }
+    if (
+      coerceToProjectPath(projectDir, file) ||
+      coerceToProjectPath(realProject, realFile)
+    ) {
+      return dirname(file);
+    }
+    return undefined;
+  }
+
+  return (
+    slotPath,
+    { containingUrl, fromImport = false, resolveBySass = false } = {},
+  ) => {
     const parts = slotPath.split('/');
     if (
       parts.some((part) => !part || part === '..') ||
@@ -190,21 +241,39 @@ export function createSkinSlotResolver({
       );
     }
 
-    for (const { path, realPath } of roots) {
-      const request = join(path, ...parts);
-      const file = findStylesheet(request, fromImport);
+    const slotDir = slotDirectory(slotPath, containingUrl);
+    for (const { name, path, realPath } of roots) {
+      const besideRequest = slotDir
+        ? join(slotDir, 'skins', name, parts.at(-1))
+        : undefined;
+      const beside = besideRequest && findStylesheet(besideRequest, fromImport);
+      const packageRequest = join(path, ...parts);
+      const packaged = findStylesheet(packageRequest, fromImport);
+      if (beside && packaged) {
+        throw new Error(
+          `Skin "${name}" has two modules for slot "${slotPath}": ${beside} and ${packaged}.`,
+        );
+      }
+
+      const file = beside || packaged;
       if (!file) continue;
+
+      // Resolve the slot directory but preserve the named skin boundary. A
+      // symlink on either "skins" or the skin name must stay inside it too.
+      const allowedRoot = beside
+        ? join(safeRealPath(slotDir), 'skins', name)
+        : realPath;
       const realFile = safeRealPath(file);
-      if (!coerceToProjectPath(realPath, realFile)) {
+      if (!coerceToProjectPath(allowedRoot, realFile)) {
         throw new Error(
           'Emulsify skin slot resolves outside its skin: ' + slotPath,
         );
       }
 
-      // Sass applies partial and import-only lookup to FileImporter results.
-      // Keep the original request and the project's path spelling for Sass.
-      const stylesheet = resolveBySass ? request : realFile;
-      return new URL(pathToFileURL(stylesheet).href);
+      // Let Sass apply its own partial and import-only lookup with the
+      // project's original path spelling to retain canonical module identity.
+      const request = beside ? besideRequest : packageRequest;
+      return new URL(pathToFileURL(resolveBySass ? request : realFile).href);
     }
 
     return null;
@@ -212,30 +281,18 @@ export function createSkinSlotResolver({
 }
 
 export function createSkinImporter(options = {}) {
-  const { projectDir = process.cwd() } = options;
-  const directory = resolveSkinsDirectory(projectDir);
-  const realDirectory = safeRealPath(directory);
   const resolveSlot = createSkinSlotResolver(options);
-  const isSkinFile = (file) =>
-    coerceToProjectPath(directory, file) ||
-    coerceToProjectPath(realDirectory, safeRealPath(file));
 
   return {
     findFileUrl(url, { containingUrl, fromImport } = {}) {
       if (!url.startsWith(slotPrefix)) return null;
-      if (
-        containingUrl?.protocol === 'file:' &&
-        isSkinFile(fileURLToPath(containingUrl.href))
-      ) {
-        throw new Error(
-          'Skin stylesheets load their own files with relative paths. Only slots use emulsify-skin: URLs.',
-        );
-      }
-
       const slotPath = decodeURIComponent(url.slice(slotPrefix.length));
       return (
-        resolveSlot(slotPath, { fromImport, resolveBySass: true }) ??
-        emptyStylesheet
+        resolveSlot(slotPath, {
+          containingUrl,
+          fromImport,
+          resolveBySass: true,
+        }) ?? emptyStylesheet
       );
     },
   };

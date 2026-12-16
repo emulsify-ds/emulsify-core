@@ -13,7 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { compile } from 'sass';
+import { compile, compileString } from 'sass';
 
 import { resetProjectConfigCache } from './project-config.js';
 import { createSkinImporter, listSkins, resolveActiveSkin } from './skins.js';
@@ -153,6 +153,167 @@ describe('project skins', () => {
     expect(fallback.css).toContain('color: purple');
     expect(hrefs(fallback)).toContain(fileHref(badge));
   });
+
+  it('loads package modules when the checkout is nested under a skins directory', () => {
+    project = join(tempRoot, 'skins/classic/checkout');
+    install('classic');
+    write(
+      'src/skins/classic/components/card/_card-skin.scss',
+      '.packaged { color: red; }',
+    );
+    expect(compileSlot().css).toContain('color: red');
+  });
+
+  it('searches both locations for each skin before trying its parent', () => {
+    install('classic');
+    install('night', { extends: 'classic' });
+    install('contrast', { extends: 'night' });
+    const parent = write(
+      'src/components/card/skins/classic/_card-skin.scss',
+      '.parent { color: red; }',
+    );
+    const child = write(
+      'src/skins/night/components/card/card-skin.scss',
+      '.child-package { color: blue; }',
+    );
+    const grandchild = write(
+      'src/components/card/skins/contrast/card-skin/_index.scss',
+      '.grandchild { color: green; }',
+    );
+
+    expect(hrefs(compileSlot(undefined, 'classic'))).toContain(
+      fileHref(parent),
+    );
+    expect(hrefs(compileSlot(undefined, 'night'))).toContain(fileHref(child));
+    expect(hrefs(compileSlot(undefined, 'contrast'))).toContain(
+      fileHref(grandchild),
+    );
+
+    write('src/components/card/skins/contrast/card-skin/_index.scss', '');
+    expect(compileSlot(undefined, 'contrast').css).not.toContain('color:');
+  });
+
+  it.each(['_card-skin.scss', 'card-skin.scss', 'card-skin/index.scss'])(
+    'loads the beside module %s from the containing slot directory',
+    (module) => {
+      install('classic');
+      const beside = write(
+        'src/atoms/card/skins/classic/' + module,
+        '@use "./marker"; .beside { color: marker.$ink; }',
+      );
+      write(
+        'src/atoms/card/skins/classic/' + dirname(module) + '/_marker.scss',
+        '$ink: green;',
+      );
+      const slot = write(
+        'src/atoms/card/_card-skin.scss',
+        '@forward "emulsify-skin:components/card/card-skin";',
+      );
+      const result = compile(slot, {
+        importers: [createSkinImporter({ projectDir: project })],
+      });
+      expect(result.css).toContain('color: green');
+      expect(hrefs(result)).toContain(fileHref(beside));
+    },
+  );
+
+  it('reports the matching beside and package files for the same skin', () => {
+    install('classic');
+    const beside = write(
+      'src/components/card/skins/classic/_card-skin.scss',
+      '',
+    );
+    const packaged = write(
+      'src/skins/classic/components/card/card-skin/index.scss',
+      '',
+    );
+    const compileDuplicate = () => compileSlot();
+    expect(compileDuplicate).toThrow(/Skin "classic" has two modules for slot/);
+    expect(compileDuplicate).toThrow(beside);
+    expect(compileDuplicate).toThrow(packaged);
+  });
+
+  it.each(['module', 'skin directory'])(
+    'rejects a beside %s that is symlinked outside its skin folder',
+    (target) => {
+      install('classic');
+      const outside = write(
+        'src/base/_outside.scss',
+        '.escaped { color: red; }',
+      );
+      const skins = join(project, 'src/components/card/skins');
+      mkdirSync(skins, { recursive: true });
+      if (target === 'module') {
+        mkdirSync(join(skins, 'classic'));
+        symlinkSync(outside, join(skins, 'classic/_card-skin.scss'), 'file');
+      } else {
+        write('src/base/_card-skin.scss', '.escaped { color: red; }');
+        symlinkSync(dirname(outside), join(skins, 'classic'), 'junction');
+      }
+      expect(() => compileSlot()).toThrow(
+        /Emulsify skin slot resolves outside its skin/,
+      );
+    },
+  );
+
+  it('rejects skin URLs from a beside module or its relative dependency', () => {
+    install('classic');
+    const beside = write(
+      'src/components/card/skins/classic/_card-skin.scss',
+      '@use "./helper";',
+    );
+    write(
+      'src/components/card/skins/classic/_helper.scss',
+      '@use "emulsify-skin:components/card/another";',
+    );
+    const message = /Only slots use emulsify-skin: URLs/;
+    expect(() => compileSlot()).toThrow(message);
+    write(
+      'src/components/card/skins/classic/_card-skin.scss',
+      '@use "emulsify-skin:components/card/another";',
+    );
+    expect(() =>
+      compile(beside, {
+        importers: [createSkinImporter({ projectDir: project, skin: 'none' })],
+      }),
+    ).toThrow(message);
+  });
+
+  it('ignores adjacent folders for skins without a matching installation', () => {
+    install('classic');
+    write(
+      'src/components/card/skins/uninstalled/_card-skin.scss',
+      '.ignored { color: blue; }',
+    );
+    const result = compileSlot();
+    expect(result.css).not.toContain('.ignored');
+    expect(listSkins(project).map(({ name }) => name)).toEqual(['classic']);
+    expect(() => compileSlot(undefined, 'uninstalled')).toThrow(
+      /Unknown Emulsify skin "uninstalled"/,
+    );
+  });
+
+  it.each(['src', 'project'])(
+    'mirrors the slot path from the %s root for a load without a containing URL',
+    (layout) => {
+      if (layout === 'project') {
+        rmSync(join(project, 'src'), { recursive: true });
+        directory = 'skins';
+      }
+      install('classic');
+      const folder = layout === 'src' ? 'src/' : '';
+      const beside = write(
+        folder + 'components/card/skins/classic/_card-skin.scss',
+        '.beside { color: green; }',
+      );
+      const result = compileString(
+        '@use "emulsify-skin:components/card/card-skin";',
+        { importers: [createSkinImporter({ projectDir: project })] },
+      );
+      expect(result.css).toContain('color: green');
+      expect(hrefs(result)).toContain(fileHref(beside));
+    },
+  );
 
   it.each(['real', 'symlinked'])(
     'loads shared Sass once through a %s project path without Vite',

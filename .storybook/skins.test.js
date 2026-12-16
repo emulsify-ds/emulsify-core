@@ -44,8 +44,8 @@ function runVite(check) {
           write('src/skins/classic/skin.json', JSON.stringify({ name: 'classic', label: 'Z Classic' }));
           write('src/skins/modern/skin.json', JSON.stringify({ name: 'modern', label: 'A Modern', extends: 'classic' }));
           write('src/skins/classic/components/_alpha.scss', '.classic-alpha { color: red; }');
-          write('src/skins/classic/components/_beta.scss', '@use "./marker"; .shared-beta { color: marker.$color; }');
-          const marker = write('src/skins/classic/components/_marker.scss', '$color: blue;');
+          write('src/atoms/skins/classic/_beta.scss', '@use "./marker"; .shared-beta { color: marker.$color; }');
+          const marker = write('src/atoms/skins/classic/_marker.scss', '$color: blue;');
           write('src/skins/classic/_ignored.scss', '.ignored { color: blue; }');
           write('src/skins/modern/components/_alpha.scss', '.modern-alpha { color: green; }');
 
@@ -159,7 +159,7 @@ it('updates both stylesheets after a shared module edit and logs one restart not
       });
 
       await checkColor('blue');
-      write('src/skins/classic/components/_marker.scss', '$color: orange;');
+      write('src/atoms/skins/classic/_marker.scss', '$color: orange;');
       await dispatch('change', marker);
       await checkColor('orange');
       assert.ok(hotMessages.some(({ type }) => type === 'full-reload'));
