@@ -6,9 +6,21 @@ Use these steps when evaluating the 5.0 draft in a generated theme or an existin
 
 Core 5 requires Node.js 26.13.0 or later. Use a patched Node 26 LTS release for local development and update the runtime in your containers, CI, and Storybook hosting. Core contributors use the exact Node and npm versions in `.nvmrc` and `package.json`.
 
-Update Core and regenerate the consuming project's npm lockfile. If your project declares React and React DOM, keep their versions on the same major. Both are supported on 18 and 19. If it declares its own Storybook packages, align them with the exact Storybook 11 patch in Core. The React/Vite framework needs TypeScript in JavaScript projects too. Core supplies TypeScript 6.0 for the supported Storybook lint and server docgen paths. Align any directly managed TypeScript dependency when using those tools.
+Update Core and regenerate the consuming project's npm lockfile. Match any
+Storybook packages the project manages directly to Core's exact Storybook
+patch. The React/Vite framework needs TypeScript in JavaScript projects too.
+Core supplies TypeScript 6.0 for the supported Storybook lint and server docgen
+paths. Align any directly managed TypeScript dependency when using those tools.
 
 If you use npm 12, the consuming project's install-script approvals govern its dependencies. Core's own approvals apply to the Core checkout. For Pa11y and browser checks, provision Chrome and set `PUPPETEER_EXECUTABLE_PATH`, or approve the relevant browser installer in the consuming project. [npm install-script configuration](https://docs.npmjs.com/using-npm/config/#allow-scripts)
+
+## Drop duplicate tooling dependencies
+
+Projects using Core's shared tooling can remove direct declarations for the
+packages Core provides. Review [what to declare in a project](dependency-contract.md#what-to-declare-in-a-project)
+for the packages your project needs to keep, including the optional Docs pair.
+Regenerate the npm lockfile and rerun your build, Storybook, and test scripts
+after editing `package.json`.
 
 ## Update your Jest environment
 
