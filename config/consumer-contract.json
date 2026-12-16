@@ -6,6 +6,7 @@
       "model": "emulsify-ds/emulsify-drupal/whisk",
       "verify": [
         "lint-js",
+        "test-core-provided-imports",
         "lint-styles",
         "test",
         "test-skins",
