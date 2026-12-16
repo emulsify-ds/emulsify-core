@@ -786,6 +786,7 @@ describe('Storybook main config', () => {
     ]);
     expect(finalConfig.exclude).toEqual([
       'virtual:emulsify-axe-rules',
+      'virtual:emulsify-skins',
       'virtual:emulsify-twig-globs',
       'virtual:emulsify-twig-asset-sources',
       'virtual:emulsify-twig-asset-source-runtime',
@@ -801,6 +802,7 @@ describe('Storybook main config', () => {
       'emulsify-twig-browser-modules',
     );
     expect(finalConfig.pluginNames).toContain('emulsify-twig-browser-modules');
+    expect(finalConfig.pluginNames).toContain('emulsify-storybook-skins');
     expect(finalConfig.moduleTypes).toEqual({ '.js': 'jsx' });
     // Vite 8 optimizes with Rolldown; setting esbuildOptions logs a deprecation.
     expect(finalConfig.usesDeprecatedEsbuildOptions).toBe(false);

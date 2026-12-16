@@ -14,7 +14,7 @@ import {
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
-import { run } from './lib/proc.js';
+import { parseNpmPackOutput, run } from './lib/proc.js';
 import { recordTarballEvidence } from './lib/release-evidence.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -335,7 +335,7 @@ function buildPackedStorybook(installedPackageRoot) {
 }
 
 async function main() {
-  const [pack] = JSON.parse(
+  const pack = parseNpmPackOutput(
     run('npm', ['pack', '--ignore-scripts', '--json'], runOptions),
   );
   tarballPath = isAbsolute(pack.filename)

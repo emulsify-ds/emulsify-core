@@ -45,7 +45,7 @@ import {
 
 /**
  * Storybook config type used for editor hints in this plain JS file.
- * @typedef {import('@storybook/core-common').StorybookConfig} StorybookConfig
+ * @typedef {import('@storybook/react-vite').StorybookConfig} StorybookConfig
  */
 
 /**

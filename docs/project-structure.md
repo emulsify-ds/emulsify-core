@@ -52,7 +52,7 @@ src/
   global/
 ```
 
-No configuration is needed and no directory name is required — the build handles every directory under `src/` this way. `foundation/`, `base/`, and `global/` are the conventional names, and the develop reporter lists those three on their own `input` rows so you can see what each contributed; see [Develop Reporter](develop-reporter.md). Other directory names build identically but report under the `src/` row.
+The build treats other directories under `src/` as global sources by default, with the exception of installed [skin packages](#skin-packages). `foundation/`, `base/`, and `global/` are the conventional names, and the develop reporter lists those three on their own `input` rows so you can see what each contributed; see [Develop Reporter](develop-reporter.md). Other directory names build identically but report under the `src/` row.
 
 These directories are deliberately not Twig namespaces. A namespace exists so a template can `include()` another template, and global CSS and JS are not templates. Directories that do hold templates — `layout/` and `tokens/` — are discovered as namespaces automatically, as described in [Twig Namespace Roots](#twig-namespace-roots).
 
@@ -90,7 +90,11 @@ components/
     button.scss
 ```
 
-Projects using this structure do not need to create `src/` just to use the current build system. `none` and `wordpress` builds emit into `dist/`; Drupal SDC mirroring happens only when the Drupal adapter enables it.
+Projects can keep authoring in root `./components`. Builds using that
+directory as a fallback source keep their output in `dist/`. Drupal SDC
+builds keep split output for the whole project and warn once if a source root
+is `./components`, contains it, or sits inside it. Use a separate source
+directory such as `src/components` to enable mirroring.
 
 ### `variant.structureImplementations`
 
@@ -115,6 +119,35 @@ Projects using this structure do not need to create `src/` just to use the curre
 ```
 
 Each implementation name becomes a structure root and Twig namespace, so templates can reference names such as `@components`, `@foundation`, `@layout`, and `@tokens`. Configured paths that resolve outside the project root are ignored.
+
+When the Drupal adapter and `project.singleDirectoryComponents` are active,
+Core stages directories containing a `*.component.yml` under
+`dist/components/` and moves their built files to root `./components/`.
+Each component keeps its path relative to its declared source root. The
+directory holds its Twig templates and partials, metadata, compiled CSS and
+JavaScript, source maps when enabled, and component assets. Files outside
+those component directories keep their existing paths, as do shared chunks,
+project assets, and Storybook styles.
+
+If any declared source root is `./components/`, contains it, or is inside
+it, Core emits one warning and retains the split output layout for the whole
+project. This protects authored files from the mirror. To enable mirroring,
+move the authored components to `src/components/` and update the structure
+declaration. Place every other declared source root outside the mirror
+destination as well.
+
+### Skin Packages
+
+Skin packages live in `src/skins/` when the project has a `src/` directory,
+or `skins/` otherwise. Each installed skin needs a matching `skin.json` in
+its package. A slot can load a module from `skins/<skin>/` beside the slot
+or from the mirrored source path in the package. Core checks beside the
+slot first, then the package, before checking the next inherited skin.
+
+Core skips the package directory when it contains an installed skin. It
+also skips beside module directories for installed skins during entry and
+static asset discovery. Sass compiles the modules when a slot loads them.
+See [where skin modules live](skins.md#where-skin-modules-live).
 
 ### Asset Roots
 
@@ -199,7 +232,10 @@ For fallback structures, Emulsify Core exposes `@components` when a component ro
 
 ## Output Path Matrix
 
-The Vite outDir is `dist/` unless a platform adapter performs additional work after build. The paths below describe the expected output for each supported project shape.
+Vite builds into `dist/`. The paths below describe the final output.
+For Drupal SDC projects that mirror, Core moves the component files out of
+`dist/components/` after staging them there. Shared chunks, project assets,
+and Storybook styles retain their configured locations.
 
 | Project type                               | JS output                                                                                                                                                              | CSS output                                                                                                                                                              | Twig output                                                                                       | Component metadata                                    | Assets                                                                                                                  | Storybook styles                                             |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -207,8 +243,15 @@ The Vite outDir is `dist/` unless a platform adapter performs additional work af
 | `src/components` `wordpress` project       | Same as `none`: `dist/components/<name>/js/<file>.js`; global JS under `dist/global/**/js/*.js`                                                                        | Same as `none`: `dist/components/<name>/css/<file>.css`; global CSS under `dist/global/**/css/*.css`                                                                    | `dist/components/<name>/<file>.twig`                                                              | `dist/components/<name>/*.component.yml` when present | `dist/components/<name>/<asset>`                                                                                        | `dist/storybook/<source-path>/<cl-or-sb-file>.css`           |
 | `src/components` Drupal SDC project        | Mirrored to `components/<name>/<file>.js`; `.jsx` source is compiled, not copied                                                                                       | Mirrored to `components/<name>/<file>.css`                                                                                                                              | Mirrored to `components/<name>/<file>.twig`                                                       | Mirrored to `components/<name>/*.component.yml`       | Mirrored to `components/<name>/<asset>`                                                                                 | `dist/storybook/<source-path>/<cl-or-sb-file>.css`           |
 | Root `./components` project                | `dist/components/<name>/js/<file>.js`; `.js` and `.jsx` entries both emit `.js`                                                                                        | `dist/components/<name>/css/<file>.css`                                                                                                                                 | `dist/components/<name>/<file>.twig`                                                              | `dist/components/<name>/*.component.yml` when present | `dist/components/<name>/<asset>`                                                                                        | `dist/storybook/<component-path>/<cl-or-sb-file>.css`        |
+| Drupal SDC with explicit roots             | `components/<path>/<file>.js`                                                                                                                                          | `components/<path>/<file>.css`                                                                                                                                          | `components/<path>/<file>.twig`                                                                   | `components/<path>/*.component.yml`                   | `components/<path>/<asset>`                                                                                             | `dist/storybook/<project-relative-path>/<cl-or-sb-file>.css` |
 | `variant.structureImplementations` project | Component-root JS/JSX can emit as `dist/js/<name>/<file>.js`; non-`components` roots preserve project-relative paths such as `dist/js/src/foundation/colors/colors.js` | Component-root CSS can emit as `dist/css/<name>/<file>.css`; non-`components` roots preserve project-relative paths such as `dist/css/src/foundation/colors/colors.css` | Copied under each named root, such as `dist/components/**`, `dist/layout/**`, or `dist/tokens/**` | Copied under the named root when present              | Copied under the named root, such as `dist/components/button/button.asset.txt` or `dist/foundation/colors/palette.json` | `dist/storybook/<project-relative-path>/<cl-or-sb-file>.css` |
 | React-only Storybook project               | Storybook builds React stories directly; Vite entry output applies to discovered `.js`, `.jsx`, and `.scss` files in supported roots                                   | Same Sass routing as the matching project structure                                                                                                                     | Not emitted unless Twig files exist                                                               | Not emitted unless component metadata exists          | Copied when non-code assets exist in supported roots; `.jsx` source is excluded from static copying                     | Same Storybook style routing as the matching project         |
+
+The Drupal SDC row with explicit roots applies to files in component
+directories identified by `*.component.yml`. For files outside those
+directories, use the general `variant.structureImplementations` row. That
+row also applies to the whole project when an explicit source root overlaps
+`./components/`.
 
 ## Entry And Copy Rules
 

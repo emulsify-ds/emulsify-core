@@ -95,3 +95,20 @@ export function runNpm(args = [], options = {}) {
   const npmCli = join(dirname(manifestPath), bin.npm);
   return run(process.execPath, [npmCli, ...args], options);
 }
+
+/**
+ * Read metadata from `npm pack --json` for one package.
+ * @param {string} output - npm JSON output.
+ * @returns {object} Pack metadata, including the filename and files.
+ */
+export function parseNpmPackOutput(output) {
+  const result = JSON.parse(output);
+  // npm 11 emits an array. npm 12 keys the result by package name.
+  const [pack] = Array.isArray(result) ? result : Object.values(result ?? {});
+
+  if (typeof pack?.filename !== 'string' || !Array.isArray(pack.files)) {
+    throw new Error('npm pack --json did not return a package manifest.');
+  }
+
+  return pack;
+}

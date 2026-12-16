@@ -24,6 +24,8 @@ jobs:
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: '.nvmrc'
+      - name: Install repository npm
+        run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - name: Install locked JavaScript dependencies
         run: |
           mkdir -p "$RUNNER_TEMP/parity-javascript/diagnostics"

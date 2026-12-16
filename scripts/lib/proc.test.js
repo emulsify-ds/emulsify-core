@@ -4,7 +4,7 @@
 
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { run, runNpm } from './proc.js';
+import { parseNpmPackOutput, run, runNpm } from './proc.js';
 
 const require = createRequire(import.meta.url);
 
@@ -47,5 +47,25 @@ describe('script process helpers', () => {
         failureMessage: ({ status }) => `custom exit ${status}`,
       }),
     ).toThrow('custom exit 7');
+  });
+});
+
+describe('npm pack output', () => {
+  const pack = {
+    filename: 'emulsify-core-5.0.0.tgz',
+    files: [{ path: 'package.json' }],
+  };
+
+  it.each([[[pack]], [{ '@emulsify/core': pack }]])(
+    'reads the package manifest from %j',
+    (result) => {
+      expect(parseNpmPackOutput(JSON.stringify(result))).toEqual(pack);
+    },
+  );
+
+  it('rejects a result without a package manifest', () => {
+    expect(() => parseNpmPackOutput('{}')).toThrow(
+      'npm pack --json did not return a package manifest.',
+    );
   });
 });

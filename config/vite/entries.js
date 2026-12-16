@@ -11,8 +11,8 @@
  *
  * Component Structure Overrides projects (project.emulsify.json: variant.structureImplementations):
  *   - Only compile JS/SCSS.
- *   - JS  -> "js/<relative-without-ext>"
- *   - CSS -> "css/<relative-without-ext>"
+ *   - Drupal SDC entries -> "components/<relative-without-ext>"
+ *   - Other JS/CSS -> "js|css/<relative-without-ext>"
  *   - Twig/assets copying is handled by plugins using the same structure model.
  *   - cl-* / sb-* SCSS -> "storybook/<path-without-ext>"
  */
@@ -21,6 +21,7 @@ import fs from 'fs';
 import { basename, resolve } from 'path';
 import {
   compiledAssetOutputPath,
+  isMirroredComponentPath,
   resolveProjectStructure,
   storybookStyleOutputPath,
 } from './project-structure.js';
@@ -108,7 +109,7 @@ const isStorybookScssEntry = (entry) => {
  *   - "components/accordion/js/accordion" (or without "/js" when SDC=true)
  *
  * For Component Structure Overrides (variant.structureImplementations present),
- * only JS/CSS keys are produced under "js/**" and "css/**".
+ * JS/CSS keys use dist buckets or the Drupal SDC component staging path.
  *
  * @param {BuildContext} ctx
  * @returns {Record<string, string>}
@@ -128,7 +129,12 @@ export function buildInputs(ctx) {
    */
   const add = (key, abs) => {
     if (!key) return;
-    const clean = sanitizePath(toPosixPath(key)).replace(/^\/+/, '');
+    const posixKey = toPosixPath(key);
+    const clean = (
+      structure.sdcDirectories && isMirroredComponentPath(posixKey, structure)
+        ? posixKey
+        : sanitizePath(posixKey)
+    ).replace(/^\/+/, '');
     if (!clean) return;
     safeSetKey(inputs, clean, abs);
   };
@@ -143,13 +149,13 @@ export function buildInputs(ctx) {
     const scssFiles = componentFiles.filter(isScssEntry);
     const storybookScss = componentFiles.filter(isStorybookScssEntry);
 
-    // JS files emit under dist/js using the path below components when possible.
+    // The shared routing keeps Drupal SDC files beside their component.
     for (const entry of jsFiles) {
       const file = entryPath(entry);
       add(compiledAssetOutputPath(file, 'js', structure, ctx), file);
     }
 
-    // SCSS files emit under dist/css using the same relative path rules.
+    // SCSS follows the same component and root assignments.
     for (const entry of scssFiles) {
       const file = entryPath(entry);
       add(compiledAssetOutputPath(file, 'css', structure, ctx), file);

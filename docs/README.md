@@ -11,7 +11,9 @@ questions, evidence, and next actions; its options are not support commitments.
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | [Contributing](contributing.md)                          | Setting up a local checkout, choosing checks, and opening a pull request.                                                      |
 | [Version Evolution](version-evolution.md)                | Understanding how Emulsify Core has evolved across major releases.                                                             |
+| [5.x Migration](migration-5x.md)                         | Upgrading existing projects to the Core 5 runtime and tooling.                                                                 |
 | [Component Authoring](component-authoring.md)            | Choosing Twig, React, custom element, or mixed Storybook authoring and comparing component examples.                           |
+| [Skins](skins.md)                                        | Selecting a design for a build, authoring skin slots, and switching skins in Storybook.                                        |
 | [Storybook](storybook.md)                                | Rendering Twig and custom element stories, using public helpers, and mixing authoring models.                                  |
 | [Accessibility](accessibility.md)                        | Running Pa11y checks, choosing a WCAG preset, and interpreting reports and exit codes.                                         |
 | [Project Structure And Output](project-structure.md)     | Configuring `src/components`, root `./components`, `variant.structureImplementations`, asset roots, and output paths.          |

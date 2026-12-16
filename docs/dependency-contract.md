@@ -127,21 +127,27 @@ Whisk's `package.json` declares only:
 
 The same manifest invokes hoisted tooling from scripts:
 
-| Whisk script                   | Hoisted command or Core config                                               | Contract packages                                                                                                                                   |
-| ------------------------------ | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `develop`                      | `concurrently --raw --no-shell npm:vite npm:storybook`                       | `concurrently`, plus the `vite` and `storybook` contract packages below.                                                                            |
-| `build`, `vite`                | `vite build --config node_modules/@emulsify/core/config/vite/vite.config.js` | `vite`, `sass`, `postcss`, `autoprefixer`, `babel-preset-minify`, and the build-time CSS packages compiled by Core.                                 |
-| `storybook`, `storybook-build` | `storybook ... -c node_modules/@emulsify/core/.storybook`                    | `storybook`, `@storybook/react`, `@storybook/react-vite`, `@storybook/addon-a11y`, `@storybook/addon-links`, `@storybook/addon-themes`, `axe-core`. |
-| `lint-js`                      | `eslint --config config/emulsify-core/eslint.config.js ...`                  | `eslint`, `@eslint/js`, `@babel/core`, `@babel/eslint-parser`, and the ESLint config/plugin packages listed in the contract manifest.               |
-| `lint-styles`                  | `stylelint --config config/emulsify-core/stylelintrc.config.json ...`        | `stylelint`, `stylelint-config-standard-scss`, `stylelint-prettier`, `stylelint-selector-bem-pattern`, `postcss-scss`.                              |
-| `test`, `coverage`, `twatch`   | `jest ... --config ./config/jest.config.js`                                  | `jest`, `jest-environment-jsdom`, `@babel/core`, `@babel/preset-env`; `coverage` also invokes `open-cli`.                                           |
-| `a11y`                         | `node_modules/@emulsify/core/scripts/a11y.js -r` after `storybook-build`     | `pa11y`, `axe-core`, plus the Storybook build contract packages.                                                                                    |
+| Whisk script                   | Hoisted command or Core config                                               | Contract packages                                                                                                                                                 |
+| ------------------------------ | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `develop`                      | `concurrently --raw --no-shell npm:vite npm:storybook`                       | `concurrently`, plus the `vite` and `storybook` contract packages below.                                                                                          |
+| `build`, `vite`                | `vite build --config node_modules/@emulsify/core/config/vite/vite.config.js` | `vite`, `sass`, `postcss`, `autoprefixer`, `babel-preset-minify`, and the build-time CSS packages compiled by Core.                                               |
+| `storybook`, `storybook-build` | `storybook ... -c node_modules/@emulsify/core/.storybook`                    | `storybook`, `@storybook/react`, `@storybook/react-vite`, `@storybook/addon-a11y`, `@storybook/addon-links`, `@storybook/addon-themes`, `typescript`, `axe-core`. |
+| `lint-js`                      | `eslint --config config/emulsify-core/eslint.config.js ...`                  | `eslint`, `@eslint/js`, `@babel/core`, and the ESLint config/plugin packages listed in the contract manifest.                                                     |
+| `lint-styles`                  | `stylelint --config config/emulsify-core/stylelintrc.config.json ...`        | `stylelint`, `stylelint-config-standard-scss`, `stylelint-prettier`, `postcss-bem-linter` for the optional Core BEM plugin, `postcss-scss`.                       |
+| `test`, `coverage`, `twatch`   | `jest ... --config ./config/jest.config.js`                                  | `jest`, `jest-environment-jsdom`, `@babel/core`, `@babel/preset-env`; `coverage` also invokes `open-cli`.                                                         |
+| `a11y`                         | `node_modules/@emulsify/core/scripts/a11y.js -r` after `storybook-build`     | `pa11y`, `axe-core`, plus the Storybook build contract packages.                                                                                                  |
 
 `normalize.css` is also part of the consumer contract. It is not imported by
 Core source, but verified generated consumers import it from SCSS:
 Compound uses `@use "~normalize.css/normalize"` and Emulsify UI Kit uses
 `@use "../../../node_modules/normalize.css/normalize.css"`. Those styles are
 compiled by the same Core Vite and Storybook scripts.
+
+Core supplies TypeScript 6 for Storybook's server-side React docgen, including
+in projects that author stories in JavaScript. TypeScript 7.0 lacks the compiler
+API used by docgen. Projects that already pin TypeScript should check which
+version Storybook resolves and verify that inferred Controls and Docs still work.
+[Storybook TypeScript requirements](https://github.com/storybookjs/storybook/blob/v11.0.5/MIGRATION.md#typescript-59-or-newer).
 
 ## Installer Assumption
 

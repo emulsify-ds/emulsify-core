@@ -9,6 +9,11 @@ import { readdirSync } from 'fs';
 import { join, relative, sep } from 'path';
 
 import { relativeFrom } from '../../project-structure.js';
+import {
+  findBesideSkinRoot,
+  listSkins,
+  resolveSkinsDirectory,
+} from '../../skins.js';
 import { DEFAULT_SKIP_DIRS } from '../../utils/source-directory-skips.js';
 
 /**
@@ -134,13 +139,33 @@ export function createSourceFileIndex(structure) {
   let componentFilesArr = null;
   let globalFilesArr = null;
 
-  const indexRoot = (root, rootType, options = {}) =>
-    walkFiles(root.directory, options).map((absPath) => ({
+  // Skin styles are loaded through Sass slots. Preserve ordinary source
+  // directories with the same name when they are not installed skins.
+  const installedNames = new Set(
+    structure.projectDir
+      ? listSkins(structure.projectDir).map(({ name }) => name)
+      : [],
+  );
+  const skinRoot = installedNames.size
+    ? resolveSkinsDirectory(structure.projectDir)
+    : null;
+  const isInSkinRoot = (directory) =>
+    skinRoot &&
+    (isSameOrInsideDir(directory, skinRoot) ||
+      findBesideSkinRoot(directory, installedNames, structure.projectDir));
+
+  const indexRoot = (root, rootType, { shouldSkipDir } = {}) => {
+    if (isInSkinRoot(root.directory)) return [];
+    return walkFiles(root.directory, {
+      shouldSkipDir: (directory) =>
+        isInSkinRoot(directory) || shouldSkipDir?.(directory),
+    }).map((absPath) => ({
       absPath,
       relPath: relativeFrom(absPath, root.directory),
       root,
       rootType,
     }));
+  };
 
   const build = () => {
     if (indexedFiles) return indexedFiles;

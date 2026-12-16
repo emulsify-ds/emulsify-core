@@ -1,14 +1,13 @@
 # Release Verification
 
 The supported consumer Node.js range comes from `package.json#engines.node`.
-The current floor is Node.js 24.13.0 because the strictest published toolchain
-dependency, `stylelint-selector-bem-pattern` 5, requires that patch.
+Emulsify Core 5 and its release toolchain require Node.js 26.13.0 or later.
 
-Repository development recommends the exact Node.js 24.18.0 version pinned in
-`.nvmrc`. Most CI jobs and the publish workflow read `.nvmrc`; the
-`release-readiness` job runs on both the supported 24.13.0 floor and the
-recommended 24.18.0 version. Maintained scripts derive the supported consumer
-floor from `package.json#engines.node`.
+Repository development uses Node.js 26.15.0 from `.nvmrc` and npm 12.2.3 from
+`package.json#packageManager`. The `release-readiness` job runs on both the
+supported 26.13.0 floor and the contributor pin. Most other CI jobs and the
+publish workflow read `.nvmrc`. Maintained scripts derive the supported
+consumer floor from `package.json#engines.node`.
 
 Do not publish from a local checkout unless maintainers have explicitly
 approved the release. Use these steps to verify release readiness before
@@ -156,8 +155,10 @@ matrix.
 ### Checks Required By Branch Protection
 
 The GitHub branch-protection API reported the same 19 required check contexts
-for `main` and `develop` on December 8, 2026. The separate Twig browser-module
-and Windows jobs run in CI outside this required set.
+for `main` and `develop` on December 8, 2026. For Core 5, replace the two Node 24
+contexts on both branches with `release-readiness (26.13.0)` and
+`release-readiness (26.15.0)` before merging the Node 26 matrix. The separate
+Twig browser-module and Windows jobs run in CI outside this required set.
 
 - `release-readiness (24.13.0)`
 - `release-readiness (24.18.0)`
@@ -279,11 +280,12 @@ npm run smoke:pack
 ```
 
 The package dry run asks npm to calculate and print the exact package manifest
-without running lifecycle scripts. Package-export tests in the unit suite use
-the same manifest to assert that every public export, executable, and required
-runtime import is included while tests, snapshots, coverage output, and
-release-only internals are excluded. Those assertions include the audit
-modules needed by the packaged command-line tools.
+without running lifecycle scripts. npm 12 prints an object keyed by package
+name. npm 11 prints a one-element array. The package checks accept both forms
+and verify that the tarball includes every public export, executable, and
+required runtime import while excluding tests, snapshots, coverage output,
+and release-only internals. These assertions cover the audit modules needed
+by the packaged command-line tools.
 
 The smoke check creates the package tarball and installs it into a clean
 temporary consumer without repository-local symlinks. It exercises
@@ -353,9 +355,10 @@ For a minor release, use a conventional title such as:
 feat(release): prepare 4.3.0
 ```
 
-Use `fix(release): ...` for a patch. Breaking releases must retain an explicit
-`BREAKING CHANGE:` footer by using the established merge-commit strategy. CI
-rejects a `main` pull request when its title produces no release or when the
+Use `fix(release): ...` for a patch and `feat(release)!: prepare 5.0.0` for a
+major. Breaking releases must retain an explicit `BREAKING CHANGE:` footer in
+the commit history through the established merge-commit strategy. CI rejects
+a `main` pull request when its title produces no release or when the
 prospective squash history changes the full range's calculated release type.
 
 ## Validated Main Publication

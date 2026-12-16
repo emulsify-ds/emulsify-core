@@ -206,7 +206,7 @@ npx --no-install emulsify-audit --storybook-11 --fix --dry-run
 npx --no-install emulsify-audit --storybook-11 --fix
 ```
 
-See the [Storybook 11 migration guide](https://github.com/storybookjs/storybook/blob/v11.0.3/MIGRATION.md#from-version-10x-to-1100).
+See the [Storybook 11 migration guide](https://github.com/storybookjs/storybook/blob/v11.0.5/MIGRATION.md#from-version-10x-to-1100).
 
 ## Fixing CSS Asset URLs
 

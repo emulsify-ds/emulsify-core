@@ -16,6 +16,10 @@ export default {
       },
     ],
   },
+  // The audit uses Babel's ESM-only parser in the CommonJS-transformed tests.
+  transformIgnorePatterns: [
+    '[/\\\\]node_modules[/\\\\](?!@babel[/\\\\]parser[/\\\\])',
+  ],
   moduleNameMapper: {
     // Keep Jest mappings limited to virtual modules still used by Storybook.
     '^virtual:emulsify-twig-globs$':

@@ -109,6 +109,29 @@ describe('release analysis verification', () => {
     );
   });
 
+  it('accepts a breaking pull request title for a major release', () => {
+    rmSync(cwd, { recursive: true, force: true });
+    cwd = createReleaseRepository({
+      nextMessage:
+        'feat(runtime): require Node.js 26\n\nBREAKING CHANGE: Node.js 26 is required',
+      nextVersion: '2.0.0',
+    });
+
+    const result = runVerifier(cwd, [
+      '--squash-title',
+      'feat(release)!: prepare 2.0.0',
+    ]);
+
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe('');
+    expect(result.stdout).toContain(
+      'semantic-release predicts major: v1.0.0 -> v2.0.0 from 1 commits.',
+    );
+    expect(result.stdout).toContain(
+      'Squash title preserves the major release.',
+    );
+  });
+
   it('records the validated prediction and resolved refs without changing stdout', () => {
     const eventsPath = join(cwd, 'events.jsonl');
     const args = ['--squash-title', 'feat(core): add public API'];

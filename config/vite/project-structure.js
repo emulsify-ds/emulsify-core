@@ -7,9 +7,19 @@
  * process.
  */
 
-import { basename, normalize, relative, resolve, sep } from 'path';
-import { safeExists } from './utils/fs-safe.js';
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  normalize,
+  relative,
+  resolve,
+  sep,
+} from 'path';
+import { globSync } from 'glob';
+import { safeExists, safeRealPath } from './utils/fs-safe.js';
 import { replaceLastSlash, toPosixPath } from './utils/paths.js';
+import { DEFAULT_SKIP_DIRS } from './utils/source-directory-skips.js';
 import { unique } from '../../src/extensions/shared/lists.js';
 
 export { replaceLastSlash, toPosixPath };
@@ -57,7 +67,12 @@ export function relativeFrom(absPath, baseDir) {
  */
 function isInsideRoot(absPath, rootDir) {
   const rel = relative(rootDir, absPath);
-  return Boolean(rel) && !rel.startsWith('..') && !rel.includes(`..${sep}`);
+  return (
+    Boolean(rel) &&
+    rel !== '..' &&
+    !rel.startsWith(`..${sep}`) &&
+    !isAbsolute(rel)
+  );
 }
 
 /**
@@ -68,7 +83,70 @@ function isInsideRoot(absPath, rootDir) {
  * @returns {boolean} TRUE when the path is inside or equal to the root.
  */
 function isSameOrInsideRoot(absPath, rootDir) {
-  return absPath === rootDir || isInsideRoot(absPath, rootDir);
+  return !relative(rootDir, absPath) || isInsideRoot(absPath, rootDir);
+}
+
+function mirrorOverlapsRoot(projectDir, roots) {
+  const destination = resolve(projectDir, 'components');
+  const physicalDestination = safeExists(destination)
+    ? safeRealPath(destination)
+    : resolve(safeRealPath(projectDir), 'components');
+  const overlaps = (a, b) =>
+    isSameOrInsideRoot(a, b) || isSameOrInsideRoot(b, a);
+
+  return roots.find(
+    (root) =>
+      overlaps(root, destination) ||
+      overlaps(safeRealPath(root), physicalDestination),
+  );
+}
+
+function declaredSdcDirectories(roots) {
+  const directories = new Map();
+  // A nested declared root owns its components before a containing root.
+  const deepestFirst = [...roots].sort(
+    (a, b) => b.directory.length - a.directory.length,
+  );
+  for (const root of deepestFirst) {
+    const metadata = globSync('**/*.component.yml', {
+      cwd: root.directory,
+      nodir: true,
+      dot: true,
+      ignore: DEFAULT_SKIP_DIRS.map((name) => `**/${name}/**`),
+    });
+    for (const file of metadata) {
+      const directory = resolve(root.directory, dirname(file));
+      if (directories.has(directory)) continue;
+      const path =
+        relativeFrom(directory, root.directory) || basename(directory);
+      directories.set(directory, { directory, output: `components/${path}` });
+    }
+  }
+  return [...directories.values()].sort(
+    (a, b) => b.directory.length - a.directory.length,
+  );
+}
+
+function sdcComponentOutputPath(filePath, structure) {
+  const owner = structure.sdcDirectories?.find(({ directory }) =>
+    isInsideRoot(filePath, directory),
+  );
+  return owner && `${owner.output}/${relativeFrom(filePath, owner.directory)}`;
+}
+
+export function isMirroredComponentPath(fileName, structure) {
+  if (
+    !structure?.mirrorComponentOutput ||
+    !fileName.startsWith('components/')
+  ) {
+    return false;
+  }
+  return (
+    !structure.sdcDirectories ||
+    structure.sdcDirectories.some(({ output }) =>
+      fileName.startsWith(`${output}/`),
+    )
+  );
 }
 
 /**
@@ -302,13 +380,17 @@ export function resolveProjectStructure(env) {
       ...(structureOverrides ? [] : [srcDir]),
     ].filter(Boolean),
   );
-  const mirrorComponentOutput = Boolean(
-    srcExists &&
-    !structureOverrides &&
-    platformAdapter?.build?.mirrorDistComponentsToRoot,
+  const wantsMirror = Boolean(
+    platformAdapter?.build?.mirrorDistComponentsToRoot &&
+    (SDC || (srcExists && !structureOverrides)),
   );
+  const overlappingComponentRoot = wantsMirror
+    ? mirrorOverlapsRoot(projectDir, [...sourceRoots, ...assetRoots])
+    : undefined;
+  const mirrorComponentOutput = wantsMirror && !overlappingComponentRoot;
 
   const structure = {
+    projectDir,
     structureOverrides,
     componentRootRecords,
     globalRootRecords,
@@ -333,6 +415,11 @@ export function resolveProjectStructure(env) {
     outputStrategy: platformAdapter?.outputStrategy || 'dist',
     outputMode: platformAdapter?.outputStrategy || 'dist',
     mirrorComponentOutput,
+    overlappingComponentRoot,
+    sdcDirectories:
+      mirrorComponentOutput && structureOverrides
+        ? declaredSdcDirectories(componentRootRecords)
+        : undefined,
     SDC: Boolean(SDC),
   };
 
@@ -394,6 +481,8 @@ export function compiledAssetOutputPath(filePath, type, structure, ctx) {
     bucket === 'css' ? structure.output.css : structure.output.js;
 
   if (structure.structureOverrides) {
+    const sdcOutput = sdcComponentOutputPath(filePath, structure);
+    if (sdcOutput) return injectBucket(sdcOutput, bucket, true);
     const rel = legacyStructureRelative(filePath, structure, ctx.projectDir);
     return `${outputBase}/${stripAssetExtension(rel)}`;
   }
@@ -407,7 +496,7 @@ export function compiledAssetOutputPath(filePath, type, structure, ctx) {
     return `${structure.output.components}/${injectBucket(
       `${structure.output.components}/${rel}`,
       bucket,
-      ctx.SDC,
+      ctx.SDC && !structure.overlappingComponentRoot,
     ).replace(/^components\//, '')}`;
   }
 
@@ -449,6 +538,9 @@ export function storybookStyleOutputPath(filePath, structure, ctx) {
  * @returns {string|null} OutDir-relative destination.
  */
 export function copiedComponentOutputPath(filePath, structure) {
+  const sdcOutput = sdcComponentOutputPath(filePath, structure);
+  if (sdcOutput) return sdcOutput;
+
   const componentRoot = findSourceRoot(
     filePath,
     structure.componentRootRecords,

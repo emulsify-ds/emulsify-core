@@ -11,6 +11,7 @@ import { dirname, isAbsolute, join, resolve } from 'path';
 import {
   copiedComponentOutputPath,
   copiedGlobalOutputPath,
+  isMirroredComponentPath,
 } from '../../project-structure.js';
 import {
   filesHaveSameBytes,
@@ -172,7 +173,7 @@ export function copyTwigFilesPlugin({
           resolveFinalPath(relDest, {
             outDir: absoluteOutDir(),
             projectDir,
-            mirrored: structure?.mirrorComponentOutput,
+            mirrored: isMirroredComponentPath(relDest, structure),
           }),
         )
       ) {

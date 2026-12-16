@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { runNpm } from '../scripts/lib/proc.js';
+import { parseNpmPackOutput, runNpm } from '../scripts/lib/proc.js';
 import { toPosixPath } from './vite/utils/paths.js';
 
 const require = createRequire(import.meta.url);
@@ -83,7 +83,7 @@ function dryRunPackFiles() {
     cwd: packageRoot,
     mode: 'exec',
   });
-  const [pack] = JSON.parse(output);
+  const pack = parseNpmPackOutput(output);
 
   return pack.files.map(({ path: filePath }) => normalizePackagePath(filePath));
 }
@@ -147,6 +147,10 @@ describe('@emulsify/core package exports', () => {
       ],
       ['@emulsify/core/storybook/twig/drupal-filters', ['default']],
       ['@emulsify/core/vite', ['default']],
+      [
+        '@emulsify/core/skins',
+        ['createSkinImporter', 'listSkins', 'resolveActiveSkin'],
+      ],
       [
         '@emulsify/core/vite/plugins',
         ['makePlugins', 'makeTwigNamespaces', 'makeTwigPluginOptions'],
@@ -257,6 +261,8 @@ describe('@emulsify/core package exports', () => {
       '.storybook/preview.js',
       'config/vite/vite.config.js',
       'config/vite/plugins.js',
+      'config/stylelint/structure-skin.js',
+      'config/vite/empty-skin.scss',
       'scripts/audit.js',
       'scripts/audit-twig-stories.js',
       'scripts/audit/index.js',

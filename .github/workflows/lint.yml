@@ -22,8 +22,8 @@ jobs:
       fail-fast: false
       matrix:
         node-version:
-          - '24.13.0'
-          - '24.18.0'
+          - '26.13.0'
+          - '26.15.0'
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -34,6 +34,8 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: 'npm'
+      - name: Install repository npm
+        run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - name: Plan release evidence
         continue-on-error: true
         run: node scripts/release-evidence.js init install lint test storybook-build
@@ -73,6 +75,8 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
+      - name: Install repository npm
+        run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - name: Plan release evidence
         continue-on-error: true
         run: node scripts/release-evidence.js init install pack-dry-run smoke-pack release-analysis
@@ -136,6 +140,8 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
+      - name: Install repository npm
+        run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - name: Plan release evidence
         continue-on-error: true
         run: node scripts/release-evidence.js init install fixtures-release
@@ -187,6 +193,8 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
+      - name: Install repository npm
+        run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - name: Plan release evidence
         continue-on-error: true
         run: node scripts/release-evidence.js init install fixtures-consumer
@@ -229,6 +237,8 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
+      - name: Install repository npm
+        run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - name: Plan release evidence
         continue-on-error: true
         run: node scripts/release-evidence.js init install fixtures-consumer
@@ -270,6 +280,14 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
+      - name: Install repository npm
+        shell: pwsh
+        run: |
+          $npmPackage = node -p "require('./package.json').packageManager"
+          $npmDirectory = Join-Path $env:RUNNER_TEMP 'emulsify-npm'
+          npm install --global --prefix $npmDirectory $npmPackage
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $npmDirectory | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Install
         id: install
         run: npm ci

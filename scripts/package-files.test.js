@@ -33,7 +33,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toPosixPath } from '../config/vite/utils/paths.js';
-import { runNpm } from './lib/proc.js';
+import { parseNpmPackOutput, runNpm } from './lib/proc.js';
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -86,7 +86,7 @@ function packedPaths() {
     cwd: packageRoot,
     mode: 'exec',
   });
-  const [pack] = JSON.parse(output);
+  const pack = parseNpmPackOutput(output);
 
   packedPathCache = new Set(
     pack.files.map(({ path: filePath }) =>
