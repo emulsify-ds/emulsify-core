@@ -38,6 +38,42 @@ that value without changing the selector or declaration's source line.
 Development maps remain on disk for devtools but are excluded from reporter
 counts, sizes, largest-file summaries, verbose listings, and rebuild details.
 
+## Storybook Startup
+
+The [startup benchmark](../scripts/benchmarks/README.md#measure-storybook-startup)
+records the Storybook manager and preview times separately from the wall
+time to the readiness line. It runs five warm starts and three
+application-cache cold starts. The samples use Node 26.15.0 and npm
+12.2.3 on the same Apple M2 Max. They end before browser rendering.
+
+These are medians in milliseconds. Each column shows manager, preview,
+and wall to ready, in that order.
+
+| Project                     |  Core 4.6.0 warm |    Core 5 warm |  Core 4.6.0 cold |   Core 5 cold |
+| --------------------------- | ---------------: | -------------: | ---------------: | ------------: |
+| Mixed Storybook             |    90 / 77 / 942 |  76 / 70 / 714 |    88 / 77 / 947 | 76 / 71 / 733 |
+| Large Twig Storybook        |    83 / 86 / 938 |  77 / 77 / 727 |    79 / 84 / 959 | 72 / 78 / 728 |
+| NASWA with generated output | 208 / 88 / 1,082 | 100 / 95 / 778 | 192 / 87 / 1,062 | 95 / 96 / 772 |
+
+The NASWA comparison used two copies of the same tracked theme and the
+same snapshot of its generated assets. Its Core 5 install aligned the
+theme's own Storybook CLI and docs addon to 11.0.5. Both copies used
+Vite 8.4.2. The small increase in NASWA's reported preview duration
+occurred alongside a lower wall time. The maintainer's reported larger
+regression did not reproduce on these copies.
+
+The mixed fixture's Storybook-only swap reduced warm wall time from
+942 to 711 ms. Its Vite-only swap reached 932 ms. Plain React-Vite with
+the same addons reached 780 ms warm on 10.6.10 and 607 ms on 11.0.5.
+Disabling Core's skins registration or setting the legacy docgen option
+while Storybook's docgen server was enabled made small changes in these
+samples. In the mixed fixture's separate legacy mode, enabling
+`react-docgen` changed preview from 71 to 154 ms warm and from 71 to 151 ms
+cold. The shipped docgen settings are retained. Node was held constant
+throughout this comparison.
+
+[Raw samples, medians, and ranges](../scripts/benchmarks/results/5.0.0.json)
+
 ## Storybook Accessibility
 
 Core computes the default accessibility rule list in Node when it configures
