@@ -38,16 +38,27 @@ const timingLine = new RegExp(
   'u',
 );
 
+const readyDuration = '\\d+(?:\\.\\d+)?(?:ms|s)';
+const readyTimingLine = new RegExp(
+  '^[ \\t]*[✓!] storybook ready · manager (' +
+    readyDuration +
+    ') · preview (' +
+    readyDuration +
+    ')(?: · port \\d+ in use, using \\d+)?$',
+  'mu',
+);
+
 function milliseconds(durationText) {
-  return [...durationText.matchAll(/(\d+(?:\.\d+)?)\s+(\p{L}+)/gu)].reduce(
+  return [...durationText.matchAll(/(\d+(?:\.\d+)?)\s*(\p{L}+)/gu)].reduce(
     (sum, [, amount, unit]) => sum + Number(amount) * units[unit],
     0,
   );
 }
 
-/** Read the complete two-part timing line emitted by Storybook 10 and 11. */
+/** Read startup timings from Core's ready headline or Storybook's CLI. */
 export function parseStartupTimings(output) {
-  const match = timingLine.exec(stripVTControlCharacters(output));
+  const plain = stripVTControlCharacters(output);
+  const match = readyTimingLine.exec(plain) ?? timingLine.exec(plain);
   if (!match) return null;
   return {
     managerMs: milliseconds(match[1]),

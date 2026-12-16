@@ -310,6 +310,7 @@ export function renderFacts({
  *   service?: string,
  *   urls?: {local?: string, network?: string|string[], networkUnexposed?: boolean},
  *   durationMs?: number,
+ *   timings?: {managerMs: number, previewMs: number},
  *   portDrift?: {requested: number|string, actual: number|string},
  *   styler: (format: string|string[], text: string) => string
  * }} options - Ready-state inputs.
@@ -319,6 +320,7 @@ export function renderReady({
   service = 'storybook',
   urls = {},
   durationMs,
+  timings,
   portDrift,
   unicode = true,
   styler,
@@ -327,6 +329,12 @@ export function renderReady({
     portDrift && String(portDrift.requested) !== String(portDrift.actual);
 
   const facts = [];
+  if (timings) {
+    facts.push(
+      `manager ${formatDuration(timings.managerMs)}`,
+      `preview ${formatDuration(timings.previewMs)}`,
+    );
+  }
   if (Number.isFinite(durationMs)) facts.push(formatDuration(durationMs));
   if (drifted) {
     facts.push(`port ${portDrift.requested} in use, using ${portDrift.actual}`);
@@ -373,9 +381,7 @@ export function renderReady({
 
   lines.push('');
   lines.push(...renderPanel(body, width, drifted, unicode, styler));
-  // Storybook keeps logging after it announces itself — timing lines, and under
-  // `--ci` a migration notice or two. Closing with a blank line stops those from
-  // butting straight up against the panel's lower rule.
+  // Keep any later Storybook messages clear of the panel's lower rule.
   lines.push('');
 
   return lines;
