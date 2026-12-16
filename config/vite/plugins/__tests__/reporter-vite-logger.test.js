@@ -367,6 +367,54 @@ describe('storybook dev server logger', () => {
     expect(base.info).not.toHaveBeenCalled();
   });
 
+  it('drops only optimizer progress info in quiet mode', () => {
+    const base = createBaseLogger();
+    const logger = createDevServerLogger({ baseLogger: base, verbose: false });
+    const scanning = dim('[optimizer] scanning dependencies...');
+    const bundling = '[optimizer] bundling dependencies...';
+    const reload = green('optimized dependencies changed. reloading');
+    const other = '[optimizer] scanning dependencies... restarting';
+    const options = { timestamp: true };
+
+    logger.info(scanning, options);
+    logger.info(bundling, options);
+    logger.info(reload, options);
+    logger.info(other, options);
+    logger.warn(scanning, options);
+    logger.error(bundling, options);
+
+    expect(base.info.mock.calls).toEqual([
+      [reload, options],
+      [other, options],
+    ]);
+    expect(base.warn).toHaveBeenCalledWith(scanning, options);
+    expect(base.error).toHaveBeenCalledWith(bundling, options);
+  });
+
+  it('keeps optimizer progress when EMULSIFY_VERBOSE=2', () => {
+    const env = jest.replaceProperty(process, 'env', {
+      ...process.env,
+      EMULSIFY_VERBOSE: '2',
+    });
+    try {
+      const base = createBaseLogger();
+      const logger = createDevServerLogger({ baseLogger: base });
+      const scanning = '[optimizer] scanning dependencies...';
+      const bundling = '[optimizer] bundling dependencies...';
+      const options = { timestamp: true };
+
+      logger.info(scanning, options);
+      logger.info(bundling, options);
+
+      expect(base.info.mock.calls).toEqual([
+        [scanning, options],
+        [bundling, options],
+      ]);
+    } finally {
+      env.restore();
+    }
+  });
+
   it('passes every other message through untouched', () => {
     const base = createBaseLogger();
     const logger = createDevServerLogger({ baseLogger: base, verbose: false });
