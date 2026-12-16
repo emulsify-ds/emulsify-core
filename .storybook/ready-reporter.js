@@ -40,17 +40,12 @@ import {
 } from '../config/vite/plugins/reporter/format.js';
 import { renderReady } from '../config/vite/plugins/reporter/render.js';
 
-/**
- * Matches the URL rows inside Storybook's startup box.
- *
- * The box lists `- Local:`, `- On your network:`, and optionally
- * `- Other allowed hosts:`, each followed by whitespace and a URL. Matching the
- * label rather than the position keeps the parse working if a row is added or
- * reordered.
- *
- * @type {RegExp}
- */
-const URL_ROW_PATTERN = /^\s*-\s*(Local|On your network):\s*(\S+)/gim;
+const LOCAL_ROW_PATTERN = /^[ \t]*-[ \t]*Local:[ \t]*(.*)$/im;
+// Storybook indents additional network addresses below the first, without labels.
+const NETWORK_ROW_PATTERN =
+  /^[ \t]*-[ \t]*On your network:[ \t]*(.*(?:\r?\n[ \t]+https?:\/\/\S+[ \t]*)*)$/im;
+const HTTP_URL_PATTERN = /^https?:\/\/\S+$/i;
+const NETWORK_UNEXPOSED = 'run with --host <ip> to expose to local network';
 
 /**
  * Identifies the startup box among every other boxed message Storybook draws.
@@ -73,23 +68,29 @@ const stripAnsi = (value) =>
  * Extract the local and network URLs from a startup box payload.
  *
  * @param {string} message - Box contents.
- * @returns {{local?: string, network?: string}} Parsed URLs.
+ * @returns {{local?: string, network?: string[], networkUnexposed?: boolean}} Parsed URLs and network state.
  */
 export function parseReadyUrls(message) {
   const urls = {};
   if (typeof message !== 'string') return urls;
 
   const plain = stripAnsi(message);
-  URL_ROW_PATTERN.lastIndex = 0;
+  const local = LOCAL_ROW_PATTERN.exec(plain)?.[1].trim();
+  if (isHttpUrl(local)) urls.local = local;
 
-  let match = URL_ROW_PATTERN.exec(plain);
-  while (match) {
-    const [, label, url] = match;
-    urls[label.toLowerCase() === 'local' ? 'local' : 'network'] = url;
-    match = URL_ROW_PATTERN.exec(plain);
+  const network = NETWORK_ROW_PATTERN.exec(plain)?.[1].trim();
+  if (network === NETWORK_UNEXPOSED) {
+    urls.networkUnexposed = true;
+  } else if (network) {
+    const [first, ...rest] = network.split(/\r?\n/).map((line) => line.trim());
+    if (isHttpUrl(first)) urls.network = [first, ...rest.filter(isHttpUrl)];
   }
 
   return urls;
+}
+
+function isHttpUrl(value) {
+  return HTTP_URL_PATTERN.test(value) && URL.canParse(value);
 }
 
 /**
@@ -158,6 +159,8 @@ export function interceptReadyBox({
 
     try {
       const urls = parseReadyUrls(message);
+      if (!urls.local) return originalLogBox(message, boxOptions);
+
       const actual = portFromUrl(urls.local);
 
       const lines = renderReady({

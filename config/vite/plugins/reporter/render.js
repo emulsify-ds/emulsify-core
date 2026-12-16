@@ -290,16 +290,6 @@ export function renderFacts({
 }
 
 /**
- * Labels for the URL rows printed beneath a ready headline.
- *
- * @type {{local: string, network: string}}
- */
-const URL_LABELS = {
-  local: 'local',
-  network: 'network',
-};
-
-/**
  * Render the ready state for a long-running service.
  *
  * Storybook announces itself with a boxed banner drawn in its own visual
@@ -318,7 +308,7 @@ const URL_LABELS = {
  *
  * @param {{
  *   service?: string,
- *   urls?: {local?: string, network?: string},
+ *   urls?: {local?: string, network?: string|string[], networkUnexposed?: boolean},
  *   durationMs?: number,
  *   portDrift?: {requested: number|string, actual: number|string},
  *   styler: (format: string|string[], text: string) => string
@@ -353,30 +343,33 @@ export function renderReady({
 
   const lines = [`${INDENT}${symbol} ${headline}${suffix}`];
 
-  const rows = Object.entries(URL_LABELS).filter(([key]) => urls[key]);
+  const rows = [
+    { label: 'local', value: urls.local },
+    ...[urls.network].flat().map((value, index) => ({
+      label: index === 0 ? 'network' : '',
+      value,
+    })),
+  ].filter(({ value }) => value);
+  if (urls.networkUnexposed) {
+    rows.push({
+      label: 'network',
+      value: 'add --host to share on your network',
+      dim: true,
+    });
+  }
   if (rows.length === 0) return lines;
 
-  // Padding is applied before styling so ANSI escapes never skew the columns.
-  const labelWidth = Math.max(...rows.map(([, label]) => label.length));
-
+  // Measure and pad the unstyled values so ANSI escapes do not skew the columns.
+  const labelWidth = Math.max(...rows.map(({ label }) => label.length));
   const body = rows.map(
-    ([key, label]) =>
-      `${INDENT}${INDENT}${styler('gray', label.padEnd(labelWidth))}   ${styler(['bold', 'cyan'], urls[key])}`,
+    ({ label, value, dim }) =>
+      `${INDENT}${INDENT}${styler('gray', label.padEnd(labelWidth))}   ${styler(dim ? 'dim' : ['bold', 'cyan'], value)}`,
   );
-
-  // The rules are measured from the longest row rather than fixed, so a long
-  // network address or an added row cannot punch through the panel. Width is
-  // taken from the unstyled text because ANSI escapes carry no display width.
   const width =
-    Math.max(
-      ...rows.map(
-        ([key, label]) =>
-          INDENT.length * 2 +
-          label.padEnd(labelWidth).length +
-          3 +
-          urls[key].length,
-      ),
-    ) - INDENT.length;
+    INDENT.length +
+    labelWidth +
+    3 +
+    Math.max(...rows.map(({ value }) => value.length));
 
   lines.push('');
   lines.push(...renderPanel(body, width, drifted, unicode, styler));

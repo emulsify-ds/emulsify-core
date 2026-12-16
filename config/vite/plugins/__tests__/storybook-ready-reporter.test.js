@@ -17,8 +17,13 @@ import {
  */
 const READY_BOX = `Storybook ready!
 
-- Local:            http://localhost:6007/
-- On your network:  http://192.168.1.25:6007/`;
+- Local:                http://localhost:6007/
+- On your network:      http://192.168.1.25:6007/`;
+
+const UNEXPOSED = 'run with --host <ip> to expose to local network';
+const WITHOUT_HOST = READY_BOX.replace('http://192.168.1.25:6007/', UNEXPOSED);
+const WITH_TWO_ADDRESSES =
+  READY_BOX + '\n                        https://[fd00::1]:6007/';
 
 /**
  * Build an ANSI SGR sequence.
@@ -54,14 +59,47 @@ describe('ready box parsing', () => {
   it('extracts the local and network urls', () => {
     expect(parseReadyUrls(READY_BOX)).toEqual({
       local: 'http://localhost:6007/',
-      network: 'http://192.168.1.25:6007/',
+      network: ['http://192.168.1.25:6007/'],
     });
   });
 
-  it('extracts urls through ansi styling', () => {
-    const styled = `Storybook ready!\n\n- ${sgr(1)}Local${sgr(22)}:  ${sgr(36)}http://localhost:6006/${sgr(39)}`;
-    expect(parseReadyUrls(styled).local).toBe('http://localhost:6006/');
+  it('recognizes the unexposed network from the no-host box', () => {
+    expect(parseReadyUrls(WITHOUT_HOST)).toEqual({
+      local: 'http://localhost:6007/',
+      networkUnexposed: true,
+    });
   });
+
+  it('extracts all network addresses through ANSI styling', () => {
+    const styled = WITH_TWO_ADDRESSES.replace(
+      /https?:\/\/[^\n]+/g,
+      (url) => sgr(36) + url + sgr(39),
+    );
+    expect(parseReadyUrls(styled)).toEqual({
+      local: 'http://localhost:6007/',
+      network: ['http://192.168.1.25:6007/', 'https://[fd00::1]:6007/'],
+    });
+  });
+
+  it('keeps network addresses separate from other allowed hosts', () => {
+    const box =
+      WITH_TWO_ADDRESSES +
+      '\n- Other allowed hosts:  storybook.example.com, allowed.example.com';
+    expect(parseReadyUrls(box)).toEqual({
+      local: 'http://localhost:6007/',
+      network: ['http://192.168.1.25:6007/', 'https://[fd00::1]:6007/'],
+    });
+  });
+
+  it.each(['network unavailable', 'ftp://example.com/', 'http://[broken'])(
+    'omits an unrecognized network value (%s)',
+    (value) => {
+      const box = READY_BOX.replace('http://192.168.1.25:6007/', value);
+      expect(parseReadyUrls(box)).toEqual({
+        local: 'http://localhost:6007/',
+      });
+    },
+  );
 
   it('tolerates a box with no network row', () => {
     const urls = parseReadyUrls(
@@ -140,6 +178,63 @@ describe('ready box interception', () => {
     expect(output).toContain('http://192.168.1.25:6007/');
     expect(output).toMatch(/[▄▀]/);
     expect(output).not.toContain('Storybook ready!');
+  });
+
+  it('renders a dim hint when Storybook is not exposed to the network', () => {
+    const { logger, lines } = createHarness();
+    interceptReadyBox({
+      logger,
+      write: (line) => lines.push(line),
+      colorEnabled: true,
+      unicodeEnabled: false,
+    });
+    logger.logBox(WITHOUT_HOST);
+
+    const hint = 'add --host to share on your network';
+    expect(lines.join('\n')).toContain(sgr(2) + hint + sgr(22));
+  });
+
+  it('omits the network row when its text is unrecognized', () => {
+    const { logger, lines } = createHarness();
+    interceptReadyBox({
+      logger,
+      write: (line) => lines.push(line),
+      colorEnabled: false,
+      unicodeEnabled: false,
+    });
+    logger.logBox(READY_BOX.replace('http://192.168.1.25:6007/', 'blocked'));
+
+    expect(lines.join('\n')).toContain('http://localhost:6007/');
+    expect(lines.join('\n')).not.toContain('network');
+  });
+
+  it('prints each network URL under the same aligned column', () => {
+    const { logger, lines } = createHarness();
+    interceptReadyBox({
+      logger,
+      write: (line) => lines.push(line),
+      colorEnabled: false,
+      unicodeEnabled: false,
+    });
+    logger.logBox(WITH_TWO_ADDRESSES);
+
+    expect(lines).toEqual(
+      expect.arrayContaining([
+        '    local     http://localhost:6007/',
+        '    network   http://192.168.1.25:6007/',
+        '              https://[fd00::1]:6007/',
+      ]),
+    );
+  });
+
+  it('passes through a ready heading with an unrecognized local address row', () => {
+    const { logger, boxed, lines } = createHarness();
+    interceptReadyBox({ logger, write: (line) => lines.push(line) });
+    const message = READY_BOX.replace('- Local:', '- Loopback:');
+    logger.logBox(message);
+
+    expect(boxed).toEqual([message]);
+    expect(lines).toEqual([]);
   });
 
   it('passes other boxed messages through untouched', () => {
