@@ -645,8 +645,8 @@ export function summarizePackageFiles(bundle, root) {
  * Raising `logLevel` to quiet the develop loop also discards Rolldown's per-file
  * asset report, which is around seventy lines on a real project. Three of its
  * facts are worth keeping — how many files landed, how much they weigh, and
- * which one is heaviest — and those fit on one line. Source maps are excluded
- * from all three because they are watch-only debugging artifacts.
+ * which one is heaviest. Source maps are excluded from all three because they
+ * are watch-only debugging artifacts.
  *
  * Sizes are computed from the emitted content rather than by reading `dist/`
  * back off disk, so this adds no I/O to the cycle.

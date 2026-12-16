@@ -146,6 +146,25 @@ const FACT_LABELS = {
  */
 
 /**
+ * Collapse intermediate directories in long project and package file paths.
+ *
+ * @param {string} fileName - Relative path to the largest file.
+ * @param {boolean} unicode - Whether the terminal supports Unicode.
+ * @param {number} prefixCount - Number of directory segments to retain.
+ * @returns {string} Path for the facts block.
+ */
+function shortenLargestPath(fileName, unicode, prefixCount) {
+  if (fileName.length <= 48) return fileName;
+
+  const segments = fileName.split('/');
+  if (segments.length <= prefixCount + 1) return fileName;
+
+  const prefix = segments.slice(0, prefixCount).join('/');
+  const shortened = `${prefix}/${unicode ? '…' : '...'}/${segments.at(-1)}`;
+  return shortened.length < fileName.length ? shortened : fileName;
+}
+
+/**
  * Render the project facts block.
  *
  * The `input` rows are the reason this block exists. A total entry count cannot
@@ -160,6 +179,7 @@ const FACT_LABELS = {
  *   outputRows?: Array<{path: string, write?: {fileCount: number, totalBytes: number, largest?: {fileName: string, bytes: number}}}>,
  *   packageSummary?: PackageSummary,
  *   write?: {fileCount: number, totalBytes: number, largest?: {fileName: string, bytes: number}},
+ *   unicode?: boolean,
  *   styler: (format: string|string[], text: string) => string
  * }} options - Facts inputs.
  * @returns {string[]} Facts lines.
@@ -171,6 +191,7 @@ export function renderFacts({
   outputRows = [],
   packageSummary,
   write,
+  unicode = true,
   styler,
 }) {
   const labelWidth = Math.max(
@@ -224,10 +245,9 @@ export function renderFacts({
    * Render the numeric facts following one output path.
    *
    * @param {{fileCount: number, totalBytes: number, largest?: {fileName: string, bytes: number}}|undefined} summary - Bundle tally.
-   * @param {boolean} includeLargest - Whether to name the largest file.
    * @returns {string} Styled facts with their leading column gap.
    */
-  const outputSuffix = (summary, includeLargest = true) => {
+  const outputSuffix = (summary) => {
     if (!summary) return '';
 
     const facts = [
@@ -235,13 +255,19 @@ export function renderFacts({
       formatBytes(summary.totalBytes),
     ];
 
-    if (includeLargest && summary.largest) {
-      facts.push(
-        `largest ${summary.largest.fileName} ${formatBytes(summary.largest.bytes)}`,
-      );
-    }
-
     return styler('gray', `  ${facts.join(SEPARATOR)}`);
+  };
+
+  /**
+   * Render the largest file as a continuation of the destination or packages.
+   *
+   * @param {{fileName: string, bytes: number}} largest - Largest file tally.
+   * @param {number} [prefixCount] - Number of directory segments to retain.
+   * @returns {string} Aligned detail row.
+   */
+  const largestRow = ({ fileName, bytes }, prefixCount = 1) => {
+    const path = shortenLargestPath(fileName, unicode, prefixCount);
+    return row('', styler('gray', `largest  ${path}  ${formatBytes(bytes)}`));
   };
 
   const destinations =
@@ -263,26 +289,26 @@ export function renderFacts({
         `${path}${outputSuffix(destinationWrite)}`,
       ),
     );
+    if (destinationWrite?.largest) {
+      lines.push(largestRow(destinationWrite.largest));
+    }
   });
 
   if (hasTotal) {
     lines.push(
       row(
         '',
-        `${styler('gray', 'total'.padEnd(pathWidth))}${outputSuffix(write, false)}`,
+        `${styler('gray', 'total'.padEnd(pathWidth))}${outputSuffix(write)}`,
       ),
     );
   }
 
   if (packageSummary) {
     const { packageCount, totalBytes, largest } = packageSummary;
-    const facts = [
-      pluralize(packageCount, 'package'),
-      formatBytes(totalBytes),
-      `largest ${largest.fileName} ${formatBytes(largest.bytes)}`,
-    ];
+    const facts = [pluralize(packageCount, 'package'), formatBytes(totalBytes)];
     lines.push(
       row(FACT_LABELS.packages, styler('gray', facts.join(SEPARATOR))),
+      largestRow(largest, largest.fileName.startsWith('@') ? 2 : 1),
     );
   }
 
@@ -1412,6 +1438,7 @@ export function renderSummary({
       outputRows,
       packageSummary,
       write,
+      unicode,
       styler,
     }),
     // The verbose listings expand the two rows above them, so they sit directly
