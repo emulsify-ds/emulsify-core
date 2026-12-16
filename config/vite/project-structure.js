@@ -7,8 +7,8 @@
  * process.
  */
 
-import { basename, normalize, relative, resolve, sep } from 'path';
-import { safeExists } from './utils/fs-safe.js';
+import { basename, isAbsolute, normalize, relative, resolve, sep } from 'path';
+import { safeExists, safeRealPath } from './utils/fs-safe.js';
 import { replaceLastSlash, toPosixPath } from './utils/paths.js';
 import { unique } from '../../src/extensions/shared/lists.js';
 
@@ -69,6 +69,28 @@ function isInsideRoot(absPath, rootDir) {
  */
 function isSameOrInsideRoot(absPath, rootDir) {
   return absPath === rootDir || isInsideRoot(absPath, rootDir);
+}
+
+/** Find a source root that would make additive output unsafe. */
+export function overlappingSdcSourceRoot(projectDir, structure) {
+  const destination = resolve(projectDir, 'components');
+  const realDestination = safeExists(destination)
+    ? safeRealPath(destination)
+    : resolve(safeRealPath(projectDir), 'components');
+  const contains = (base, path) => {
+    const rel = relative(base, path);
+    return rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+  };
+
+  return [...structure.sourceRoots, ...structure.assetRoots].find((root) => {
+    const physical = safeRealPath(root);
+    return (
+      contains(root, destination) ||
+      contains(destination, root) ||
+      contains(physical, realDestination) ||
+      contains(realDestination, physical)
+    );
+  });
 }
 
 /**
@@ -333,6 +355,11 @@ export function resolveProjectStructure(env) {
     outputStrategy: platformAdapter?.outputStrategy || 'dist',
     outputMode: platformAdapter?.outputStrategy || 'dist',
     mirrorComponentOutput,
+    copyStructuredSdc: Boolean(
+      SDC &&
+      structureOverrides &&
+      platformAdapter?.build?.mirrorDistComponentsToRoot,
+    ),
     SDC: Boolean(SDC),
   };
 
