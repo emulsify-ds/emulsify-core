@@ -90,7 +90,16 @@ components/
     button.scss
 ```
 
-Projects using this structure do not need to create `src/` just to use the current build system. `none` and `wordpress` builds emit into `dist/`; Drupal SDC mirroring happens only when the Drupal adapter enables it.
+Projects using this structure can keep their component sources at the root.
+If a Drupal SDC project declares a source root that is `./components/`,
+contains it, or sits inside it, Core names the overlapping root in one
+warning per build and produces split output in `dist/`. To generate complete
+SDC directories, place the source roots apart from the destination, for
+example under `src/components/`.
+
+If `./components/` is a symlink and the build would otherwise write the
+root copies, Core stops and leaves the link in place. Use a real directory
+for the destination.
 
 ### `variant.structureImplementations`
 
@@ -115,6 +124,20 @@ Projects using this structure do not need to create `src/` just to use the curre
 ```
 
 Each implementation name becomes a structure root and Twig namespace, so templates can reference names such as `@components`, `@foundation`, `@layout`, and `@tokens`. Configured paths that resolve outside the project root are ignored.
+
+A Drupal project with `project.singleDirectoryComponents` enabled keeps
+its existing split output under `dist/` and also receives complete
+components under `./components/<path>/`. Core recognizes a component by
+its `*.component.yml` file inside a component root. The mirror keeps the
+component's path relative to that root and includes its metadata, Twig
+templates and partials, compiled CSS and JavaScript, and component-owned
+assets. The root copies omit authoring-only documentation files and
+source maps, including source map comments.
+
+The root copies resolve CSS asset URLs and JavaScript imports from their
+new location. Shared JavaScript chunks and shared assets keep their
+existing output paths. During subsequent builds and watch rebuilds, Core
+removes stale root copies whose contents still match the files it wrote.
 
 ### Asset Roots
 
@@ -208,7 +231,13 @@ The Vite outDir is `dist/` unless a platform adapter performs additional work af
 | `src/components` Drupal SDC project        | Mirrored to `components/<name>/<file>.js`; `.jsx` source is compiled, not copied                                                                                       | Mirrored to `components/<name>/<file>.css`                                                                                                                              | Mirrored to `components/<name>/<file>.twig`                                                       | Mirrored to `components/<name>/*.component.yml`       | Mirrored to `components/<name>/<asset>`                                                                                 | `dist/storybook/<source-path>/<cl-or-sb-file>.css`           |
 | Root `./components` project                | `dist/components/<name>/js/<file>.js`; `.js` and `.jsx` entries both emit `.js`                                                                                        | `dist/components/<name>/css/<file>.css`                                                                                                                                 | `dist/components/<name>/<file>.twig`                                                              | `dist/components/<name>/*.component.yml` when present | `dist/components/<name>/<asset>`                                                                                        | `dist/storybook/<component-path>/<cl-or-sb-file>.css`        |
 | `variant.structureImplementations` project | Component-root JS/JSX can emit as `dist/js/<name>/<file>.js`; non-`components` roots preserve project-relative paths such as `dist/js/src/foundation/colors/colors.js` | Component-root CSS can emit as `dist/css/<name>/<file>.css`; non-`components` roots preserve project-relative paths such as `dist/css/src/foundation/colors/colors.css` | Copied under each named root, such as `dist/components/**`, `dist/layout/**`, or `dist/tokens/**` | Copied under the named root when present              | Copied under the named root, such as `dist/components/button/button.asset.txt` or `dist/foundation/colors/palette.json` | `dist/storybook/<project-relative-path>/<cl-or-sb-file>.css` |
+| Drupal SDC with declared structure roots   | Existing split output plus `components/<path>/<file>.js`                                                                                                               | Existing split output plus `components/<path>/<file>.css`                                                                                                               | Existing copies plus `components/<path>/<file>.twig`                                              | Also `components/<path>/*.component.yml`              | Existing copies plus `components/<path>/<asset>` for component-owned assets                                             | `dist/storybook/<project-relative-path>/<cl-or-sb-file>.css` |
 | React-only Storybook project               | Storybook builds React stories directly; Vite entry output applies to discovered `.js`, `.jsx`, and `.scss` files in supported roots                                   | Same Sass routing as the matching project structure                                                                                                                     | Not emitted unless Twig files exist                                                               | Not emitted unless component metadata exists          | Copied when non-code assets exist in supported roots; `.jsx` source is excluded from static copying                     | Same Storybook style routing as the matching project         |
+
+The Drupal SDC row with declared roots adds copies for directories with
+`*.component.yml`. Files outside those components follow the general
+`variant.structureImplementations` row. That row also describes the whole
+build when a declared source root overlaps `./components/`.
 
 ## Entry And Copy Rules
 
