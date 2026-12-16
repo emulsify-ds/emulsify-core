@@ -33,6 +33,7 @@
 
 import { isAbsolute, posix as pathPosix, relative, resolve } from 'path';
 
+import { isMirroredComponentPath } from '../../project-structure.js';
 import { resolveAssetTail } from '../../utils/asset-roots.js';
 import { replaceStylesheetUrlTokens } from '../../utils/css-urls.js';
 import { toPosixPath } from '../../utils/paths.js';
@@ -174,9 +175,6 @@ export function cssAssetUrlRelativizer({
   const selfContainedOutput =
     env?.projectStructure?.selfContainedOutput !== false;
   const projectDir = env?.projectDir || process.cwd();
-  const mirrorComponentOutput = Boolean(
-    env?.projectStructure?.mirrorComponentOutput,
-  );
 
   let outDirFromProject = 'dist';
   let ownsOutput = true;
@@ -195,7 +193,7 @@ export function cssAssetUrlRelativizer({
     // out of the output directory to the project root; in both cases the path
     // within the output is already the right base.
     if (!ownsOutput) return withinOutput;
-    if (mirrorComponentOutput && fileName.startsWith('components/')) {
+    if (isMirroredComponentPath(fileName, env?.projectStructure)) {
       return withinOutput;
     }
 

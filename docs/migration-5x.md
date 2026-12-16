@@ -38,6 +38,23 @@ export const initialGlobals = {
 
 Run your normal build and Storybook scripts, verify existing story IDs and controls, and repeat the audit. See [Storybook overrides](extension-points.md#storybook-main-overrides-and-addons) and [skins](skins.md) for the project-provided skin toolbar.
 
+## Check Drupal SDC output
+
+Drupal SDC builds stage component files under `dist/components/` and finish
+with the component files under root `./components/`. This applies to
+directories with `*.component.yml` in projects with declared structure
+roots. Remove deployment copy steps that assembled those component
+directories from split output. Files outside the component directories,
+shared chunks, project assets, and Storybook styles keep their existing paths.
+
+If a declared source root is `./components/`, contains it, or sits inside it,
+Core emits one warning and keeps the previous split layout for the whole
+project. To enable mirroring, move authored components to `src/components/`
+and update their structure declaration. Move any other overlapping source
+roots to separate directories. Run the build and update any project-owned
+Drupal libraries that point to the old split component CSS or JS paths. See
+the [output path matrix](project-structure.md#output-path-matrix).
+
 ## Migrate lint extensions
 
 The shared ESLint 10 config keeps the `import/*` rule IDs. Projects that set `import/ignore` or `import/resolver` in their own flat config should migrate those settings to `import-x/ignore` and `import-x/resolver`. The shared lint configuration uses ESLint's JavaScript parser. If a project overrides it or imports `@babel/eslint-parser` directly, declare a parser that supports the project's own syntax and ESLint version.

@@ -105,9 +105,23 @@ Emulsify Core merges those project settings with its defaults when the Drupal ad
 
 Drupal SDC compatibility is controlled by `project.singleDirectoryComponents` and the Drupal platform adapter.
 
-When a Drupal project uses `src/components` and `singleDirectoryComponents` is `true`, component output is built through `dist/components` and mirrored back to root `./components` for Drupal SDC compatibility. The mirrored root files are the files Drupal consumes.
+When `singleDirectoryComponents` is `true` and the source roots are separate
+from root `./components/`, Drupal consumes the built files under that root
+directory. Core stages those files under `dist/components/` and moves them to
+the root destination. This applies to the default `src/components/` source
+and to directories with a `*.component.yml` in any declared structure root.
+Files outside those component directories keep their existing paths, as do
+shared chunks, project assets, and Storybook styles.
 
-`none`, `wordpress`, React-only, and other non-Drupal projects do not mirror component output to root `./components` by default. Root `./components` can still be a source directory for older projects; that is separate from Drupal SDC mirroring.
+Root `./components/` can also be an authored source directory. If a declared
+source root is the same as the mirror destination, contains it, or sits
+inside it, Core warns once and keeps split output for the whole project.
+Move the authored
+components to `src/components/`, update the declaration, and keep every
+declared source root separate from `./components/` to enable mirroring. See
+the [output path matrix](project-structure.md#output-path-matrix).
+
+The `none` and `wordpress` adapters keep their output in `dist/`.
 
 ## Future Platforms
 

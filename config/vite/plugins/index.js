@@ -8,7 +8,10 @@
 import sassGlobImports from '@mlnop/vite-plugin-sass-glob-import';
 
 import { getPlatformAdapter } from '../platforms.js';
-import { resolveProjectStructure } from '../project-structure.js';
+import {
+  isMirroredComponentPath,
+  resolveProjectStructure,
+} from '../project-structure.js';
 import { toPosixPath } from '../utils/paths.js';
 import { copyAllSrcAssetsPlugin } from './assets/copy-src-assets.js';
 import { copyTwigFilesPlugin } from './assets/copy-twig-files.js';
@@ -16,6 +19,7 @@ import { cssAssetRebasePlugin } from './assets/css-asset-rebase.js';
 import { cssAssetUrlRelativizer } from './assets/css-asset-relativizer.js';
 import { developmentCssSourceMapPlugins } from './assets/development-source-maps.js';
 import { mirrorComponentsToRoot } from './assets/mirror-components.js';
+import { mirroredChunkUrls } from './assets/mirrored-chunk-urls.js';
 import { createSourceFileIndex } from './assets/source-file-index.js';
 import { stableWatchOutputPlugin } from './assets/stable-watch-output.js';
 import { svgSpriteFilePlugin } from './assets/svg-sprite.js';
@@ -57,6 +61,7 @@ export function makePlugins(env) {
       platformAdapter,
     });
   const envWithStructure = { ...env, projectStructure: structure };
+  const isMirrored = (fileName) => isMirroredComponentPath(fileName, structure);
   const twigOptions = makeTwigPluginOptions(env);
   const sourceFileIndex =
     env.sourceFileIndex || createSourceFileIndex(structure);
@@ -154,6 +159,7 @@ export function makePlugins(env) {
     stableWatchOutputPlugin({
       projectDir,
       mirrorComponentOutput: structure.mirrorComponentOutput,
+      isMirrored,
       unchangedOutputs,
     }),
   ];
@@ -177,10 +183,18 @@ export function makePlugins(env) {
       outputChanges: copiedOutputChanges,
     }),
 
-    // Drupal projects with src mirror dist/components back to ./components.
+    ...(structure.mirrorComponentOutput
+      ? [mirroredChunkUrls({ projectDir, isMirrored })]
+      : []),
+
+    // Move Drupal SDC output from staging to the project component directory.
     mirrorComponentsToRoot({
       enabled: structure.mirrorComponentOutput,
       projectDir,
+      isMirrored,
+      overlappingSourceRoot: structure.SDC
+        ? structure.overlappingComponentRoot
+        : undefined,
       developmentBuild: env.developmentBuild,
       diagnostics: env.diagnostics,
     }),

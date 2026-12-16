@@ -10,6 +10,7 @@ import {
 import { tokenizeStylesheetUrls } from '../../../config/vite/utils/css-urls.js';
 import {
   compiledAssetOutputPath,
+  isMirroredComponentPath,
   storybookStyleOutputPath,
 } from '../../../config/vite/project-structure.js';
 import { lineNumberAt } from '../../lib/text.js';
@@ -163,7 +164,7 @@ export function styleRuntimeDirectories(filePath, env, projectDir) {
   const relCss = emittedCssRelativePath(key);
   const directories = [dirname(resolve(projectDir, 'dist', relCss))];
 
-  if (structure.mirrorComponentOutput && relCss.startsWith('components/')) {
+  if (isMirroredComponentPath(relCss, structure)) {
     directories.push(dirname(resolve(projectDir, relCss)));
   }
 

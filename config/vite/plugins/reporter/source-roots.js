@@ -695,6 +695,7 @@ export function summarizeBundle(bundle, packageOutputs) {
  *   outDir?: string,
  *   mirrorComponentOutput?: boolean,
  *   componentOutput?: string,
+ *   isMirrored?: (fileName: string) => boolean,
  *   packageOutputs?: Set<string>
  * }} [options] - Output routing inputs.
  * @returns {Array<{path: string, write?: {fileCount: number, totalBytes: number, largest?: {fileName: string, bytes: number}}}>} Destination rows.
@@ -704,6 +705,7 @@ export function buildOutputSummaryRows({
   outDir = 'dist',
   mirrorComponentOutput = false,
   componentOutput = 'components',
+  isMirrored,
   packageOutputs,
 } = {}) {
   if (!mirrorComponentOutput) {
@@ -718,7 +720,10 @@ export function buildOutputSummaryRows({
   for (const [fileName, output] of Object.entries(bundle || {})) {
     const normalizedFileName = fileName.split('\\').join('/');
 
-    if (normalizedFileName.startsWith(componentPath)) {
+    if (
+      normalizedFileName.startsWith(componentPath) &&
+      (!isMirrored || isMirrored(normalizedFileName))
+    ) {
       const componentFileName = normalizedFileName.slice(componentPath.length);
       componentBundle[componentFileName] = output;
       if (packageOutputs?.has(fileName)) {

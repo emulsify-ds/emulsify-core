@@ -11,6 +11,7 @@ import { dirname, isAbsolute, join, resolve } from 'path';
 import {
   copiedComponentOutputPath,
   copiedGlobalOutputPath,
+  isMirroredComponentPath,
   findSourceRoot,
 } from '../../project-structure.js';
 import {
@@ -161,7 +162,7 @@ export function copyAllSrcAssetsPlugin({
           resolveFinalPath(relDest, {
             outDir: absoluteOutDir(),
             projectDir,
-            mirrored: structure?.mirrorComponentOutput,
+            mirrored: isMirroredComponentPath(relDest, structure),
           }),
         )
       ) {
