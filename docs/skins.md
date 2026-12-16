@@ -15,18 +15,23 @@ Storybook previews can show to users. It defaults to the name. Use
 ```text
 src/
   components/
-    button/
-      button.scss
-      _button-structure.scss
-      _button-skin.scss
+    status-marker/
+      status-marker.scss
+      _status-marker-structure.scss
+      _status-marker-skin.scss
+      skins/
+        dusk/
+          _status-marker-skin.scss
   skins/
     skins.json
     classic/
       skin.json
-      components/button/_button-skin.scss
+      components/status-marker/_status-marker-skin.scss
     dusk/
       skin.json
-      components/button/_button-skin.scss
+      lib/
+      tokens/
+      assets/
 ```
 
 This `src/skins/dusk/skin.json` lets Dusk inherit from Classic.
@@ -40,7 +45,9 @@ This `src/skins/dusk/skin.json` lets Dusk inherit from Classic.
 ```
 
 Core reads `name`, `label` and `extends`. Fields such as `description`,
-`assets` and `hooks` are available for other tooling.
+`assets` and `hooks` are available for other tooling. Keep each skin's
+`skin.json`, shared Sass in `lib/`, tokens and assets in its package. Core
+uses beside modules only for installed skins.
 
 ## Choose the active skin
 
@@ -57,19 +64,14 @@ to select Dusk. Run `EMULSIFY_SKIN=classic npm run build` to use Classic for a
 single build. Set a selection to the reserved name `none` to compile slots
 as empty stylesheets.
 
-Each slot looks in the active skin first, then follows `extends` until it
-finds a matching stylesheet. In the example, Dusk supplies its own button
-styles and inherits any slots it leaves out from Classic. A slot missing
-from the entire chain compiles to an empty stylesheet.
-
 ## Write a slot
 
 Load the shared structure first, followed by the slot.
 
 ```scss
-// src/components/button/button.scss
-@use 'button-structure';
-@use 'button-skin';
+// src/components/status-marker/status-marker.scss
+@use 'status-marker-structure';
+@use 'status-marker-skin';
 ```
 
 The slot forwards exactly one module. Use a slash-separated path from the
@@ -77,18 +79,39 @@ source root (`src/` in this example) and omit the Sass partial's underscore
 and extension.
 
 ```scss
-// src/components/button/_button-skin.scss
-@forward 'emulsify-skin:components/button/button-skin';
+// src/components/status-marker/_status-marker-skin.scss
+@forward 'emulsify-skin:components/status-marker/status-marker-skin';
 ```
 
-Core resolves the path inside each skin with Sass's partial, extension and
-directory index rules. Each slot loads only its matching module. Use relative
-paths from the stylesheet that makes the request. A skin's
-`components/button/_button-skin.scss` can load another stylesheet in the same skin with
-`@use '../../base/base-skin';` or shared project Sass with
-`@use '../../../../base';`. The same paths work when compiling Sass directly
-or through Vite. Sass loads a shared module once when both structure and skin
-refer to it through the same project path.
+## Where skin modules live
+
+For each skin in the `extends` chain, starting with the active skin, Core
+checks two locations in order.
+
+1. `skins/<skin>/` beside the slot, using the last segment of its URL path.
+2. The full slot URL path under that skin's package.
+
+For the status marker above, Core checks
+`src/components/status-marker/skins/dusk/` for `status-marker-skin`, then
+`src/skins/dusk/components/status-marker/`. If Dusk has neither module, Core
+checks the same two locations for Classic. Both locations use Sass's
+partial, plain-file and directory-index rules. An empty module ends the
+search. A slot missing from the entire chain compiles to an empty
+stylesheet.
+
+Projects can mix the two layouts across slots. If a skin supplies the same
+slot in both locations, Core fails the build and reports both paths.
+A beside module's real path must stay inside its `skins/<skin>/` folder.
+
+Core gets the beside folder from the file that loads the slot URL. When
+Sass supplies no containing file URL, Core derives the folder from the
+source root and the slot path. Within a skin module, use relative
+`@use` and `@forward` paths. Reserve `emulsify-skin:` URLs for slots.
+Adjust relative imports when moving a module. Sass loads a shared module
+once when structure and skin refer to it through the same project path.
+
+The `emulsify/structure-skin` Stylelint rule applies the skin declaration checks
+to SCSS modules in either location.
 
 For the rules governing which declarations belong in each file, see
 [Structure And Skin Partials](component-authoring.md#structure-and-skin-partials).
@@ -111,9 +134,14 @@ For example, a project can compile its component styles in a Sass test.
 import { createSkinImporter } from '@emulsify/core/skins';
 import * as sass from 'sass';
 
-const { css } = sass.compile('src/components/button/button.scss', {
-  importers: [createSkinImporter({ projectDir: process.cwd(), skin: 'dusk' })],
-});
+const { css } = sass.compile(
+  'src/components/status-marker/status-marker.scss',
+  {
+    importers: [
+      createSkinImporter({ projectDir: process.cwd(), skin: 'dusk' }),
+    ],
+  },
+);
 ```
 
 ## Switch skins in Storybook
@@ -187,8 +215,11 @@ export const decorators = [
   a path relative to that file. Keep `emulsify-skin:` URLs in the source slots.
 - **A slot emits no skin styles.** Check the requested path and file name
   against each skin in the chain, then verify which skin was selected.
-- **Sass finds multiple matches for a slot.** Keep a single matching
-  stylesheet in each skin, or make the slot path more specific.
+- **Core reports two modules for a slot.** Choose one of the two paths named
+  in the error for that skin and slot.
+- **Sass finds multiple matches within one location.** Keep a single matching
+  stylesheet there, or make the slot path more specific.
 - **Storybook reports a restart is needed.** Restart the dev server after
   changing skin metadata, the selected skin or which files a skin provides.
-  Editing an existing skin module updates the stylesheets that use it.
+  Editing an existing module in either location updates the stylesheets
+  that load it.
