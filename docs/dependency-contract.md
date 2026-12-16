@@ -64,7 +64,8 @@ The Drupal fixture's `a11y` command first performs its Vite and Storybook builds
 serves the built Storybook on a loopback HTTP origin, and runs Pa11y with axe
 against the configured Twig story in a browser. This is an executable
 accessibility check, not only a dependency-resolution assertion. Its Jest test
-also proves the generated consumer can use Core's hoisted Jest and jsdom stack.
+runs on jsdom 31 through `@emulsify/core/jest-environment-jsdom` and guards against
+reintroducing `whatwg-encoding` into the installed dependency tree.
 
 Long-running or side-effecting scripts such as `develop`, `vite`, `storybook`,
 `coverage`, and `twatch` remain present in the representative Whisk manifest so
@@ -134,7 +135,7 @@ The same manifest invokes hoisted tooling from scripts:
 | `storybook`, `storybook-build` | `storybook ... -c node_modules/@emulsify/core/.storybook`                    | `storybook`, `@storybook/react`, `@storybook/react-vite`, `@storybook/addon-a11y`, `@storybook/addon-links`, `@storybook/addon-themes`, `typescript`, `axe-core`. |
 | `lint-js`                      | `eslint --config config/emulsify-core/eslint.config.js ...`                  | `eslint`, `@eslint/js`, `@babel/core`, and the ESLint config/plugin packages listed in the contract manifest.                                                     |
 | `lint-styles`                  | `stylelint --config config/emulsify-core/stylelintrc.config.json ...`        | `stylelint`, `stylelint-config-standard-scss`, `stylelint-prettier`, `postcss-bem-linter` for the optional Core BEM plugin, `postcss-scss`.                       |
-| `test`, `coverage`, `twatch`   | `jest ... --config ./config/jest.config.js`                                  | `jest`, `jest-environment-jsdom`, `@babel/core`, `@babel/preset-env`; `coverage` also invokes `open-cli`.                                                         |
+| `test`, `coverage`, `twatch`   | `jest ... --config ./config/jest.config.js`                                  | `jest`, `@jest/environment-jsdom-abstract`, `jsdom`, `@babel/core`, and `@babel/preset-env`. `coverage` also invokes `open-cli`.                                  |
 | `a11y`                         | `node_modules/@emulsify/core/scripts/a11y.js -r` after `storybook-build`     | `pa11y`, `axe-core`, plus the Storybook build contract packages.                                                                                                  |
 
 `normalize.css` is also part of the consumer contract. It is not imported by
