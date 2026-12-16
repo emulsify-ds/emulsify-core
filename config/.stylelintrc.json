@@ -4,6 +4,16 @@
   "customSyntax": "postcss-scss",
   "overrides": [
     {
+      "files": [
+        "**/skins/*/**/*.scss",
+        "../**/skins/*/**/*.scss",
+        "../../**/skins/*/**/*.scss"
+      ],
+      "rules": {
+        "emulsify/structure-skin": "beside"
+      }
+    },
+    {
       "files": ["*-structure.scss"],
       "reportDescriptionlessDisables": true,
       "rules": {

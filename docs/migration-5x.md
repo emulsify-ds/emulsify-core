@@ -38,6 +38,14 @@ export const initialGlobals = {
 
 Run your normal build and Storybook scripts, verify existing story IDs and controls, and repeat the audit. See [Storybook overrides](extension-points.md#storybook-main-overrides-and-addons) and [skins](skins.md) for the project-provided skin toolbar.
 
+## Place skin modules beside slots
+
+Existing skin packages still work. To move a module beside its slot, put it
+in `skins/<skin>/` under the slot's directory and update the module's
+relative Sass imports. Keep the skin's `skin.json`, shared Sass, tokens
+and assets in the package. Keep one copy of each module for a given skin
+and slot. See [where skin modules live](skins.md#where-skin-modules-live).
+
 ## Check Drupal SDC output
 
 Drupal SDC builds stage component files under `dist/components/` and finish

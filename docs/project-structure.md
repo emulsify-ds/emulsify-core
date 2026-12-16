@@ -139,10 +139,15 @@ destination as well.
 ### Skin Packages
 
 Skin packages live in `src/skins/` when the project has a `src/` directory,
-or `skins/` otherwise. They mirror the source paths used by Sass slots.
-Core skips the directory in normal entry discovery when it contains an
-installed skin. Sass compiles those modules when a slot loads them. See
-[Skins](skins.md) for package metadata, selection and inheritance.
+or `skins/` otherwise. Each installed skin needs a matching `skin.json` in
+its package. A slot can load a module from `skins/<skin>/` beside the slot
+or from the mirrored source path in the package. Core checks beside the
+slot first, then the package, before checking the next inherited skin.
+
+Core skips the package directory when it contains an installed skin. It
+also skips beside module directories for installed skins during entry and
+static asset discovery. Sass compiles the modules when a slot loads them.
+See [where skin modules live](skins.md#where-skin-modules-live).
 
 ### Asset Roots
 

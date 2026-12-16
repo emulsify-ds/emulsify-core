@@ -2,10 +2,13 @@
  * @file Checks the declaration boundary between structure and skin.
  */
 
-import { posix } from 'node:path';
+import { dirname, join, posix, sep } from 'node:path';
 import selectorParser from 'postcss-selector-parser';
 import valueParser from 'postcss-value-parser';
 import stylelint from 'stylelint';
+
+import { findBesideSkinRoot, listSkins } from '../vite/skins.js';
+import { safeExists } from '../vite/utils/fs-safe.js';
 
 const ruleName = 'emulsify/structure-skin';
 const docs =
@@ -254,13 +257,37 @@ const exceptionOption = (value) =>
   stringOption(value.selector) &&
   (value.value === undefined || typeof value.value === 'string');
 
+function projectDirectoryFor(file) {
+  let directory = dirname(file);
+  let packageDirectory;
+  while (directory !== dirname(directory)) {
+    if (safeExists(join(directory, 'project.emulsify.json'))) return directory;
+    if (!packageDirectory && safeExists(join(directory, 'package.json'))) {
+      packageDirectory = directory;
+    }
+    directory = dirname(directory);
+  }
+  return packageDirectory;
+}
+
+function isBesideSkinFile(file) {
+  if (!file?.split(sep).includes('skins')) return false;
+  const projectDirectory = projectDirectoryFor(file);
+  if (!projectDirectory) return false;
+
+  const installed = new Set(
+    listSkins(projectDirectory).map(({ name }) => name),
+  );
+  return Boolean(findBesideSkinRoot(file, installed, projectDirectory));
+}
+
 function checkBoundary(mode, options = {}) {
   return (root, result) => {
     if (
       !stylelint.utils.validateOptions(
         result,
         ruleName,
-        { actual: mode, possible: ['structure', 'skin'] },
+        { actual: mode, possible: ['structure', 'skin', 'beside'] },
         {
           actual: options,
           optional: true,
@@ -275,6 +302,12 @@ function checkBoundary(mode, options = {}) {
     ) {
       return;
     }
+
+    const modeForFile =
+      mode !== 'skin' && isBesideSkinFile(root.source?.input.file)
+        ? 'skin'
+        : mode;
+    if (modeForFile === 'beside') return;
 
     const matchesPalette = tokenMatcher(options.palettePatterns ?? [], 'iu');
     const matchesRole = tokenMatcher(options.rolePatterns ?? []);
@@ -312,12 +345,12 @@ function checkBoundary(mode, options = {}) {
         report(declaration, messages.important);
       }
       if (
-        mode === 'structure' &&
+        modeForFile === 'structure' &&
         !structureAllows(declaration, property, tokens, matchesColor)
       ) {
         report(declaration, messages.design);
       }
-      if (mode === 'skin') {
+      if (modeForFile === 'skin') {
         if (
           layoutProperty.test(property) &&
           !everySelector(

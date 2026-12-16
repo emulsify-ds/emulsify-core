@@ -1,10 +1,11 @@
 import { dirname, join, relative, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import scss from 'postcss-scss';
 import { normalizePath } from 'vite';
 import {
   createSkinSlotResolver,
+  findBesideSkinRoot,
   listSkins,
   resolveActiveSkin,
   resolveSkinsDirectory,
@@ -21,11 +22,9 @@ const skinStylesQuery = '?inline&emulsify-skin';
 const skinUrl = /^(['"])emulsify-skin:([^'"]+)\1/;
 const skinStylesheet = /\.(?:css|sass|scss)$/;
 
-function discoverSlots(componentRoots, skinsDirectory) {
-  const paths = new Set();
+function discoverSlots(componentRoots, isSkinDirectory) {
+  const slots = [];
   const files = new Set();
-  const isSkinDirectory = (directory) =>
-    isSameOrInsideDir(directory, skinsDirectory);
   for (const root of componentRoots) {
     if (isSkinDirectory(root)) continue;
     for (const file of walkFiles(root, { shouldSkipDir: isSkinDirectory })) {
@@ -38,13 +37,14 @@ function discoverSlots(componentRoots, skinsDirectory) {
         .walkAtRules(/^(use|forward|import)$/, (rule) => {
           const slotPath = skinUrl.exec(rule.params)?.[2];
           if (!slotPath) return;
-          paths.add(decodeURIComponent(slotPath));
+          slots.push({ path: decodeURIComponent(slotPath), file });
           files.add(file);
         });
     }
   }
 
-  return { paths: [...paths].sort(), files };
+  slots.sort((a, b) => (a.path > b.path) - (a.path < b.path));
+  return { slots, files };
 }
 
 function browserModule(skins, activeSkin, requests) {
@@ -80,6 +80,10 @@ export async function loadSkinStyles(name) {
 export function makeStorybookSkinsPlugin({ projectDir, componentRoots }) {
   const skinsDirectory = resolveSkinsDirectory(projectDir);
   const skins = listSkins(projectDir);
+  const installedNames = new Set(skins.map(({ name }) => name));
+  const isSkinDirectory = (path) =>
+    isSameOrInsideDir(path, skinsDirectory) ||
+    findBesideSkinRoot(path, installedNames, projectDir);
   const requests = new Map();
   const styles = new Map();
   for (const [index, { name }] of skins.entries()) {
@@ -93,7 +97,7 @@ export function makeStorybookSkinsPlugin({ projectDir, componentRoots }) {
   const stylesById = new Map(
     [...styles.values()].map((style) => [styleId(style), style]),
   );
-  let slots;
+  let discovered;
   let reportedRestart = false;
 
   return {
@@ -114,15 +118,15 @@ export function makeStorybookSkinsPlugin({ projectDir, componentRoots }) {
 
       const style = stylesById.get(id);
       if (!style) return null;
-      slots ??= discoverSlots(componentRoots, skinsDirectory);
-      for (const file of slots.files) this.addWatchFile(file);
+      discovered ??= discoverSlots(componentRoots, isSkinDirectory);
+      for (const file of discovered.files) this.addWatchFile(file);
       const resolveSlot = createSkinSlotResolver({
         projectDir,
         skin: style.name,
       });
       const modulePaths = new Set();
-      for (const slotPath of slots.paths) {
-        const url = resolveSlot(slotPath);
+      for (const { path, file } of discovered.slots) {
+        const url = resolveSlot(path, { containingUrl: pathToFileURL(file) });
         if (url) modulePaths.add(fileURLToPath(url));
       }
       return [...modulePaths]
@@ -137,7 +141,7 @@ export function makeStorybookSkinsPlugin({ projectDir, componentRoots }) {
         file.endsWith('.scss') &&
         componentRoots.some((root) => isSameOrInsideDir(file, root))
       ) {
-        slots = undefined;
+        discovered = undefined;
       }
       if (reportedRestart) return;
 
@@ -152,7 +156,11 @@ export function makeStorybookSkinsPlugin({ projectDir, componentRoots }) {
         (relative(projectDir, file) === 'project.emulsify.json' &&
           safeExists(skinsDirectory));
       const modulesChanged =
-        inSkin && type !== 'update' && skinStylesheet.test(file);
+        type !== 'update' &&
+        skinStylesheet.test(file) &&
+        (inSkin ||
+          (findBesideSkinRoot(file, installedNames, projectDir) &&
+            componentRoots.some((root) => isSameOrInsideDir(file, root))));
       if (metadataChanged || modulesChanged) {
         reportedRestart = true;
         server.config.logger.warn(

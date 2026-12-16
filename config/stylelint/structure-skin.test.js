@@ -66,6 +66,10 @@ beforeAll(() => {
     const project = join(directory, theme);
     const modules = join(project, 'node_modules/@emulsify');
     const config = join(project, 'config/emulsify-core');
+    const skin = join(project, 'src/skins/calm');
+    mkdirSync(skin, { recursive: true });
+    writeFileSync(join(project, 'project.emulsify.json'), '{}');
+    writeFileSync(join(skin, 'skin.json'), JSON.stringify({ name: 'calm' }));
     mkdirSync(modules, { recursive: true });
     mkdirSync(config, { recursive: true });
     symlinkSync(core, join(modules, 'core'), 'junction');
@@ -256,6 +260,36 @@ describe('the shipped structure and skin rule', () => {
     async (file, count) => {
       const warnings = await lint(file, css(['display: flex']));
       expect(warnings).toHaveLength(count);
+    },
+  );
+
+  it.each([
+    [`${fixture}/skins/calm/finish.scss`, 1],
+    [`${fixture}/skins/calm/finish/index.scss`, 1],
+    [`${fixture}/skins/unused/finish/index.scss`, 0],
+    ['src/layout/example/skins/calm/nested/_helper.scss', 1],
+  ])('checks installed beside modules in %s', async (file, count) => {
+    const warnings = await lint(file, css(['display: flex', 'color: plum']));
+    expect(warnings.map(({ text }) => text)).toEqual(
+      Array.from({ length: count }, () =>
+        expect.stringContaining('Move the layout declaration'),
+      ),
+    );
+  });
+
+  it.each([
+    ['calm', 'Move the layout declaration'],
+    ['unused', 'Move the design declaration'],
+  ])(
+    'keeps the correct lint mode for %s structure filenames',
+    async (skin, message) => {
+      const warnings = await lint(
+        `${fixture}/skins/${skin}/_finish-structure.scss`,
+        css(['display: flex', 'color: plum']),
+      );
+      expect(warnings.map(({ text }) => text)).toEqual([
+        expect.stringContaining(message),
+      ]);
     },
   );
 
