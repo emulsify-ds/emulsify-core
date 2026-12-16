@@ -10,6 +10,7 @@ import { auditCssAssetReferences } from './checks/css-asset-references.js';
 import { auditDrupalAssumptions } from './checks/drupal-assumptions.js';
 import { auditFilesOutsideRoots } from './checks/files-outside-roots.js';
 import { auditGeneratedPackageScripts } from './checks/generated-package-scripts.js';
+import { auditJestEnvironment } from './checks/jest-environment.js';
 import { auditLegacyTwigStories } from './checks/legacy-twig-stories.js';
 import { auditProjectConfig } from './checks/project-config.js';
 import { auditStoryDiscovery } from './checks/story-discovery.js';
@@ -35,6 +36,7 @@ export const auditChecks = [
   auditProjectConfig,
   auditStorybookOverrides,
   auditGeneratedPackageScripts,
+  auditJestEnvironment,
   auditStoryDiscovery,
   auditLegacyTwigStories,
   auditTwigReferences,

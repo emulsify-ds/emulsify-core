@@ -10,6 +10,32 @@ Update Core and regenerate the consuming project's npm lockfile. If your project
 
 If you use npm 12, the consuming project's install-script approvals govern its dependencies. Core's own approvals apply to the Core checkout. For Pa11y and browser checks, provision Chrome and set `PUPPETEER_EXECUTABLE_PATH`, or approve the relevant browser installer in the consuming project. [npm install-script configuration](https://docs.npmjs.com/using-npm/config/#allow-scripts)
 
+## Update your Jest environment
+
+Core now provides a Jest environment backed by jsdom 31 and drops its
+dependency on `jest-environment-jsdom`. If your Jest configuration sets `testEnvironment` to `jsdom` or `jest-environment-jsdom`,
+point it to Core's new environment. For Whisk themes, edit
+`config/jest.config.js` and keep your other Jest settings.
+
+```diff
+-  testEnvironment: 'jsdom',
++  testEnvironment: '@emulsify/core/jest-environment-jsdom',
+```
+
+After installing Core 5, preview the audit's changes from your project root,
+then apply them.
+
+```sh
+npx --no-install emulsify-audit --fix --dry-run
+npx --no-install emulsify-audit --fix
+```
+
+The audit rewrites either old value when it appears as a literal in the Jest
+configuration. Update computed settings manually. If your project declared
+`jest-environment-jsdom` solely for this setting, remove that dependency and
+regenerate the lockfile. Rerun your Jest suite to verify the updated
+configuration and DOM behavior.
+
 ## Prepare Storybook projects
 
 Run the readiness audit with Core 4.6 before upgrading. See the [readiness findings](audit.md#storybook-11-readiness) for what the scan checks.

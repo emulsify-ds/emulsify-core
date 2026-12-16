@@ -1,5 +1,6 @@
 export default {
-  testEnvironment: 'jsdom',
+  rootDir: '..',
+  testEnvironment: '@emulsify/core/jest-environment-jsdom',
   testMatch: ['<rootDir>/{components,src}/**/*.{test,spec}.{js,mjs,cjs}'],
   collectCoverageFrom: [
     'components/**/*.{js,mjs,cjs}',

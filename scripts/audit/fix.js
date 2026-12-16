@@ -31,11 +31,19 @@ import {
   resetFileReadCache,
 } from './lib/files.js';
 
-// Allow only these authored Storybook files outside the configured source roots.
+// Allow only these authored project configs outside the configured source roots.
 export const STORYBOOK_OVERRIDE_PATHS = Object.freeze({
   preview: 'config/emulsify-core/storybook/preview.js',
   main: 'config/emulsify-core/storybook/main.js',
 });
+
+export const JEST_CONFIG_PATHS = Object.freeze([
+  ...['js', 'mjs', 'cjs', 'ts', 'mts', 'cts', 'json'].flatMap((extension) => [
+    `jest.config.${extension}`,
+    `config/jest.config.${extension}`,
+  ]),
+  'package.json',
+]);
 
 const maximumTemporaryNameBytes = 255;
 const temporaryFileGlob = '**/.*.*.*.tmp';
@@ -157,12 +165,13 @@ function createFixScope(projectDir, sourceRoots) {
 function auditFixTargetStatus(filePath, scope) {
   const sourcePath = resolve(filePath);
   const relativePath = relative(scope.projectPath, sourcePath);
-  const isOverride = Object.values(STORYBOOK_OVERRIDE_PATHS).includes(
-    relativePath.split(sep).join('/'),
-  );
+  const posixPath = relativePath.split(sep).join('/');
+  const isExplicitConfig =
+    Object.values(STORYBOOK_OVERRIDE_PATHS).includes(posixPath) ||
+    JEST_CONFIG_PATHS.includes(posixPath);
 
   if (
-    !isOverride &&
+    !isExplicitConfig &&
     !scope.lexicalRoots.some((root) => isContained(sourcePath, root))
   ) {
     return {
@@ -172,9 +181,9 @@ function auditFixTargetStatus(filePath, scope) {
   }
 
   const realTarget = fs.realpathSync(sourcePath);
-  // An override must resolve to its own project location, never an alias
-  // to another file inside or outside the configured source roots.
-  const isAllowedTarget = isOverride
+  // An explicit config must resolve to its own project location, never an
+  // alias to another file inside or outside the configured source roots.
+  const isAllowedTarget = isExplicitConfig
     ? realTarget === resolve(scope.realProject, relativePath)
     : scope.realRoots.some((root) => isContained(realTarget, root));
   if (!isAllowedTarget) {

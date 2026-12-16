@@ -4,7 +4,7 @@
 
 export default {
   rootDir: '..',
-  testEnvironment: 'jsdom',
+  testEnvironment: '<rootDir>/config/jest/jsdom-environment.js',
   transform: {
     '^.+\\.m?js$': [
       'babel-jest',
