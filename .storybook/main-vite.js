@@ -141,25 +141,8 @@ function makeStorybookVirtualModuleOptimizerPlugin() {
  * @returns {import('vite').Plugin} Plugin providing the serialized rules.
  */
 function makeAxeRulesPlugin() {
-  // Resolve from the old preview import's location, including nested installs.
-  const requireFromPreview = createRequire(
-    new URL('./preview.js', import.meta.url),
-  );
-  const { getRules } = requireFromPreview('axe-core');
-  const tags = [
-    'wcag2a',
-    'wcag2aa',
-    'wcag21a',
-    'wcag21aa',
-    'wcag22aa',
-    'best-practice',
-  ];
-  const rules = getRules().map((rule) => ({
-    id: rule.ruleId,
-    enabled: tags.some((tag) => rule.tags.includes(tag)),
-  }));
   const resolvedId = `\0${axeRulesModuleId}`;
-  const source = `export const axeRules = ${JSON.stringify(rules)};`;
+  let source;
 
   return {
     name: 'emulsify-axe-rules',
@@ -167,7 +150,28 @@ function makeAxeRulesPlugin() {
       return id === axeRulesModuleId ? resolvedId : null;
     },
     load(id) {
-      return id === resolvedId ? source : null;
+      if (id !== resolvedId) return null;
+      if (source !== undefined) return source;
+
+      // Resolve from the preview's location, including nested installs.
+      const requireFromPreview = createRequire(
+        new URL('./preview.js', import.meta.url),
+      );
+      const { getRules } = requireFromPreview('axe-core');
+      const tags = [
+        'wcag2a',
+        'wcag2aa',
+        'wcag21a',
+        'wcag21aa',
+        'wcag22aa',
+        'best-practice',
+      ];
+      const rules = getRules().map((rule) => ({
+        id: rule.ruleId,
+        enabled: tags.some((tag) => rule.tags.includes(tag)),
+      }));
+      source = `export const axeRules = ${JSON.stringify(rules)};`;
+      return source;
     },
   };
 }

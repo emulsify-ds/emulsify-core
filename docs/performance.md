@@ -38,12 +38,92 @@ that value without changing the selector or declaration's source line.
 Development maps remain on disk for devtools but are excluded from reporter
 counts, sizes, largest-file summaries, verbose listings, and rebuild details.
 
+## Storybook Startup
+
+The [startup benchmark](../scripts/benchmarks/README.md#measure-storybook-startup)
+records the Storybook manager and preview times separately from the wall
+time to the readiness line. It runs five warm starts and three
+application-cache cold starts. The samples use Node 26.15.0 and npm
+12.2.3 on the same Apple M2 Max. They end before browser rendering.
+
+These are medians in milliseconds. Each column shows manager, preview,
+and wall to ready, in that order.
+
+| Project                     |  Core 4.6.0 warm |    Core 5 warm |  Core 4.6.0 cold |   Core 5 cold |
+| --------------------------- | ---------------: | -------------: | ---------------: | ------------: |
+| Mixed Storybook             |    90 / 77 / 942 |  76 / 70 / 714 |    88 / 77 / 947 | 76 / 71 / 733 |
+| Large Twig Storybook        |    83 / 86 / 938 |  77 / 77 / 727 |    79 / 84 / 959 | 72 / 78 / 728 |
+| NASWA with generated output | 208 / 88 / 1,082 | 100 / 95 / 778 | 192 / 87 / 1,062 | 95 / 96 / 772 |
+
+The NASWA comparison used two copies of the same tracked theme and the
+same snapshot of its generated assets. Its Core 5 install aligned the
+theme's own Storybook CLI and docs addon to 11.0.5. Both copies used
+Vite 8.4.2. The small increase in NASWA's reported preview duration
+occurred alongside a lower wall time. The maintainer's reported larger
+regression did not reproduce on these copies.
+
+The mixed fixture's Storybook-only swap reduced warm wall time from
+942 to 711 ms. Its Vite-only swap reached 932 ms. Plain React-Vite with
+the same addons reached 780 ms warm on 10.6.10 and 607 ms on 11.0.5.
+Disabling Core's skins registration or setting the legacy docgen option
+while Storybook's docgen server was enabled made small changes in these
+samples. In the mixed fixture's separate legacy mode, enabling
+`react-docgen` changed preview from 71 to 154 ms warm and from 71 to 151 ms
+cold. The shipped docgen settings are retained. Node was held constant
+throughout this comparison.
+
+[Raw samples, medians, and ranges](../scripts/benchmarks/results/5.0.0.json)
+
+### Deferred axe rules
+
+Storybook's Vite setup now initializes axe-core and serializes its rules
+when the preview requests the rules module. The plugin reuses that
+module for subsequent loads. The ready-time work is smaller while the
+preview receives the same rule data.
+
+| Packed Core 5 project       | Warm preview (ms) | Cold preview (ms) | Warm wall to ready (ms) | Cold wall to ready (ms) |
+| --------------------------- | ----------------: | ----------------: | ----------------------: | ----------------------: |
+| Mixed Storybook             |           70 → 55 |           71 → 54 |               714 → 699 |               733 → 698 |
+| Large Twig Storybook        |           77 → 62 |           78 → 61 |               727 → 730 |               728 → 713 |
+| NASWA with generated output |           95 → 81 |           96 → 79 |               778 → 754 |               772 → 750 |
+
+The package installs and fixture contents were held fixed across the
+before and after runs. The only changed file in the Core archive was
+`.storybook/main-vite.js`. The large Twig warm wall median was 3 ms
+higher even though its reported preview median fell 15 ms. The benchmark
+ends before a browser asks for the deferred rule module.
+
+### Startup profile
+
+The slowest warm case was the Core 4 NASWA copy with generated output.
+The slowest cold case was the Core 4 NASWA copy from tracked files.
+These are main Node thread samples from separate cold profiled
+launches of those cases and the generated-output Core 5 comparison.
+Each package receives time from sampled leaf frames in that package.
+
+| Leaf package or boundary    | Core 4 generated (ms) | Core 4 tracked (ms) | Core 5 generated (ms) | Core 5 deferred (ms) |
+| --------------------------- | --------------------: | ------------------: | --------------------: | -------------------: |
+| Storybook                   |                 185.4 |               194.1 |                 105.2 |                 94.3 |
+| Vite                        |                  22.0 |                25.8 |                  33.2 |                 23.4 |
+| axe-core                    |                  11.3 |                11.3 |                  11.1 |            0 sampled |
+| Node synchronous boundaries |                 525.2 |               523.9 |                 418.1 |                428.2 |
+| Native and FFI boundaries   |                  11.2 |                 8.7 |                  15.0 |                 13.6 |
+| V8 idle                     |                  39.8 |                43.1 |                  25.3 |                 24.2 |
+
+The boundary samples are elapsed time and can include waiting. About
+388–398 ms of the baseline profiles were in synchronous Storybook
+package-manager probes before the manager and preview timers. Core 4
+also sampled about 98–107 ms waiting for Node's ESM loader worker.
+Axe rule construction, including its calls into axe-core, accounted for
+about 15 ms of the Core 5 baseline profile. A single profiled launch
+helps locate work. The unprofiled samples supply the median comparisons.
+
 ## Storybook Accessibility
 
-Core computes the default accessibility rule list in Node when it configures
-Storybook. The preview receives the rule data from Vite, and Storybook's
-accessibility addon loads the axe engine when it runs a scan. Projects can
-continue to override `parameters.a11y` in their preview configuration.
+Core computes the default accessibility rule list in Node when the preview
+first requests the rules from Vite. Storybook's accessibility addon loads
+the axe engine when it runs a scan. Projects can continue to override
+`parameters.a11y` in their preview configuration.
 
 ## Storybook Twig Imports
 
