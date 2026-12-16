@@ -689,7 +689,7 @@ describe('Storybook main config', () => {
     ]);
   });
 
-  it('serves the original axe rule list from the Storybook Vite virtual module', () => {
+  it('loads the original axe rule list only when the preview requests it', () => {
     const script = `
       const { createRequire } = await import('node:module');
       const { default: config } = await import('./.storybook/main.js');
@@ -698,10 +698,15 @@ describe('Storybook main config', () => {
       const plugin = finalConfig.plugins.find(({ name }) => name === 'emulsify-axe-rules');
       if (!plugin) throw new Error('The axe rules virtual module plugin is missing');
       const resolved = plugin.resolveId(id);
+      const requireFromPreview = createRequire(new URL('./.storybook/preview.js', import.meta.url));
+      const axePath = requireFromPreview.resolve('axe-core');
+      const unrelatedSource = plugin.load('axe-core');
+      const loadedBeforeRequest = Object.hasOwn(requireFromPreview.cache, axePath);
       const source = plugin.load(resolved);
+      const loadedAfterRequest = Object.hasOwn(requireFromPreview.cache, axePath);
       const { axeRules } = await import('data:text/javascript,' + encodeURIComponent(source));
 
-      const { getRules } = createRequire(new URL('./.storybook/preview.js', import.meta.url))('axe-core');
+      const { getRules } = requireFromPreview('axe-core');
       const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
       const expected = getRules().map((rule) =>
         tags.some((tag) => rule.tags.includes(tag))
@@ -713,7 +718,9 @@ describe('Storybook main config', () => {
         axeRules,
         expected,
         unrelatedResolution: plugin.resolveId('axe-core'),
-        unrelatedSource: plugin.load('axe-core'),
+        unrelatedSource,
+        loadedBeforeRequest,
+        loadedAfterRequest,
       }));
     `;
     const output = execFileSync(process.execPath, [
@@ -724,6 +731,8 @@ describe('Storybook main config', () => {
     const result = JSON.parse(output.toString());
 
     expect(result.resolved).toBe('\0virtual:emulsify-axe-rules');
+    expect(result.loadedBeforeRequest).toBe(false);
+    expect(result.loadedAfterRequest).toBe(true);
     expect(result.axeRules).toEqual(result.expected);
     expect(result.unrelatedResolution).toBeNull();
     expect(result.unrelatedSource).toBeNull();

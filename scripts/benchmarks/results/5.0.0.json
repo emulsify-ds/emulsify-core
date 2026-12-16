@@ -2037,6 +2037,297 @@
           }
         }
       }
+    },
+    "mixed-storybook/core5-defer-axe": {
+      "project": "core5",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.0",
+        "storybook": "11.0.5",
+        "core": "5.0.0"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 80,
+            "previewMs": 55,
+            "wallMs": 721.1222919999998
+          },
+          {
+            "managerMs": 75,
+            "previewMs": 53,
+            "wallMs": 691.368416
+          },
+          {
+            "managerMs": 76,
+            "previewMs": 55,
+            "wallMs": 707.6072909999998
+          },
+          {
+            "managerMs": 76,
+            "previewMs": 55,
+            "wallMs": 690.660292
+          },
+          {
+            "managerMs": 78,
+            "previewMs": 54,
+            "wallMs": 699.1579160000001
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 76,
+            "min": 75,
+            "max": 80
+          },
+          "previewMs": {
+            "median": 55,
+            "min": 53,
+            "max": 55
+          },
+          "wallMs": {
+            "median": 699.1579160000001,
+            "min": 690.660292,
+            "max": 721.1222919999998
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 74,
+            "previewMs": 52,
+            "wallMs": 699.1181670000005
+          },
+          {
+            "managerMs": 75,
+            "previewMs": 54,
+            "wallMs": 696.4772079999993
+          },
+          {
+            "managerMs": 76,
+            "previewMs": 55,
+            "wallMs": 698.1714169999996
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 75,
+            "min": 74,
+            "max": 76
+          },
+          "previewMs": {
+            "median": 54,
+            "min": 52,
+            "max": 55
+          },
+          "wallMs": {
+            "median": 698.1714169999996,
+            "min": 696.4772079999993,
+            "max": 699.1181670000005
+          }
+        }
+      }
+    },
+    "large-twig-storybook/core5-defer-axe": {
+      "project": "core5",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.0",
+        "storybook": "11.0.5",
+        "core": "5.0.0"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 76,
+            "previewMs": 60,
+            "wallMs": 722.719084
+          },
+          {
+            "managerMs": 87,
+            "previewMs": 60,
+            "wallMs": 733.9502920000002
+          },
+          {
+            "managerMs": 78,
+            "previewMs": 62,
+            "wallMs": 711.6279159999999
+          },
+          {
+            "managerMs": 77,
+            "previewMs": 62,
+            "wallMs": 729.7778749999998
+          },
+          {
+            "managerMs": 79,
+            "previewMs": 62,
+            "wallMs": 738.3896670000004
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 78,
+            "min": 76,
+            "max": 87
+          },
+          "previewMs": {
+            "median": 62,
+            "min": 60,
+            "max": 62
+          },
+          "wallMs": {
+            "median": 729.7778749999998,
+            "min": 711.6279159999999,
+            "max": 738.3896670000004
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 70,
+            "previewMs": 60,
+            "wallMs": 712.9697919999999
+          },
+          {
+            "managerMs": 73,
+            "previewMs": 61,
+            "wallMs": 713.0410000000002
+          },
+          {
+            "managerMs": 72,
+            "previewMs": 61,
+            "wallMs": 709.955833
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 72,
+            "min": 70,
+            "max": 73
+          },
+          "previewMs": {
+            "median": 61,
+            "min": 60,
+            "max": 61
+          },
+          "wallMs": {
+            "median": 712.9697919999999,
+            "min": 709.955833,
+            "max": 713.0410000000002
+          }
+        }
+      }
+    },
+    "naswa-generated/core5-defer-axe": {
+      "project": "core-5.0.0",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.0",
+        "storybook": "11.0.5",
+        "core": "5.0.0"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 99,
+            "previewMs": 80,
+            "wallMs": 750.432375
+          },
+          {
+            "managerMs": 102,
+            "previewMs": 81,
+            "wallMs": 769.6059579999999
+          },
+          {
+            "managerMs": 101,
+            "previewMs": 80,
+            "wallMs": 763.3696250000003
+          },
+          {
+            "managerMs": 105,
+            "previewMs": 85,
+            "wallMs": 753.761708
+          },
+          {
+            "managerMs": 101,
+            "previewMs": 82,
+            "wallMs": 751.9551669999996
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 101,
+            "min": 99,
+            "max": 105
+          },
+          "previewMs": {
+            "median": 81,
+            "min": 80,
+            "max": 85
+          },
+          "wallMs": {
+            "median": 753.761708,
+            "min": 750.432375,
+            "max": 769.6059579999999
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 91,
+            "previewMs": 79,
+            "wallMs": 744.9141250000002
+          },
+          {
+            "managerMs": 90,
+            "previewMs": 79,
+            "wallMs": 750.3090830000001
+          },
+          {
+            "managerMs": 98,
+            "previewMs": 80,
+            "wallMs": 760.4906249999995
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 91,
+            "min": 90,
+            "max": 98
+          },
+          "previewMs": {
+            "median": 79,
+            "min": 79,
+            "max": 80
+          },
+          "wallMs": {
+            "median": 750.3090830000001,
+            "min": 744.9141250000002,
+            "max": 760.4906249999995
+          }
+        }
+      }
     }
   }
 }
