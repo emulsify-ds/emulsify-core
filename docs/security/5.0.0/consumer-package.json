@@ -1,0 +1,8 @@
+{
+  "name": "core-audit-consumer",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@emulsify/core": "file:emulsify-core-5.0.0.tgz"
+  }
+}

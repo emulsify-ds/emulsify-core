@@ -23,6 +23,7 @@ questions, evidence, and next actions; its options are not support commitments.
 | [Develop Reporter](develop-reporter.md)                  | Reading `npm run develop` and `npm run build` output, project facts, compiled-file summaries, and verbosity controls.          |
 | [Dependency Contract](dependency-contract.md)            | Understanding why generated themes rely on Core runtime dependencies and npm hoisting.                                         |
 | [4.5.2 Dependency Review](dependency-review-4.5.2.md)    | Reviewing stable dependency updates, compatible major upgrades, and remaining upstream constraints.                            |
+| [5.0.0 Security Review](security-5.0.0.md)               | Reviewing packed consumer advisories, temporary exceptions, and the automated npm audit.                                       |
 | [4.5.0 Security Review](security-4.5.0.md)               | Reviewing the 4.5.0 dependency findings, install approvals, and historical evidence.                                           |
 | [Performance](performance.md)                            | Understanding sourcemaps, eager Twig imports, Tailwind scanning, copied files, and fixture validation.                         |
 | [Native Twig Extensions](native-twig-extensions.md)      | Using `bem()`, `add_attributes()`, Storybook `include()`/`source()`, and `switch/case/default/endswitch` in Twig.js.           |

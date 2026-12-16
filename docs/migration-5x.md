@@ -22,6 +22,23 @@ for the packages your project needs to keep, including the optional Docs pair.
 Regenerate the npm lockfile and rerun your build, Storybook, and test scripts
 after editing `package.json`.
 
+## Reading npm audit in an Emulsify project
+
+Run `npm audit` to include development dependencies. Compare it with
+`npm audit --omit=dev` to see what remains in the production dependency tree.
+When you list Core in `dependencies`, npm counts its build and test tools there
+even if your site serves only compiled CSS and JavaScript. Use
+`npm explain <package>` (for example, `npm explain glob`) to trace each
+installed version to the package that requested it.
+
+Review proposed changes before running [`npm audit fix --force`](https://docs.npmjs.com/cli/v12/commands/npm-audit/).
+It can go outside your declared ranges and downgrade a tool to an older
+release with a different dependency tree. A project-wide [npm override](https://docs.npmjs.com/cli/v12/configuring-npm/package-json/#overrides)
+such as `"glob": "^13.0.6"` also replaces Core's own `glob` 15 dependency
+with an unsupported major. Check the [Core 5 consumer review](security-5.0.0.md)
+and update the packages that introduce affected versions when compatible
+releases are available.
+
 ## Update your Jest environment
 
 Core now provides a Jest environment backed by jsdom 31 and drops its
