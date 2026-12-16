@@ -5,8 +5,6 @@
  * each individual plugin concern to focused internal modules.
  */
 
-import sassGlobImports from '@mlnop/vite-plugin-sass-glob-import';
-
 import { getPlatformAdapter } from '../platforms.js';
 import {
   isMirroredComponentPath,
@@ -25,6 +23,7 @@ import { stableWatchOutputPlugin } from './assets/stable-watch-output.js';
 import { svgSpriteFilePlugin } from './assets/svg-sprite.js';
 import { developReporterPlugin } from './reporter/index.js';
 import { requireContextCompatPlugin } from './require-context.js';
+import { sassGlobImports } from './sass-glob-import.js';
 import { virtualTwigExtensionInstallersPlugin } from './twig/extension-installers.js';
 import {
   emulsifyTwigModulePlugin,

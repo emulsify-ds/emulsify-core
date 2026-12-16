@@ -1,0 +1,367 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "@emulsify/core": {
+      "name": "@emulsify/core",
+      "severity": "moderate",
+      "isDirect": true,
+      "via": [
+        "@forumone/twig-drupal-filters",
+        "@vituum/vite-plugin-twig",
+        "jest",
+        "twig"
+      ],
+      "effects": [],
+      "range": ">=3.5.1",
+      "nodes": ["node_modules/@emulsify/core"],
+      "fixAvailable": false
+    },
+    "@forumone/twig-drupal-filters": {
+      "name": "@forumone/twig-drupal-filters",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": ["twig"],
+      "effects": ["@emulsify/core"],
+      "range": ">=4.0.0",
+      "nodes": ["node_modules/@forumone/twig-drupal-filters"],
+      "fixAvailable": false
+    },
+    "@jest/core": {
+      "name": "@jest/core",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": [
+        "@jest/reporters",
+        "@jest/transform",
+        "jest-config",
+        "jest-resolve-dependencies",
+        "jest-runner",
+        "jest-runtime",
+        "jest-snapshot"
+      ],
+      "effects": ["jest", "jest-cli"],
+      "range": ">=30.5.0",
+      "nodes": ["node_modules/@jest/core"],
+      "fixAvailable": false
+    },
+    "@jest/expect": {
+      "name": "@jest/expect",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": ["jest-snapshot"],
+      "effects": ["@jest/globals", "jest-circus"],
+      "range": ">=30.5.0",
+      "nodes": ["node_modules/@jest/expect"],
+      "fixAvailable": false
+    },
+    "@jest/globals": {
+      "name": "@jest/globals",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": ["@jest/expect"],
+      "effects": ["jest-runtime"],
+      "range": ">=30.5.0",
+      "nodes": ["node_modules/@jest/globals"],
+      "fixAvailable": false
+    },
+    "@jest/reporters": {
+      "name": "@jest/reporters",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": ["@jest/transform", "glob"],
+      "effects": ["@jest/core"],
+      "range": ">=30.5.0",
+      "nodes": ["node_modules/@jest/reporters"],
+      "fixAvailable": false
+    },
+    "@jest/transform": {
+      "name": "@jest/transform",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": ["babel-plugin-istanbul"],
+      "effects": [
+        "@jest/core",
+        "@jest/reporters",
+        "babel-jest",
+        "jest-runner",
+        "jest-runtime",
+        "jest-snapshot"
+      ],
+      "range": ">=30.5.0",
+      "nodes": ["node_modules/@jest/transform"],
+      "fixAvailable": false
+    },
+    "@vituum/vite-plugin-twig": {
+      "name": "@vituum/vite-plugin-twig",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": ["twig"],
+      "effects": ["@emulsify/core"],
+      "range": ">=2.0.0-next.1",
+      "nodes": ["node_modules/@vituum/vite-plugin-twig"],
+      "fixAvailable": false
+    },
+    "babel-jest": {
+      "name": "babel-jest",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": ["@jest/transform", "babel-plugin-istanbul"],
+      "effects": ["jest-config"],
+      "range": ">=30.5.0",
+      "nodes": ["node_modules/babel-jest"],
+      "fixAvailable": false
+    },
+    "babel-plugin-istanbul": {
+      "name": "babel-plugin-istanbul",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": ["test-exclude"],
+      "effects": ["@jest/transform", "babel-jest"],
+      "range": ">=8.0.0",
+      "nodes": ["node_modules/babel-plugin-istanbul"],
+      "fixAvailable": false
+    },
+    "glob": {
+      "name": "glob",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": [
+        {
+          "source": 1250742,
+          "name": "glob",
+          "dependency": "glob",
+          "title": "Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal",
+          "url": "https://github.com/advisories/GHSA-3g3m-2fjr-6pw4",
+          "severity": "moderate",
+          "cwe": ["CWE-400"],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": ">=9.0.0 <13.0.7"
+        },
+        {
+          "source": 1250818,
+          "name": "glob",
+          "dependency": "glob",
+          "title": "Glob : `ignore` patterns lack the braceExpandMax limit applied to `pattern`",
+          "url": "https://github.com/advisories/GHSA-qxr8-q827-836c",
+          "severity": "moderate",
+          "cwe": ["CWE-400", "CWE-405", "CWE-770"],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": ">=13.0.5 <=14.0.5"
+        },
+        {
+          "source": 1251594,
+          "name": "glob",
+          "dependency": "glob",
+          "title": "Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces",
+          "url": "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g",
+          "severity": "moderate",
+          "cwe": ["CWE-20", "CWE-693"],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": "<=14.0.5"
+        },
+        "minimatch"
+      ],
+      "effects": [
+        "@jest/reporters",
+        "jest-config",
+        "jest-runtime",
+        "test-exclude"
+      ],
+      "range": "<=14.0.5",
+      "nodes": [
+        "node_modules/@jest/reporters/node_modules/glob",
+        "node_modules/jest-config/node_modules/glob",
+        "node_modules/jest-runtime/node_modules/glob",
+        "node_modules/test-exclude/node_modules/glob"
+      ],
+      "fixAvailable": false
+    },
+    "jest": {
+      "name": "jest",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": ["@jest/core", "jest-cli"],
+      "effects": ["@emulsify/core"],
+      "range": ">=30.5.0",
+      "nodes": ["node_modules/jest"],
+      "fixAvailable": false
+    },
+    "jest-circus": {
+      "name": "jest-circus",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": ["@jest/expect", "jest-runtime", "jest-snapshot"],
+      "effects": ["jest-config"],
+      "range": ">=30.5.0",
+      "nodes": ["node_modules/jest-circus"],
+      "fixAvailable": false
+    },
+    "jest-cli": {
+      "name": "jest-cli",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": ["@jest/core", "jest-config"],
+      "effects": ["jest"],
+      "range": ">=30.5.0",
+      "nodes": ["node_modules/jest-cli"],
+      "fixAvailable": false
+    },
+    "jest-config": {
+      "name": "jest-config",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": ["babel-jest", "glob", "jest-circus", "jest-runner"],
+      "effects": ["@jest/core", "jest-cli"],
+      "range": ">=30.5.0",
+      "nodes": ["node_modules/jest-config"],
+      "fixAvailable": false
+    },
+    "jest-resolve-dependencies": {
+      "name": "jest-resolve-dependencies",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": ["jest-snapshot"],
+      "effects": ["@jest/core"],
+      "range": ">=30.5.0",
+      "nodes": ["node_modules/jest-resolve-dependencies"],
+      "fixAvailable": false
+    },
+    "jest-runner": {
+      "name": "jest-runner",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": ["@jest/transform", "jest-runtime"],
+      "effects": ["@jest/core", "jest-config"],
+      "range": ">=30.5.0",
+      "nodes": ["node_modules/jest-runner"],
+      "fixAvailable": false
+    },
+    "jest-runtime": {
+      "name": "jest-runtime",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": ["@jest/globals", "@jest/transform", "glob", "jest-snapshot"],
+      "effects": ["@jest/core", "jest-circus", "jest-runner"],
+      "range": ">=30.5.0",
+      "nodes": ["node_modules/jest-runtime"],
+      "fixAvailable": false
+    },
+    "jest-snapshot": {
+      "name": "jest-snapshot",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": ["@jest/transform"],
+      "effects": [
+        "@jest/core",
+        "@jest/expect",
+        "jest-circus",
+        "jest-resolve-dependencies",
+        "jest-runtime"
+      ],
+      "range": ">=30.5.0",
+      "nodes": ["node_modules/jest-snapshot"],
+      "fixAvailable": false
+    },
+    "minimatch": {
+      "name": "minimatch",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": [
+        {
+          "source": 1244623,
+          "name": "minimatch",
+          "dependency": "minimatch",
+          "title": "minimatch has potential denial of service via globparts amplification",
+          "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249",
+          "severity": "moderate",
+          "cwe": ["CWE-405"],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": ">=7.0.0 <11.0.1"
+        },
+        {
+          "source": 1251034,
+          "name": "minimatch",
+          "dependency": "minimatch",
+          "title": "minimatch: minimatch.escape() output matches more or less than the literal input",
+          "url": "https://github.com/advisories/GHSA-c859-jr93-m5j4",
+          "severity": "moderate",
+          "cwe": ["CWE-116"],
+          "cvss": {
+            "score": 5.4,
+            "vectorString": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N"
+          },
+          "range": ">=7.4.0 <=11.0.7"
+        }
+      ],
+      "effects": ["glob", "test-exclude", "twig"],
+      "range": "7.0.0 - 11.0.7",
+      "nodes": [
+        "node_modules/@jest/reporters/node_modules/minimatch",
+        "node_modules/@vituum/vite-plugin-twig/node_modules/minimatch",
+        "node_modules/jest-config/node_modules/minimatch",
+        "node_modules/jest-runtime/node_modules/minimatch",
+        "node_modules/test-exclude/node_modules/glob/node_modules/minimatch",
+        "node_modules/test-exclude/node_modules/minimatch",
+        "node_modules/twig/node_modules/minimatch"
+      ],
+      "fixAvailable": false
+    },
+    "test-exclude": {
+      "name": "test-exclude",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": ["glob", "minimatch"],
+      "effects": ["babel-plugin-istanbul"],
+      "range": ">=7.0.0",
+      "nodes": ["node_modules/test-exclude"],
+      "fixAvailable": false
+    },
+    "twig": {
+      "name": "twig",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": ["minimatch"],
+      "effects": [
+        "@emulsify/core",
+        "@forumone/twig-drupal-filters",
+        "@vituum/vite-plugin-twig"
+      ],
+      "range": ">=2.0.0",
+      "nodes": [
+        "node_modules/@vituum/vite-plugin-twig/node_modules/twig",
+        "node_modules/twig"
+      ],
+      "fixAvailable": false
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 22,
+      "high": 0,
+      "critical": 0,
+      "total": 22
+    },
+    "dependencies": {
+      "prod": 732,
+      "dev": 0,
+      "optional": 133,
+      "peer": 7,
+      "peerOptional": 0,
+      "total": 871
+    }
+  }
+}
