@@ -8,6 +8,7 @@
         "lint-js",
         "lint-styles",
         "test",
+        "test-skins",
         "a11y",
         "a11y-wcag22",
         "audit",
