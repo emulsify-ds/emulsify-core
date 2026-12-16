@@ -199,11 +199,16 @@ If your file exports the legacy `configOverrides` name, review those settings
 before exporting them as the default. The default export makes the settings
 take effect.
 
-Project addons are appended to the Emulsify Core defaults, so a project can add one addon without repeating `@storybook/addon-a11y`, `@storybook/addon-links`, or `@storybook/addon-themes`. Install a version of the addon that matches your project's Storybook version. For example, use the following to add Docs with Storybook 11.0.5.
+Project addons are appended to the Emulsify Core defaults, so a project can add
+one addon without repeating `@storybook/addon-a11y`, `@storybook/addon-links`,
+or `@storybook/addon-themes`. Choose additional addons that support Core's
+Storybook version.
 
-```sh
-npm install --save-dev --save-exact @storybook/addon-docs@11.0.5
-```
+For Docs, list both `@storybook/addon-docs` and `storybook` at Core's exact
+Storybook version in the project. The direct Storybook pin prevents npm from
+installing a second copy to satisfy the addon's peer range. Follow the
+[Docs installation steps](dependency-contract.md#optional-storybook-docs),
+then add the addon to the main override.
 
 ```js
 // config/emulsify-core/storybook/main.js

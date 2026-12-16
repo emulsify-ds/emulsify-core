@@ -28,6 +28,39 @@ tarball, rejects source-checkout resolution, and proves that
 Core's own `emulsify-audit` and `emulsify-audit-twig-stories` package
 executables remain separate commands with separate responsibilities.
 
+## What To Declare In A Project
+
+A project using Core's shared tooling under npm needs these entries in its
+`package.json`:
+
+- `@emulsify/core`.
+- `react` and `react-dom` when the project's own code imports React. Keep both
+  on the same supported major, 18 or 19.
+- The [optional Storybook Docs pair](#optional-storybook-docs) when the project
+  enables the Docs addon.
+- Packages the project's own code uses that Core does not provide.
+
+The `dependencies` in [Core's package.json](../package.json) list the tooling
+Core provides. For your installed version, check
+`node_modules/@emulsify/core/package.json`. npm exposes the shared tooling to
+project scripts through its [flat install layout](#installer-assumption).
+
+### Optional Storybook Docs
+
+To enable Docs, install both `@storybook/addon-docs` and `storybook` as
+project development dependencies. Pin both to the exact `storybook` version
+listed by the installed Core package. The Docs addon's Storybook peer range
+can otherwise lead npm to install a second Storybook version.
+
+Run this in the project after installing Core:
+
+```sh
+storybook_version=$(node -p "require('@emulsify/core/package.json').dependencies.storybook")
+npm install --save-dev --save-exact "storybook@$storybook_version" "@storybook/addon-docs@$storybook_version"
+```
+
+Enable Docs in the project's [Storybook main override](extension-points.md#storybook-main-overrides-and-addons).
+
 ## Executable Consumer Fixtures
 
 Run every packed-consumer check with:

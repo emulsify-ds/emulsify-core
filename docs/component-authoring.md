@@ -84,8 +84,8 @@ Everything else matching `*.js` or `*.jsx` under a component or global source
 root is compiled as an entry, so a helper module that should ship to the browser
 must not use one of the suffixes above. `*.doc.js`, `*.docs.js`, and their JSX
 equivalents stay available to Storybook when imported by a story, but are not
-compiled as standalone browser entries. This supports projects using
-`@storybook/addon-docs` without making Core depend on that addon.
+compiled as standalone browser entries. Projects can use these modules with
+the [optional Storybook Docs addon](dependency-contract.md#optional-storybook-docs).
 
 ## React Component Libraries
 
