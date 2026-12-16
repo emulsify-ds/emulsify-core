@@ -1,0 +1,15 @@
+{
+  "project": {
+    "platform": "drupal",
+    "name": "drupal-sdc-structure-implementations",
+    "machineName": "drupal_sdc_structure_implementations",
+    "singleDirectoryComponents": true
+  },
+  "variant": {
+    "structureImplementations": [
+      { "name": "components", "directory": "./src/components/" },
+      { "name": "base", "directory": "./src/base/" },
+      { "name": "layout", "directory": "./src/layout/" }
+    ]
+  }
+}

@@ -14,7 +14,7 @@ import {
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { globSync } from 'glob';
 import { safeExists } from '../config/vite/utils/fs-safe.js';
@@ -142,6 +142,98 @@ const releaseFixtures = [
       {
         pattern: 'components/card/card.css',
         strings: ['../../assets/images/', 'sourceMappingURL='],
+      },
+    ],
+  },
+  {
+    name: 'drupal-sdc-structure-implementations',
+    type: 'vite',
+    verify: assertSdcStructureChunks,
+    assert: [
+      'dist/js/card/card.js',
+      'dist/css/card/card.css',
+      'dist/components/card/card.twig',
+      'dist/components/card/_content.twig',
+      'dist/components/card/card.component.yml',
+      'dist/components/card/card.asset.txt',
+      'dist/js/src/base/theme/theme.js',
+      'dist/css/src/base/theme/theme.css',
+      'dist/css/src/layout/grid/grid.css',
+      'dist/layout/grid/grid.twig',
+      'dist/storybook/src/layout/grid/sb-grid.css',
+      'dist/assets/images/canonical.svg',
+      'dist/assets/images/bare.svg',
+      'dist/assets/images/relative.svg',
+      'components/card/card.js',
+      'components/card/card.css',
+      'components/card/card.twig',
+      'components/card/_content.twig',
+      'components/card/card.component.yml',
+      'components/card/card.asset.txt',
+    ],
+    reject: [
+      'components/card/card.doc.js',
+      'components/card/card.docs.js',
+      'components/card/carddoc.js',
+      'components/card/carddocs.js',
+      'components/card/card.css.map',
+      'components/card/card.js.map',
+      'components/theme',
+      'components/grid',
+      'components/base',
+      'components/layout',
+    ],
+    assertContent: [
+      {
+        pattern: 'components/card/card.css',
+        strings: [
+          '../../dist/assets/images/canonical.svg',
+          '../../dist/assets/images/canonical.svg?alias=variable#icon',
+          '../../dist/assets/images/canonical.svg?alias=literal#icon',
+          '../../dist/assets/images/canonical.svg?v=2',
+          '../../dist/assets/images/canonical.svg#icon',
+          '.card__spaced',
+          '../../dist/assets/images/bare.svg',
+          '../../dist/assets/images/relative.svg',
+        ],
+      },
+      {
+        pattern: 'dist/css/card/card.css',
+        strings: [
+          '../../assets/images/canonical.svg?alias=variable#icon',
+          '../../assets/images/canonical.svg?alias=literal#icon',
+          '../../assets/images/canonical.svg?v=2',
+          '../../assets/images/canonical.svg#icon',
+          '../../assets/images/bare.svg',
+          '../../assets/images/relative.svg',
+        ],
+      },
+      {
+        pattern: 'dist/css/src/base/theme/theme.css',
+        strings: [
+          '../../../../assets/images/canonical.svg?alias=variable#icon',
+          '../../../../assets/images/canonical.svg?alias=literal#icon',
+        ],
+      },
+      {
+        pattern: 'components/card/card.js',
+        strings: ['../../dist/assets/images/canonical.svg'],
+      },
+      {
+        pattern: 'dist/js/card/card.js',
+        strings: ['../../assets/images/canonical.svg'],
+      },
+    ],
+    rejectContent: [
+      rejectWrongAssetUrls('components/card/card.css'),
+      rejectWrongAssetUrls('dist/css/src/base/theme/theme.css'),
+      {
+        pattern: 'components/card/card.css',
+        strings: ['../../assets/images/', 'sourceMappingURL='],
+      },
+      {
+        pattern: 'components/card/card.js',
+        strings: ['sourceMappingURL='],
       },
     ],
   },
@@ -706,6 +798,42 @@ function assertNoContent(projectDir, assertions = []) {
   }
 }
 
+function assertSdcStructureChunks(projectDir) {
+  const cardEntries = ['components/card/card.js', 'dist/js/card/card.js'];
+  const chunks = [
+    {
+      name: 'card-shared',
+      marker: 'Drupal SDC shared chunk',
+      entries: [...cardEntries, 'dist/js/src/base/theme/theme.js'],
+    },
+    {
+      name: 'card-lazy',
+      marker: 'Drupal SDC lazy chunk',
+      entries: cardEntries,
+    },
+  ];
+
+  for (const { name, marker, entries } of chunks) {
+    const chunkPattern = `dist/assets/${name}-*.js`;
+    const [chunkPath] = globSync(chunkPattern, {
+      cwd: projectDir,
+      nodir: true,
+    });
+    if (!chunkPath) {
+      throw new Error(
+        `Expected fixture output pattern missing: ${chunkPattern}`,
+      );
+    }
+    assertContent(projectDir, [
+      { pattern: chunkPath, strings: [marker] },
+      ...entries.map((pattern) => ({
+        pattern,
+        strings: [relative(dirname(pattern), chunkPath).split(sep).join('/')],
+      })),
+    ]);
+  }
+}
+
 function formatBytes(bytes) {
   const units = ['B', 'KB', 'MB', 'GB'];
   let value = bytes;
@@ -747,6 +875,7 @@ function runViteFixture(fixture) {
     assertMissing(projectDir, fixture.reject);
     assertContent(projectDir, fixture.assertContent);
     assertNoContent(projectDir, fixture.rejectContent);
+    fixture.verify?.(projectDir);
     console.log(`✓ Vite fixture passed: ${fixture.name}`);
   } finally {
     rmSync(projectDir, { recursive: true, force: true });

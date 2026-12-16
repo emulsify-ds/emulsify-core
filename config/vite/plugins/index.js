@@ -16,6 +16,7 @@ import { cssAssetRebasePlugin } from './assets/css-asset-rebase.js';
 import { cssAssetUrlRelativizer } from './assets/css-asset-relativizer.js';
 import { developmentCssSourceMapPlugins } from './assets/development-source-maps.js';
 import { mirrorComponentsToRoot } from './assets/mirror-components.js';
+import { copyStructuredSdcComponents } from './assets/structured-sdc-copies.js';
 import { createSourceFileIndex } from './assets/source-file-index.js';
 import { stableWatchOutputPlugin } from './assets/stable-watch-output.js';
 import { svgSpriteFilePlugin } from './assets/svg-sprite.js';
@@ -147,6 +148,17 @@ export function makePlugins(env) {
     // Pair each direct stylesheet entry with its finalized watch-build asset.
     // This must run after URL rewriting and before stable-output comparison.
     developmentCssMaps.emit,
+
+    // Capture built CSS before stable watch output removes unchanged entries.
+    ...(structure.copyStructuredSdc
+      ? [
+          copyStructuredSdcComponents({
+            projectDir,
+            structure,
+            sourceFileIndex,
+          }),
+        ]
+      : []),
 
     // Last of the CSS chain: once the text is final, an unchanged stylesheet is
     // dropped rather than rewritten, so a watch rebuild does not send HMR
