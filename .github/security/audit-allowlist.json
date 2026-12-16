@@ -1,0 +1,47 @@
+[
+  {
+    "id": "GHSA-3g3m-2fjr-6pw4",
+    "package": "glob",
+    "reason": "Istanbul's test-exclude still resolves glob 10.5.0.",
+    "exposure": "An aborted walk can continue consuming resources. Core does not rely on cancellation to bound test discovery or coverage work.",
+    "upstream": "https://github.com/isaacs/node-glob/releases/tag/v14.0.6",
+    "owner": "Emulsify Core maintainers",
+    "expires": "2027-03-31"
+  },
+  {
+    "id": "GHSA-qxr8-q827-836c",
+    "package": "glob",
+    "reason": "Jest config, runtime and reporting still resolve glob 13.0.7.",
+    "exposure": "Large brace expansions in ignore patterns can consume excessive CPU. The affected Jest calls use project paths without ignore patterns.",
+    "upstream": "https://github.com/isaacs/node-glob/releases/tag/v14.0.6",
+    "owner": "Emulsify Core maintainers",
+    "expires": "2027-03-31"
+  },
+  {
+    "id": "GHSA-c6wh-w8c3-cv3g",
+    "package": "glob",
+    "reason": "Both Jest and Istanbul need glob 14.0.6 or later.",
+    "exposure": "Braces in the working directory or root can defeat absolute exclusions. Core does not use these exclusions as an access boundary.",
+    "upstream": "https://github.com/isaacs/node-glob/releases/tag/v14.0.6",
+    "owner": "Emulsify Core maintainers",
+    "expires": "2027-03-31"
+  },
+  {
+    "id": "GHSA-g3hv-75wg-m249",
+    "package": "minimatch",
+    "reason": "Jest, Istanbul and both Twig compiler versions still pull in affected minimatch versions.",
+    "exposure": "Untrusted patterns can exhaust resources at optimization level 2 or higher. Test and coverage inputs come from the checkout. Core does not run Twig's CLI compiler.",
+    "upstream": "https://www.npmjs.com/package/minimatch/v/11.0.8",
+    "owner": "Emulsify Core maintainers",
+    "expires": "2027-03-31"
+  },
+  {
+    "id": "GHSA-c859-jr93-m5j4",
+    "package": "minimatch",
+    "reason": "Jest, Istanbul and both Twig compiler versions need minimatch 11.0.8 or later or must drop it.",
+    "exposure": "Escaped literals can match unintended files. Core does not use minimatch.escape() to enforce access restrictions on user input.",
+    "upstream": "https://www.npmjs.com/package/minimatch/v/11.0.8",
+    "owner": "Emulsify Core maintainers",
+    "expires": "2027-03-31"
+  }
+]
