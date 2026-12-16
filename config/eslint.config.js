@@ -2,10 +2,25 @@
  * @file ESLint flat configuration for Emulsify Core.
  */
 
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import js from '@eslint/js';
 import importPlugin from 'eslint-plugin-import-x';
 import pluginSecurity from 'eslint-plugin-security';
 import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended';
+
+// Find the project's manifest when ESLint is run from a subdirectory.
+function projectPackageDirectory(cwd) {
+  let directory = cwd;
+  while (!existsSync(join(directory, 'package.json'))) {
+    const parent = dirname(directory);
+    if (parent === directory) return cwd;
+    directory = parent;
+  }
+  return directory;
+}
 
 export default [
   {
@@ -61,7 +76,15 @@ export default [
       'max-nested-callbacks': ['warn', 3],
       'import/extensions': 'off',
       'import/no-unresolved': 'off',
-      'import/no-extraneous-dependencies': 'warn',
+      'import/no-extraneous-dependencies': [
+        'warn',
+        {
+          packageDir: [
+            projectPackageDirectory(process.cwd()),
+            fileURLToPath(new URL('..', import.meta.url)),
+          ],
+        },
+      ],
       'import/no-mutable-exports': 'warn',
       // Preserve the shared defaults used before ESLint v10.
       'no-unassigned-vars': 'off',
