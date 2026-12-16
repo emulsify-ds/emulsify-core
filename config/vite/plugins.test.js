@@ -10,10 +10,6 @@ import { createDiagnosticsCollector } from './plugins/reporter/diagnostics.js';
 import { hasCycleFailure } from './plugins/reporter/render.js';
 import { makeEnv, makeTempProject, pluginNames } from './test-utils/plugins.js';
 
-jest.mock('@mlnop/vite-plugin-sass-glob-import', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ name: 'sass-glob-import' })),
-}));
 jest.mock('@vituum/vite-plugin-twig', () => ({
   __esModule: true,
   default: jest.fn(() => [
