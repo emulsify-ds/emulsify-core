@@ -16,16 +16,18 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'fs';
-import { basename, dirname, join, resolve } from 'path';
+import { basename, dirname, join, relative, resolve } from 'path';
 
 import { safeExists, safeReadJson } from '../../utils/fs-safe.js';
 import { resolvePackageVersion } from '../../utils/package-version.js';
+import { toPosixPath } from '../../utils/paths.js';
 import {
   isGeneratedSourceMap,
   rebaseSourceMapForMove,
 } from '../../utils/source-maps.js';
 import { bytesAlreadyOnDisk, filesHaveSameBytes } from './output-freshness.js';
 import { walkFiles } from './source-file-index.js';
+import { isStorybookOutput } from './storybook-output.js';
 
 const MIRROR_STATE_FILE = '.emulsify-mirror-state.json';
 
@@ -228,17 +230,27 @@ const warnOnInterruptedMirror = (markerFile) => {
 /**
  * Mirror built component files to the project root `./components/` directory.
  *
- * @param {{ enabled: boolean, projectDir: string, developmentBuild?: boolean, diagnostics?: object }} opts - Plugin options.
+ * @param {{
+ *   enabled: boolean,
+ *   projectDir: string,
+ *   isMirrored?: (fileName: string) => boolean,
+ *   overlappingSourceRoot?: string,
+ *   developmentBuild?: boolean,
+ *   diagnostics?: object
+ * }} opts - Plugin options.
  * @returns {import('vite').PluginOption} Drupal mirror plugin.
  */
 export function mirrorComponentsToRoot({
   enabled,
   projectDir,
+  isMirrored = () => enabled,
+  overlappingSourceRoot,
   developmentBuild = false,
   diagnostics,
 }) {
   let outDir = 'dist';
   let watching = Boolean(developmentBuild);
+  let ownsOutput = true;
   return {
     name: 'emulsify-mirror-components-to-root',
     apply: 'build',
@@ -246,9 +258,17 @@ export function mirrorComponentsToRoot({
     configResolved(cfg) {
       outDir = cfg.build?.outDir || 'dist';
       watching = Boolean(developmentBuild || cfg.build?.watch);
+      ownsOutput = !isStorybookOutput(cfg);
+    },
+    buildStart() {
+      if (!ownsOutput || !overlappingSourceRoot) return;
+      const root = toPosixPath(relative(projectDir, overlappingSourceRoot));
+      this.warn(
+        `Source root "./${root}" overlaps ./components. Keeping split output. Complete Drupal SDC directories need component sources outside ./components, for example in src/components.`,
+      );
     },
     writeBundle() {
-      if (!enabled) return;
+      if (!enabled || !ownsOutput) return;
       const markerFile = join(outDir, MIRROR_STATE_FILE);
       warnOnInterruptedMirror(markerFile);
 
@@ -265,7 +285,8 @@ export function mirrorComponentsToRoot({
       const distComponents = join(outDir, 'components');
       if (safeExists(distComponents)) {
         for (const srcFile of walkFiles(distComponents)) {
-          const relFromOutDir = srcFile.slice(join(outDir, '').length);
+          const relFromOutDir = toPosixPath(relative(outDir, srcFile));
+          if (!isMirrored(relFromOutDir)) continue;
           const destFile = join(projectDir, relFromOutDir);
 
           try {
@@ -302,9 +323,13 @@ export function mirrorComponentsToRoot({
       // remove maps left under components/ by an earlier watch session.
       if (!watching) {
         const rootComponents = join(projectDir, 'components');
-        for (const sourceMap of walkFiles(rootComponents).filter(
-          isGeneratedSourceMap,
-        )) {
+        for (const sourceMap of walkFiles(rootComponents)) {
+          if (
+            !isGeneratedSourceMap(sourceMap) ||
+            !isMirrored(toPosixPath(relative(projectDir, sourceMap)))
+          ) {
+            continue;
+          }
           try {
             unlinkSync(sourceMap);
             const parentDir = dirname(sourceMap);
