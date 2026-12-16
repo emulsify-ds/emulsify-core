@@ -509,8 +509,8 @@ describe('facts block', () => {
     expect(columns[0]).toBe(columns[1]);
   });
 
-  it('carries the write tally on the output row', () => {
-    const output = renderFacts({
+  it('carries the write tally and largest file on separate aligned rows', () => {
+    const rows = renderFacts({
       platform: 'drupal',
       inputRows,
       outDir: 'dist/',
@@ -520,12 +520,13 @@ describe('facts block', () => {
         largest: { fileName: 'style.css', bytes: 397312 },
       },
       styler: plain,
-    }).join('\n');
+    });
 
-    expect(output).toContain('41 files');
-    expect(output).toContain('1.0 MB');
-    expect(output).toContain('largest style.css 388 kB');
-    expect(output).not.toContain('total');
+    expect(rows.slice(-2)).toEqual([
+      '      output      dist/  41 files · 1.0 MB',
+      '                  largest  style.css  388 kB',
+    ]);
+    expect(rows.join('\n')).not.toContain('total');
   });
 
   it('names every final output destination for mirrored components', () => {
@@ -559,21 +560,13 @@ describe('facts block', () => {
       styler: plain,
     });
 
-    const output = rows.join('\n');
-
-    expect(rows.filter((line) => line.includes('output'))).toHaveLength(1);
-    expect(rows.find((line) => line.includes('dist/'))).toContain(
-      'largest global/style.css 388 kB',
-    );
-    expect(
-      rows.find(
-        (line) => line.includes('components/') && line.includes('largest'),
-      ),
-    ).toContain('largest card/card.js 128 kB');
-    expect(rows.find((line) => line.includes('total'))).toContain(
-      '41 files · 1.4 MB',
-    );
-    expect(output).not.toContain('largest components/card/card.js');
+    expect(rows.slice(-5)).toEqual([
+      '      output      dist/        9 files · 400 kB',
+      '                  largest  global/style.css  388 kB',
+      '                  components/  32 files · 1.0 MB',
+      '                  largest  card/card.js  128 kB',
+      '                  total        41 files · 1.4 MB',
+    ]);
   });
 
   it('aligns the packages row after the output total when supplied', () => {
@@ -599,11 +592,85 @@ describe('facts block', () => {
     expect(withoutPackages.at(-1)).toContain('total');
     expect(withPackages).toEqual([
       ...withoutPackages,
-      '      packages    3 packages · 96 kB · largest tom-select/dist/js/tom-select.complete.js 48 kB',
+      '      packages    3 packages · 96 kB',
+      '                  largest  tom-select/dist/js/tom-select.complete.js  48 kB',
     ]);
-    expect(withPackages.at(-1).indexOf('3 packages')).toBe(
+    expect(withPackages.at(-2).indexOf('3 packages')).toBe(
       withPackages[0].indexOf('Drupal'),
     );
+  });
+
+  it.each([48, 49])(
+    'shortens a nested path only beyond 48 characters (length %i)',
+    (length) => {
+      const fileName = `js/${'x'.repeat(length - 11)}/file.js`;
+      const rows = renderFacts({
+        write: { fileCount: 1, totalBytes: 5, largest: { fileName, bytes: 5 } },
+        styler: plain,
+      });
+
+      const expected = length === 48 ? fileName : 'js/…/file.js';
+      expect(rows.at(-1)).toBe(`                  largest  ${expected}  5 B`);
+    },
+  );
+
+  it.each([
+    [true, '…'],
+    [false, '...'],
+  ])('keeps the scoped package name with unicode=%s', (unicode, ellipsis) => {
+    const lines = renderSummary({
+      snapshot: emptySnapshot(),
+      unicode,
+      styler: plain,
+      packageSummary: {
+        packageCount: 1,
+        totalBytes: 1024,
+        largest: {
+          fileName: '@example/widgets/release/deeply/nested/target/large.js',
+          bytes: 1024,
+        },
+      },
+    });
+
+    expect(lines).toContain(
+      `                  largest  @example/widgets/${ellipsis}/large.js  1 kB`,
+    );
+  });
+
+  it('keeps a long file name intact when there is no middle directory', () => {
+    const fileName = `${'x'.repeat(45)}.css`;
+    const rows = renderFacts({
+      write: { fileCount: 1, totalBytes: 5, largest: { fileName, bytes: 5 } },
+      styler: plain,
+    });
+
+    expect(rows.at(-1)).toBe(`                  largest  ${fileName}  5 B`);
+  });
+
+  it('keeps the original path if the ellipsis would make it longer', () => {
+    const fileName = `js/x/${'x'.repeat(42)}.css`;
+    const rows = renderFacts({
+      write: { fileCount: 1, totalBytes: 5, largest: { fileName, bytes: 5 } },
+      unicode: false,
+      styler: plain,
+    });
+
+    expect(rows.at(-1)).toBe(`                  largest  ${fileName}  5 B`);
+  });
+
+  it('keeps the verbose listing path in full', () => {
+    const fileName = 'js/src/storybook/welcome/a-very-long-welcome-cover.js';
+    const lines = renderSummary({
+      snapshot: emptySnapshot(),
+      write: { fileCount: 1, totalBytes: 5, largest: { fileName, bytes: 5 } },
+      outputFiles: [{ fileName, bytes: 5 }],
+      styler: plain,
+    });
+
+    expect(lines).toContain(
+      '                  largest  js/…/a-very-long-welcome-cover.js  5 B',
+    );
+    expect(lines.join('\n')).toContain(fileName);
   });
 
   it('states the output directory before the first build has written', () => {

@@ -59,7 +59,8 @@ describe('one-shot reporting', () => {
     const output = lines.join('\n');
     expect(output).toContain('core 4.2.1');
     expect(output).toContain('output');
-    expect(output).toContain('1 file · 5 B · largest theme.js 5 B');
+    expect(lines).toContain('      output      dist/  1 file · 5 B');
+    expect(lines).toContain('                  largest  theme.js  5 B');
     expect(output).toContain('✓ built in 0ms');
     expect(output).not.toContain('watching');
   });

@@ -145,7 +145,11 @@ describe('develop reporter plugin gating', () => {
     expect(output).toContain('Drupal');
     expect(output).toContain('src/components/');
     expect(output).toContain('28 entries');
-    expect(output).toContain('2 files · 15 B · largest card.js 10 B');
+    const outputIndex = lines.findIndex((line) => line.includes('2 files'));
+    expect(lines.slice(outputIndex, outputIndex + 2)).toEqual([
+      '      output      dist/  2 files · 15 B',
+      '                  largest  card.js  10 B',
+    ]);
     expect(output).not.toContain('watching');
   });
 
@@ -268,16 +272,13 @@ describe('develop reporter output', () => {
     );
 
     const outputIndex = lines.findIndex((line) => line.includes('output'));
-    const outputLines = lines.slice(outputIndex, outputIndex + 3);
-
-    expect(outputLines[0]).toContain(
-      'dist/        2 files · 6 B · largest global/style.css 4 B',
-    );
-    expect(outputLines[1]).toContain(
-      'components/  2 files · 15 B · largest card/card.js 10 B',
-    );
-    expect(outputLines[2]).toContain('total        4 files · 21 B');
-    expect(outputLines[2]).not.toContain('largest');
+    expect(lines.slice(outputIndex, outputIndex + 5)).toEqual([
+      '      output      dist/        2 files · 6 B',
+      '                  largest  global/style.css  4 B',
+      '                  components/  2 files · 15 B',
+      '                  largest  card/card.js  10 B',
+      '                  total        4 files · 21 B',
+    ]);
   });
 
   it('names the watched sources, not the output directory', () => {
@@ -535,11 +536,12 @@ describe('develop reporter output', () => {
     plugin.buildStart();
     writeBundle(plugin, {}, bundle);
 
-    expect(lines.join('\n')).toContain(
-      '3 files · 160 B · largest card.js 20 B',
-    );
-    expect(lines.filter((line) => line.includes('packages'))).toEqual([
-      '      packages    2 packages · 140 B · largest storybook/assets/font.woff2 80 B',
+    const outputIndex = lines.findIndex((line) => line.includes('3 files'));
+    expect(lines.slice(outputIndex, outputIndex + 4)).toEqual([
+      '      output      dist/  3 files · 160 B',
+      '                  largest  card.js  20 B',
+      '      packages    2 packages · 140 B',
+      '                  largest  storybook/assets/font.woff2  80 B',
     ]);
     expect(readModules).toHaveBeenCalled();
 

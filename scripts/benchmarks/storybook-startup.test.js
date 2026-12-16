@@ -46,6 +46,19 @@ it('normalizes pretty-hrtime output from submillisecond through minute timings',
   });
 });
 
+it('reads timings folded into the Core ready headline', () => {
+  expect(
+    parseStartupTimings(
+      '  ✓ storybook ready · manager 1.04s · preview 340ms\n',
+    ),
+  ).toEqual({ managerMs: 1040, previewMs: 340 });
+  expect(
+    parseStartupTimings(
+      '  \u001B[33m! storybook ready\u001B[0m · manager 62.30s · preview 500ms · port 6006 in use, using 6007\n',
+    ),
+  ).toEqual({ managerMs: 62300, previewMs: 500 });
+});
+
 it('rejects incomplete timing and smoke-test success without metrics', () => {
   expect(parseStartupTimings('101 ms for manager\n')).toBeNull();
   expect(parseStartupTimings('Smoke tests passed, exiting.\n')).toBeNull();
