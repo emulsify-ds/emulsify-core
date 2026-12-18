@@ -94,7 +94,7 @@ export const isComponentMetadataFile = (filePath) =>
  * @returns {boolean} TRUE for non-code source assets.
  */
 export const isStaticSourceAsset = (filePath) =>
-  !/\.([cm]?[jt]sx?|scss|twig|map|php\d?|phtml|inc|module|theme|install|profile|engine)$/i.test(
+  !/\.([cm]?[jt]sx?|scss|twig|mdx|map|php\d?|phtml|inc|module|theme|install|profile|engine)$/i.test(
     filePath,
   ) && !isComponentMetadataFile(filePath);
 
@@ -170,8 +170,13 @@ export function createSourceFileIndex(structure) {
   const build = () => {
     if (indexedFiles) return indexedFiles;
 
+    const roots = new Set(
+      structure.componentRootRecords.map((root) => root.directory),
+    );
     componentFilesArr = structure.componentRootRecords.flatMap((root) =>
-      indexRoot(root, 'component'),
+      indexRoot(root, 'component', {
+        shouldSkipDir: (directory) => roots.has(directory),
+      }),
     );
     globalFilesArr = structure.globalRootRecords.flatMap((root) => {
       const skipRoots = globalTraversalSkipRoots(

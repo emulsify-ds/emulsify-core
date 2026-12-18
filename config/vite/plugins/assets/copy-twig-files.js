@@ -71,19 +71,15 @@ export function copyTwigFilesPlugin({
         continue;
       }
 
-      plan.push({
-        absPath: file.absPath,
-        relDest: copiedComponentOutputPath(file.absPath, structure),
-      });
+      const relDest = copiedComponentOutputPath(file.absPath, structure);
+      if (relDest) plan.push({ absPath: file.absPath, relDest });
     }
 
     for (const file of sourceFileIndex.globalFiles()) {
       if (!file.absPath.endsWith('.twig')) continue;
 
-      plan.push({
-        absPath: file.absPath,
-        relDest: copiedGlobalOutputPath(file.absPath, structure),
-      });
+      const relDest = copiedGlobalOutputPath(file.absPath, structure);
+      if (relDest) plan.push({ absPath: file.absPath, relDest });
     }
 
     return plan;

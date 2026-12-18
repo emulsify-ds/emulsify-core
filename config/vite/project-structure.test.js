@@ -123,6 +123,44 @@ describe('resolveProjectStructure', () => {
     expect(structure.assetRoots).toEqual([join(env.projectDir, 'src/assets')]);
   });
 
+  it('keeps Storybook-only files out of Drupal SDC discovery and staging', () => {
+    const env = makeEnv();
+    const directory = join(env.srcDir, 'components');
+    const card = join(directory, 'card');
+    const demo = join(directory, 'demo');
+    mkdirSync(card);
+    mkdirSync(demo);
+    writeFileSync(join(card, 'card.component.yml'), 'name: Card');
+    writeFileSync(join(demo, 'demo.component.yml'), 'name: Demo');
+    const structure = resolveProjectStructure({
+      ...env,
+      SDC: true,
+      platformAdapter: getPlatformAdapter('drupal'),
+      structureImplementations: [
+        {
+          name: 'components',
+          directory,
+          storybook: ['demo/*.component.yml', './card/sample.*'],
+        },
+      ],
+    });
+
+    expect(structure.storyRoots).toContain(directory);
+    expect(structure.namespaceRoots.components).toBe(directory);
+    expect(
+      copiedComponentOutputPath(join(card, 'sample.twig'), structure),
+    ).toBeNull();
+    expect(
+      compiledAssetOutputPath(join(card, 'sample.js'), 'js', structure, env),
+    ).toBe('storybook/components/card/sample');
+    expect(
+      compiledAssetOutputPath(join(demo, 'demo.js'), 'js', structure, env),
+    ).toBe('js/demo/demo');
+    expect(
+      isMirroredComponentPath('components/demo/demo.twig', structure),
+    ).toBe(false);
+  });
+
   it('routes component YAML, Twig, CSS and JavaScript together across declared roots', () => {
     const env = makeEnv();
     const components = join(env.srcDir, 'components');
@@ -249,10 +287,7 @@ describe('resolveProjectStructure', () => {
       readFileSync(join(env.projectDir, 'dist/js/card/card.js'), 'utf8'),
     ).toContain('window.sdcSource');
     expect(
-      readFileSync(
-        join(env.projectDir, 'dist/js/src/components/banner/banner.js'),
-        'utf8',
-      ),
+      readFileSync(join(env.projectDir, 'dist/extra/banner/banner.js'), 'utf8'),
     ).toContain('window.sdcSource');
     expect(build.stderr.match(/Keeping split output/g)).toHaveLength(1);
     expect(build.stderr).toContain('Source root "./components"');

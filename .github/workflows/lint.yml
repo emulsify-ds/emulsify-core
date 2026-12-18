@@ -120,6 +120,7 @@ jobs:
       matrix:
         fixture:
           - drupal-sdc-src-components
+          - drupal-sdc-structure-implementations
           - no-platform-src-components
           - drupal-sdc-non-self-contained-output
           - non-self-contained-src-assets
@@ -128,6 +129,7 @@ jobs:
           - wordpress-src-components
           - legacy-components
           - structure-implementations
+          - storybook-only-root
           - mixed-storybook
           - large-twig-storybook
     steps:

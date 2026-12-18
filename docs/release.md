@@ -213,6 +213,8 @@ first-class Sass/CSS aliases while separately exercising repairs for legacy
 bare and wrong-depth forms:
 
 - `drupal-sdc-src-components` builds Drupal SDC component sources and verifies mirrored root `components/` output while rejecting stale `dist/components/` component files.
+- `drupal-sdc-structure-implementations` checks named roots, shared chunks,
+  and a Storybook-only catalog. Only the mirrored components remain after staging.
 - `no-platform-src-components` verifies `none` platform output stays in `dist/` and rejects Drupal globals such as `window.Drupal`, `Drupal.behaviors`, and `attachBehaviors` in emitted JavaScript.
 - `drupal-sdc-non-self-contained-output` verifies that
   `assets.selfContainedOutput: false` removes project-asset copies and keeps
@@ -225,7 +227,7 @@ bare and wrong-depth forms:
 - `asset-rebase-disabled` verifies that `assets.rebase: false` keeps Vite's
   emitted asset copies and leaves repairable CSS URLs unchanged.
 - `wordpress-src-components` verifies the WordPress adapter keeps global assets
-  under `dist/global`, component output under `dist/components`, avoids root
+  under their own `dist/<root>/`, component output under `dist/components`, avoids root
   `components/` mirroring, rejects Drupal globals in emitted JavaScript, and
   emits self-contained asset copies with repaired CSS URL depth.
 - `legacy-components` verifies that projects using the legacy `components/`
@@ -233,6 +235,9 @@ bare and wrong-depth forms:
   self-contained asset copies and repaired bare and wrong-depth CSS URLs.
 - `structure-implementations` verifies custom structure mappings for component
   JavaScript, CSS, Twig, Storybook CSS, foundation assets, and design tokens.
+- `storybook-only-root` checks the entire output tree for named roots, including
+  a Storybook-only root. Only its compiled styles and scripts appear under
+  `dist/storybook/`, and the application receives no MDX.
 - `mixed-storybook` first verifies that Twig stories using `renderTwig()`,
   React stories, and autonomous custom-element stories build together. It then
   serves that built Storybook in headless Chromium and exercises real

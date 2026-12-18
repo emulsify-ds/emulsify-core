@@ -142,11 +142,11 @@ describe('buildInputs structure outputs', () => {
     });
 
     expect(buildRelativeInputs(ctx)).toMatchInlineSnapshot(`
-{
-  "components/card/card": "src/components/card/card.js",
-  "components/card/card__style": "src/components/card/card.scss",
-}
-`);
+      {
+        "components/card/card": "src/components/card/card.js",
+        "components/card/card__style": "src/components/card/card.scss",
+      }
+    `);
   });
 
   it('preserves none-platform output for src/components projects', () => {
@@ -166,14 +166,14 @@ describe('buildInputs structure outputs', () => {
     });
 
     expect(buildRelativeInputs(ctx)).toMatchInlineSnapshot(`
-{
-  "components/card/css/card": "src/components/card/card.scss",
-  "components/card/js/card": "src/components/card/card.js",
-  "global/base/css/base": "src/base/base.scss",
-  "global/base/js/base": "src/base/base.js",
-  "storybook/components/card/cl-card": "src/components/card/cl-card.scss",
-}
-`);
+      {
+        "base/base": "src/base/base.js",
+        "base/base__style": "src/base/base.scss",
+        "components/card/css/card": "src/components/card/card.scss",
+        "components/card/js/card": "src/components/card/card.js",
+        "storybook/components/card/cl-card__style": "src/components/card/cl-card.scss",
+      }
+    `);
   });
 
   it('excludes singular and plural JS documentation files', () => {
@@ -192,10 +192,10 @@ describe('buildInputs structure outputs', () => {
     });
 
     expect(buildRelativeInputs(ctx)).toMatchInlineSnapshot(`
-{
-  "components/card/js/Card": "src/components/card/Card.jsx",
-}
-`);
+      {
+        "components/card/js/Card": "src/components/card/Card.jsx",
+      }
+    `);
   });
 
   it('builds JSX component entries with Drupal SDC output keys', () => {
@@ -207,10 +207,10 @@ describe('buildInputs structure outputs', () => {
     });
 
     expect(buildRelativeInputs(ctx)).toMatchInlineSnapshot(`
-{
-  "components/card/Card": "src/components/card/Card.jsx",
-}
-`);
+      {
+        "components/card/Card": "src/components/card/Card.jsx",
+      }
+    `);
   });
 
   it('excludes JSX story, component, minified, and test files', () => {
@@ -220,10 +220,10 @@ describe('buildInputs structure outputs', () => {
     });
 
     expect(buildRelativeInputs(ctx)).toMatchInlineSnapshot(`
-{
-  "components/card/js/Card": "src/components/card/Card.jsx",
-}
-`);
+      {
+        "components/card/js/Card": "src/components/card/Card.jsx",
+      }
+    `);
   });
 
   it('excludes singular and plural JSX documentation files', () => {
@@ -247,15 +247,83 @@ describe('buildInputs structure outputs', () => {
     });
 
     expect(buildRelativeInputs(ctx)).toMatchInlineSnapshot(`
-{
-  "components/card/css/card": "components/card/card.scss",
-  "components/card/js/card": "components/card/card.js",
-  "storybook/card/sb-card": "components/card/sb-card.scss",
-}
-`);
+      {
+        "components/card/css/card": "components/card/card.scss",
+        "components/card/js/card": "components/card/card.js",
+        "storybook/components/card/sb-card__style": "components/card/sb-card.scss",
+      }
+    `);
   });
 
-  it('preserves structureImplementation entry output paths', () => {
+  it('routes scripts and styles by the innermost named root without losing same-name entries', () => {
+    projectDir = makeTempProject();
+    const ctx = buildContext(projectDir, {
+      structureImplementations: [
+        {
+          name: 'layout',
+          directory: 'app/design',
+          storybook: ['docs/**/*', 'guide.*', 'unused'],
+        },
+        { name: 'preview', directory: 'app/design/demo', storybook: true },
+      ],
+      componentFilePaths: [
+        'app/design/grid.js',
+        'app/design/grid.scss',
+        'app/design/docs/module.jsx',
+        'app/design/guide.scss',
+        'app/design/demo/tile.js',
+        'app/design/demo/tile.scss',
+        'app/design/demo/tile.stories.js',
+        'app/design/demo/_partial.scss',
+        'app/design/cl-theme.js',
+        'app/design/sb-panel.scss',
+      ],
+    });
+    expect(buildRelativeInputs(ctx)).toEqual({
+      'layout/grid': 'app/design/grid.js',
+      'layout/grid__style': 'app/design/grid.scss',
+      'storybook/layout/docs/module': 'app/design/docs/module.jsx',
+      'storybook/layout/guide__style': 'app/design/guide.scss',
+      'storybook/preview/tile': 'app/design/demo/tile.js',
+      'storybook/preview/tile__style': 'app/design/demo/tile.scss',
+      'storybook/layout/cl-theme': 'app/design/cl-theme.js',
+      'storybook/layout/sb-panel__style': 'app/design/sb-panel.scss',
+    });
+  });
+
+  it('keeps distinct root names and filenames with dots and spaces', () => {
+    projectDir = makeTempProject();
+    const ctx = buildContext(projectDir, {
+      structureImplementations: [{ name: 'design.core', directory: 'src/ui' }],
+      componentFilePaths: [
+        'src/ui/type.print.scss',
+        'src/ui/typeprint.scss',
+        'src/ui/large text/sb-type.js',
+      ],
+    });
+    expect(buildRelativeInputs(ctx)).toEqual({
+      'design.core/type.print__style': 'src/ui/type.print.scss',
+      'design.core/typeprint__style': 'src/ui/typeprint.scss',
+      'storybook/design.core/large text/sb-type':
+        'src/ui/large text/sb-type.js',
+    });
+  });
+
+  it('uses the discovered directory as the root in a fallback project', () => {
+    projectDir = makeTempProject();
+    const ctx = buildContext(projectDir, {
+      globalFilePaths: [
+        'src/typography/sub/type.scss',
+        'src/layout/grid/sb-demo.js',
+      ],
+    });
+    expect(buildRelativeInputs(ctx)).toEqual({
+      'typography/sub/type__style': 'src/typography/sub/type.scss',
+      'storybook/layout/grid/sb-demo': 'src/layout/grid/sb-demo.js',
+    });
+  });
+
+  it('routes declared component entries separately from other named roots', () => {
     projectDir = makeTempProject();
     const ctx = buildContext(projectDir, {
       platform: 'drupal',
@@ -276,14 +344,14 @@ describe('buildInputs structure outputs', () => {
     });
 
     expect(buildRelativeInputs(ctx)).toMatchInlineSnapshot(`
-{
-  "css/button/button": "src/components/button/button.scss",
-  "css/src/foundation/colors/colors": "src/foundation/colors/colors.scss",
-  "js/button/button": "src/components/button/button.js",
-  "js/src/foundation/colors/colors": "src/foundation/colors/colors.js",
-  "storybook/src/components/button/cl-button": "src/components/button/cl-button.scss",
-  "storybook/src/layout/grid/sb-grid": "src/layout/grid/sb-grid.scss",
-}
-`);
+      {
+        "css/button/button": "src/components/button/button.scss",
+        "foundation/colors/colors": "src/foundation/colors/colors.js",
+        "foundation/colors/colors__style": "src/foundation/colors/colors.scss",
+        "js/button/button": "src/components/button/button.js",
+        "storybook/components/button/cl-button__style": "src/components/button/cl-button.scss",
+        "storybook/layout/grid/sb-grid__style": "src/layout/grid/sb-grid.scss",
+      }
+    `);
   });
 });

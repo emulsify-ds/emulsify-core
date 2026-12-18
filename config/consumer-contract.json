@@ -30,7 +30,7 @@
       "assert": [
         "dist/components/card/js/card.js",
         "dist/components/card/css/card.css",
-        "dist/global/contract/css/normalize.css"
+        "dist/contract/normalize.css"
       ]
     },
     "wordpress-twig": {

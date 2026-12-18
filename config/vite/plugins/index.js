@@ -5,9 +5,11 @@
  * each individual plugin concern to focused internal modules.
  */
 
+import { resolve } from 'path';
 import { getPlatformAdapter } from '../platforms.js';
 import {
   isMirroredComponentPath,
+  isStorybookSource,
   resolveProjectStructure,
 } from '../project-structure.js';
 import { toPosixPath } from '../utils/paths.js';
@@ -113,6 +115,9 @@ export function makePlugins(env) {
         'src/**/icons/**/*.svg',
       ],
       symbolId: '[name]',
+      filter: (file) =>
+        env.isStorybookBuild ||
+        !isStorybookSource(resolve(projectDir, file), structure),
     }),
 
     // Sass glob imports preserve existing component stylesheet patterns.
@@ -177,6 +182,8 @@ export function makePlugins(env) {
     // Copy every non-code asset under src with the same routing.
     copyAllSrcAssetsPlugin({
       structure,
+      unchangedOutputs,
+      publishedAssetSources,
       sourceFileIndex,
       diagnostics: env.diagnostics,
       outputChanges: copiedOutputChanges,

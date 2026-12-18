@@ -4,34 +4,27 @@
  * Builds a keyed input map (for `build.rollupOptions.input`) where the map key
  * encodes the final folder inside the Vite outDir (default `dist/`).
  *
- * Modern projects:
- *   - Global/base assets -> "global/..."
- *   - Component assets   -> "components/..." (or mirrored to ./components when Drupal)
- *   - SDC=true removes the injected "/css" or "/js" bucket
- *
- * Component Structure Overrides projects (project.emulsify.json: variant.structureImplementations):
- *   - Only compile JS/SCSS.
- *   - Drupal SDC entries -> "components/<relative-without-ext>"
- *   - Other JS/CSS -> "js|css/<relative-without-ext>"
- *   - Twig/assets copying is handled by plugins using the same structure model.
- *   - cl-* / sb-* SCSS -> "storybook/<path-without-ext>"
+ * Named and fallback global roots emit styles and scripts side by side.
+ * Component entries keep their platform buckets or Drupal staging paths.
+ * Storybook-only entries use storybook/<root>/<path>.
  */
 
 import fs from 'fs';
 import { basename, resolve } from 'path';
 import {
   compiledAssetOutputPath,
-  isMirroredComponentPath,
   resolveProjectStructure,
-  storybookStyleOutputPath,
 } from './project-structure.js';
 import { createSourceFileIndex } from './plugins/assets/source-file-index.js';
 import { replaceLastSlash, toPosixPath } from './utils/paths.js';
 
 export { replaceLastSlash, toPosixPath };
 
-/** Remove characters that would confuse Rollup naming or file systems. */
-export const sanitizePath = (s) => s.replace(/[^a-zA-Z0-9/_-]/g, '');
+/** Preserve valid directory and file names without allowing path traversal. */
+export const sanitizePath = (key) =>
+  key.split('/').some((segment) => ['.', '..', ''].includes(segment))
+    ? ''
+    : key;
 
 /**
  * @typedef {Object} BuildContext
@@ -71,45 +64,13 @@ const entryPath = (entry) =>
  * Authoring-only siblings never become build entries: stories, documentation
  * modules, component metadata, pre-minified bundles, and tests.
  */
-const isJavaScriptEntry = (entry) => {
-  const filePath = entryPath(entry);
-  return (
-    /\.jsx?$/.test(filePath) &&
-    !/\.(stories|docs?|component|min|test)\.jsx?$/.test(filePath)
-  );
-};
-
-/** Determine whether a file should be compiled as a regular SCSS entry. */
-const isScssEntry = (entry) => {
-  const filePath = entryPath(entry);
-  const name = basename(filePath);
-  return (
-    /\.scss$/.test(name) &&
-    !name.startsWith('_') &&
-    !name.startsWith('cl-') &&
-    !name.startsWith('sb-')
-  );
-};
-
-/** Determine whether a file should be emitted under the Storybook style path. */
-const isStorybookScssEntry = (entry) => {
-  const filePath = entryPath(entry);
-  return /\.scss$/.test(filePath) && /(?:cl-|sb-)/.test(basename(filePath));
-};
-
-/* -------------------------------------------------------------------------- */
-/* Inputs builder                                                             */
-/* -------------------------------------------------------------------------- */
+const isJavaScriptEntry = (filePath) =>
+  /\.jsx?$/.test(filePath) &&
+  !/\.(stories|docs?|component|min|test)\.jsx?$/.test(filePath);
 
 /**
- * Build the Rollup/Vite input map.
- *
- * Keys are paths **relative to outDir**, without extensions. Examples:
- *   - "global/layout/css/layout"
- *   - "components/accordion/js/accordion" (or without "/js" when SDC=true)
- *
- * For Component Structure Overrides (variant.structureImplementations present),
- * JS/CSS keys use dist buckets or the Drupal SDC component staging path.
+ * Build the Rollup/Vite input map. Entry keys are relative to outDir and
+ * omit extensions. Stylesheets can use a temporary __style suffix.
  *
  * @param {BuildContext} ctx
  * @returns {Record<string, string>}
@@ -129,81 +90,16 @@ export function buildInputs(ctx) {
    */
   const add = (key, abs) => {
     if (!key) return;
-    const posixKey = toPosixPath(key);
-    const clean = (
-      structure.sdcDirectories && isMirroredComponentPath(posixKey, structure)
-        ? posixKey
-        : sanitizePath(posixKey)
-    ).replace(/^\/+/, '');
-    if (!clean) return;
-    safeSetKey(inputs, clean, abs);
+    safeSetKey(inputs, sanitizePath(toPosixPath(key)), abs);
   };
 
-  /* ------------------------------------------------------------------------ */
-  /* STRUCTURE OVERRIDES BRANCH                                               */
-  /* ------------------------------------------------------------------------ */
-  if (structure.structureOverrides) {
-    // Gather JS and SCSS from each declared variant root directory.
-    const componentFiles = sourceFileIndex.componentFiles();
-    const jsFiles = componentFiles.filter(isJavaScriptEntry);
-    const scssFiles = componentFiles.filter(isScssEntry);
-    const storybookScss = componentFiles.filter(isStorybookScssEntry);
-
-    // The shared routing keeps Drupal SDC files beside their component.
-    for (const entry of jsFiles) {
-      const file = entryPath(entry);
+  for (const entry of sourceFileIndex.all()) {
+    const file = entryPath(entry);
+    if (isJavaScriptEntry(file)) {
       add(compiledAssetOutputPath(file, 'js', structure, ctx), file);
-    }
-
-    // SCSS follows the same component and root assignments.
-    for (const entry of scssFiles) {
-      const file = entryPath(entry);
+    } else if (file.endsWith('.scss') && !basename(file).startsWith('_')) {
       add(compiledAssetOutputPath(file, 'css', structure, ctx), file);
     }
-
-    // Storybook and component-library styles stay under dist/storybook.
-    for (const entry of storybookScss) {
-      const file = entryPath(entry);
-      add(storybookStyleOutputPath(file, structure, ctx), file);
-    }
-
-    return inputs;
-  }
-
-  /* ------------------------------------------------------------------------ */
-  /* MODERN BRANCH (existing behavior preserved)                              */
-  /* ------------------------------------------------------------------------ */
-  const globalFiles = sourceFileIndex.globalFiles();
-  const componentFiles = sourceFileIndex.componentFiles();
-
-  // Global JS
-  for (const entry of globalFiles.filter(isJavaScriptEntry)) {
-    const file = entryPath(entry);
-    add(compiledAssetOutputPath(file, 'js', structure, ctx), file);
-  }
-
-  // Component JS
-  for (const entry of componentFiles.filter(isJavaScriptEntry)) {
-    const file = entryPath(entry);
-    add(compiledAssetOutputPath(file, 'js', structure, ctx), file);
-  }
-
-  // Global SCSS
-  for (const entry of globalFiles.filter(isScssEntry)) {
-    const file = entryPath(entry);
-    add(compiledAssetOutputPath(file, 'css', structure, ctx), file);
-  }
-
-  // Component SCSS
-  for (const entry of componentFiles.filter(isScssEntry)) {
-    const file = entryPath(entry);
-    add(compiledAssetOutputPath(file, 'css', structure, ctx), file);
-  }
-
-  // Storybook/CL SCSS
-  for (const entry of sourceFileIndex.all().filter(isStorybookScssEntry)) {
-    const file = entryPath(entry);
-    add(storybookStyleOutputPath(file, structure, ctx), file);
   }
 
   return inputs;

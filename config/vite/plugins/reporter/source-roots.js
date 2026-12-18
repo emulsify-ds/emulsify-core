@@ -125,7 +125,7 @@ export function sharedRootPath(paths = []) {
  * this list controls — an unlisted directory still gets a row.
  *
  * This is a reporting distinction only. The build already treats every directory
- * under a global root the same way, emitting each to `dist/global/<name>/`, and
+ * under a global root the same way, emitting each to `dist/<name>/`, and
  * nothing here changes that.
  *
  * @type {string[]}

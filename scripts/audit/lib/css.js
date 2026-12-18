@@ -11,7 +11,6 @@ import { tokenizeStylesheetUrls } from '../../../config/vite/utils/css-urls.js';
 import {
   compiledAssetOutputPath,
   isMirroredComponentPath,
-  storybookStyleOutputPath,
 } from '../../../config/vite/project-structure.js';
 import { lineNumberAt } from '../../lib/text.js';
 
@@ -153,11 +152,7 @@ export function styleRuntimeDirectories(filePath, env, projectDir) {
     srcDir: env.srcDir || resolve(projectDir, 'src'),
     SDC: Boolean(env.SDC),
   };
-  const fileName = basename(filePath);
-  const isStorybookStyle = /^(cl-|sb-)/.test(fileName);
-  const key = isStorybookStyle
-    ? storybookStyleOutputPath(filePath, structure, ctx)
-    : compiledAssetOutputPath(filePath, 'css', structure, ctx);
+  const key = compiledAssetOutputPath(filePath, 'css', structure, ctx);
 
   if (!key) return [];
 

@@ -57,8 +57,48 @@ describe('component mirror plugin', () => {
     enabledMirror.configResolved({ build: { outDir } });
     expect(enabledMirror.writeBundle()).toBeUndefined();
     expect(existsSync(distComponentFile)).toBe(false);
+    expect(existsSync(join(outDir, 'components'))).toBe(false);
     expect(existsSync(rootComponentFile)).toBe(true);
     expect(readMirrorState(outDir).completedAt).toEqual(expect.any(String));
+  });
+
+  it('keeps files outside SDC directories and warns once per build, including watch rebuilds', () => {
+    projectDir = makeTempProject();
+    const outDir = join(projectDir, 'dist');
+    const mirror = mirrorComponentsToRoot({
+      enabled: true,
+      projectDir,
+      isMirrored: (file) => file.startsWith('components/card/'),
+    });
+    const warn = jest.fn();
+    const files = ['catalog.json', 'docs/index.twig'];
+    for (const file of [...files, 'card/card.twig']) {
+      const path = join(outDir, 'components', file);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, file);
+    }
+
+    mirror.configResolved({ build: { outDir } });
+    mirror.writeBundle.call({ warn });
+    expect(warn).toHaveBeenCalledTimes(1);
+    const [message] = warn.mock.calls[0];
+    expect(message).toContain('dist/components');
+    expect(message).toContain('storybook');
+    expect(message).not.toContain('card.twig');
+    for (const file of files) {
+      expect(message).toContain(file);
+      expect(readFileSync(join(outDir, 'components', file), 'utf8')).toBe(file);
+      expect(existsSync(join(projectDir, 'components', file))).toBe(false);
+    }
+    expect(existsSync(join(outDir, 'components/card'))).toBe(false);
+    expect(existsSync(join(projectDir, 'components/card/card.twig'))).toBe(
+      true,
+    );
+
+    mirror.configResolved({ build: { outDir, watch: {} } });
+    mirror.writeBundle.call({ warn });
+    mirror.writeBundle.call({ warn });
+    expect(warn.mock.calls).toEqual([[message], [message], [message]]);
   });
 
   it('does not rewrite identical mirrored component files', () => {

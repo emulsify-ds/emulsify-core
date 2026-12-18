@@ -110,8 +110,8 @@ from root `./components/`, Drupal consumes the built files under that root
 directory. Core stages those files under `dist/components/` and moves them to
 the root destination. This applies to the default `src/components/` source
 and to directories with a `*.component.yml` in any declared structure root.
-Files outside those component directories keep their existing paths, as do
-shared chunks, project assets, and Storybook styles.
+Outside those directories, global styles and scripts build under
+`dist/<root>/`. Storybook-only styles and scripts use `dist/storybook/<root>/`.
 
 Root `./components/` can also be an authored source directory. If a declared
 source root is the same as the mirror destination, contains it, or sits

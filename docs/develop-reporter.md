@@ -81,7 +81,7 @@ the root's own row. Past eight directories the remainder collapses into a
 reconcile against the total.
 
 This is a reporting distinction only. The build already treats every directory
-under a global root the same way, emitting each to `dist/global/<name>/`, and
+under a global root the same way, emitting each to `dist/<name>/`, and
 these rows just make that visible. See
 [Project Structure And Output](project-structure.md) for how roots resolve.
 
@@ -249,7 +249,7 @@ browser, and one saved stylesheet produces several:
 │  Vite hmr update
 │  /@id/__x00__virtual:/@storybook/builder-vite/project-annotations.js,
 │  /@id/__x00__virtual:/@storybook/builder-vite/vite-app.js
-│  Vite hmr update /dist/global/layout/layout.css
+│  Vite hmr update /dist/layout/layout.css
 ```
 
 These are suppressed at the default level and restored in either verbose mode.
@@ -354,7 +354,7 @@ maps are omitted because their generated metadata obscures the actionable files.
       file                                    size      gzip
       assets/images/nav-sprite.jpg        226.36 kB         —
       assets/icons.svg                     85.83 kB  31.73 kB
-      global/layout/layout.css             12.11 kB   2.05 kB
+      layout/layout.css             12.11 kB   2.05 kB
 ```
 
 Sizes here are kilobytes to two decimals rather than the rounded figures used
@@ -369,7 +369,7 @@ Rebuilds gain a tail naming what the cycle did:
       40 modules transformed · 2 outputs changed
 
       file                                                  size     gzip
-      global/layout/layout.css                          12.50 kB  2.11 kB
+      layout/layout.css                          12.50 kB  2.11 kB
       storybook/components/atoms/textures/cl-textures.css 0.44 kB  0.26 kB
 ```
 

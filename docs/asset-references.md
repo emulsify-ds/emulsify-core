@@ -109,11 +109,11 @@ appears to work. It does so by accident. Mirrored component CSS lands at
 two-level climb finds `assets/`. Change nothing but the output shape and the
 same URL breaks:
 
-| Project shape         | Emitted CSS                                 | `../../assets/images/hero.jpg` reaches |
-| --------------------- | ------------------------------------------- | -------------------------------------- |
-| Drupal SDC (mirrored) | `components/card/card.css`                  | `assets/images/hero.jpg`               |
-| Non-SDC               | `dist/components/card/css/card.css`         | `dist/components/assets/…`             |
-| Structure overrides   | `dist/css/src/foundation/colors/colors.css` | `dist/css/src/foundation/assets/…`     |
+| Project shape         | Emitted CSS                         | `../../assets/images/hero.jpg` reaches |
+| --------------------- | ----------------------------------- | -------------------------------------- |
+| Drupal SDC (mirrored) | `components/card/card.css`          | `assets/images/hero.jpg`               |
+| Non-SDC               | `dist/components/card/css/card.css` | `dist/components/assets/…`             |
+| Structure overrides   | `dist/foundation/colors/colors.css` | `dist/assets/…`                        |
 
 The build repairs this. When a legacy relative or bare `url()` Vite could not
 resolve names the published `assets/` prefix, and that path matches exactly one
