@@ -284,9 +284,13 @@ export function mirrorComponentsToRoot({
       // with the next watch cycle observing a partially mirrored dist tree.
       const distComponents = join(outDir, 'components');
       if (safeExists(distComponents)) {
+        const remaining = [];
         for (const srcFile of walkFiles(distComponents)) {
           const relFromOutDir = toPosixPath(relative(outDir, srcFile));
-          if (!isMirrored(relFromOutDir)) continue;
+          if (!isMirrored(relFromOutDir)) {
+            remaining.push(toPosixPath(relative(distComponents, srcFile)));
+            continue;
+          }
           const destFile = join(projectDir, relFromOutDir);
 
           try {
@@ -315,7 +319,16 @@ export function mirrorComponentsToRoot({
           }
         }
 
-        pruneEmptyDirsUpTo(distComponents, outDir);
+        if (remaining.length) {
+          const staging = toPosixPath(
+            relative(projectDir, resolve(projectDir, distComponents)),
+          );
+          const message = `Files outside Drupal SDC directories remain in ${staging}/: ${remaining.sort().join(', ')}. Mark Storybook-only files with the "storybook" key on their structure root.`;
+          if (typeof this.warn === 'function') this.warn(message);
+          else console.warn(message);
+        } else {
+          pruneEmptyDirsUpTo(distComponents, outDir);
+        }
       }
 
       // Watch builds intentionally publish source maps for browser debugging.

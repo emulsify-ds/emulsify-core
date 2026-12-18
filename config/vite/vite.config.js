@@ -24,7 +24,6 @@
  */
 
 import { createLogger, defineConfig, mergeConfig } from 'vite';
-import path from 'node:path';
 
 import { resolveEnvironment } from './environment.js';
 import { makePlugins } from './plugins.js';
@@ -40,8 +39,16 @@ import {
   isVerbose,
 } from './plugins/reporter/vite-logger.js';
 import { isWatchInvocation } from './plugins/reporter/watch-mode.js';
+import { coerceToProjectPath } from './project-config.js';
+import {
+  findSourceRoot,
+  relativeFrom,
+  sourceAssetOutputPath,
+} from './project-structure.js';
 import { loadProjectExtensions } from './project-extensions.js';
 import { createSkinImporter } from './skins.js';
+import { resolveAssetRoots } from './utils/asset-roots.js';
+import { toPosixPath } from './utils/paths.js';
 import { mergeReactSingletonResolve } from './utils/react-singleton.js';
 
 async function createViteConfig({ command, isStorybookBuild = false } = {}) {
@@ -64,6 +71,9 @@ async function createViteConfig({ command, isStorybookBuild = false } = {}) {
   /** @type {EmulsifyEnv} */
   const env = resolveEnvironment();
   const sourceFileIndex = createSourceFileIndex(env.projectStructure);
+  const assetRoots = resolveAssetRoots(env, { existingOnly: false }).map(
+    (directory) => ({ name: 'assets', directory }),
+  );
 
   // Watch mode controls compilation settings and quiet logging. Theme builds
   // share the banner and summary in both modes; static Storybook builds keep
@@ -251,21 +261,24 @@ async function createViteConfig({ command, isStorybookBuild = false } = {}) {
               : assetInfo.originalFileName
                 ? [assetInfo.originalFileName]
                 : [];
-            if (original) {
-              const normalizedOriginal = path.normalize(original);
-              const relativeToProject = path.isAbsolute(normalizedOriginal)
-                ? path.relative(env.projectDir, normalizedOriginal)
-                : normalizedOriginal.replace(/^[/\\]+/, '');
-              const normalizedRelative = relativeToProject
-                .split(path.sep)
-                .join('/');
-              // Prevent traversing above dist/ if a relative path climbs directories.
-              const safePath = normalizedRelative.startsWith('..')
-                ? normalizedRelative.replace(/^(\.\.\/)+/g, '')
-                : normalizedRelative;
-              if (safePath) {
-                return safePath;
-              }
+            const source =
+              original &&
+              coerceToProjectPath(env.projectDir, toPosixPath(original));
+            if (source) {
+              const projectPath = relativeFrom(source, env.projectDir);
+              if (isStorybookBuild) return projectPath;
+
+              // Vite emits imported files independently of Core's static
+              // copy pass. Use the same destination for both.
+              const output = sourceAssetOutputPath(
+                source,
+                env.projectStructure,
+              );
+              if (output) return output;
+              const assetRoot = findSourceRoot(source, assetRoots);
+              if (assetRoot)
+                return 'assets/' + relativeFrom(source, assetRoot.directory);
+              return projectPath.replace(/^src\//, '');
             }
             return 'assets/[name][extname]';
           },

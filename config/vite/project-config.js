@@ -154,7 +154,7 @@ function resolveSelfContainedOutput(rawConfig = {}, env = {}) {
  *
  * @param {string} projectDir - Absolute project root.
  * @param {Array} implementations - Raw implementation entries.
- * @returns {{name: string, directory: string}[]} Safe implementation entries.
+ * @returns {{name: string, directory: string, storybook?: boolean|string[]}[]} Safe implementation entries.
  * @throws {Error} When valid entries normalize to the same name.
  */
 function normalizeStructureImplementations(projectDir, implementations = []) {
@@ -179,10 +179,25 @@ function normalizeStructureImplementations(projectDir, implementations = []) {
       );
     }
 
+    const { storybook } = item;
+    if (
+      storybook !== undefined &&
+      typeof storybook !== 'boolean' &&
+      !(
+        Array.isArray(storybook) &&
+        storybook.every((glob) => typeof glob === 'string')
+      )
+    ) {
+      throw new Error(
+        `Invalid variant.structureImplementations[${index}].storybook for root "${name}": expected a boolean or an array of glob strings.`,
+      );
+    }
+
     nameIndexes.set(name, index);
     normalized.push({
       name,
       directory: normalize(directory),
+      ...(storybook !== undefined && { storybook }),
     });
   }
 

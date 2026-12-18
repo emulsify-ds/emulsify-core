@@ -57,6 +57,6 @@ describe('skin slot build output', () => {
     expect(css).toContain('display:grid');
     for (const color of included) expect(css).toContain('color:' + color);
     for (const color of excluded) expect(css).not.toContain('color:' + color);
-    expect(existsSync(join(projectDir, 'dist/global/skins'))).toBe(false);
+    expect(existsSync(join(projectDir, 'dist/skins'))).toBe(false);
   });
 });

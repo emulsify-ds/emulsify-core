@@ -11,6 +11,7 @@ import {
   basename,
   dirname,
   isAbsolute,
+  matchesGlob,
   normalize,
   relative,
   resolve,
@@ -23,6 +24,8 @@ import { DEFAULT_SKIP_DIRS } from './utils/source-directory-skips.js';
 import { unique } from '../../src/extensions/shared/lists.js';
 
 export { replaceLastSlash, toPosixPath };
+
+/** @typedef {{name: string, directory: string, storybook?: boolean|string[]}} SourceRoot */
 
 /**
  * Cache resolved structures for environment objects without keeping them alive.
@@ -101,13 +104,22 @@ function mirrorOverlapsRoot(projectDir, roots) {
   );
 }
 
+/** Match the file name convention and root-relative project globs in one place. */
+function storybookOnly(root, rel) {
+  return (
+    root?.storybook === true ||
+    /^(sb|cl)-/.test(basename(rel)) ||
+    (Array.isArray(root?.storybook) &&
+      root.storybook.some((pattern) =>
+        matchesGlob(rel, toPosixPath(pattern).replace(/^\.\//, '')),
+      ))
+  );
+}
+
 function declaredSdcDirectories(roots) {
   const directories = new Map();
-  // A nested declared root owns its components before a containing root.
-  const deepestFirst = [...roots].sort(
-    (a, b) => b.directory.length - a.directory.length,
-  );
-  for (const root of deepestFirst) {
+  for (const root of roots) {
+    if (root.storybook === true) continue;
     const metadata = globSync('**/*.component.yml', {
       cwd: root.directory,
       nodir: true,
@@ -115,6 +127,12 @@ function declaredSdcDirectories(roots) {
       ignore: DEFAULT_SKIP_DIRS.map((name) => `**/${name}/**`),
     });
     for (const file of metadata) {
+      // A nested declared root owns its metadata, including any exclusions.
+      if (
+        findSourceRoot(resolve(root.directory, file), roots) !== root ||
+        storybookOnly(root, toPosixPath(file))
+      )
+        continue;
       const directory = resolve(root.directory, dirname(file));
       if (directories.has(directory)) continue;
       const path =
@@ -150,14 +168,23 @@ export function isMirroredComponentPath(fileName, structure) {
 }
 
 /**
- * Find the first source root containing a file.
+ * Find the most specific source root containing a file.
  *
  * @param {string} absPath - Absolute file path.
- * @param {{name: string, directory: string}[]} roots - Source root records.
- * @returns {{name: string, directory: string}|null} Matching root record.
+ * @param {SourceRoot[]} roots - Source root records.
+ * @returns {SourceRoot|null} Matching root record.
  */
 export function findSourceRoot(absPath, roots = []) {
-  return roots.find((root) => isInsideRoot(absPath, root.directory)) || null;
+  let owner = null;
+  for (const root of roots) {
+    if (
+      (!owner || root.directory.length > owner.directory.length) &&
+      isInsideRoot(absPath, root.directory)
+    ) {
+      owner = root;
+    }
+  }
+  return owner;
 }
 
 /**
@@ -168,7 +195,7 @@ export function findSourceRoot(absPath, roots = []) {
  * canonical component source for upgrades.
  *
  * @param {{projectDir: string, srcDir: string, srcExists: boolean}} env
- * @returns {{name: string, directory: string}[]} Component source roots.
+ * @returns {SourceRoot[]} Component source roots.
  */
 function fallbackComponentRoots({ projectDir, srcDir, srcExists }) {
   const primary =
@@ -188,7 +215,7 @@ function fallbackComponentRoots({ projectDir, srcDir, srcExists }) {
  * Build fallback global roots for non-variant projects.
  *
  * @param {{srcDir: string, srcExists: boolean}} env - Project environment.
- * @returns {{name: string, directory: string}[]} Global source roots.
+ * @returns {SourceRoot[]} Global source roots.
  */
 function fallbackGlobalRoots({ srcDir, srcExists }) {
   return srcExists ? [{ name: 'global', directory: srcDir }] : [];
@@ -197,7 +224,7 @@ function fallbackGlobalRoots({ srcDir, srcExists }) {
 /**
  * Build Twig namespace roots for explicit structure implementations.
  *
- * @param {{name: string, directory: string}[]} structureImplementations
+ * @param {SourceRoot[]} structureImplementations
  * @returns {Record<string, string>} Namespace roots.
  */
 function implementationNamespaceRoots(structureImplementations) {
@@ -218,7 +245,7 @@ function implementationNamespaceRoots(structureImplementations) {
 /**
  * Build Twig namespace roots for legacy/non-variant projects.
  *
- * @param {{projectDir: string, srcDir: string, srcExists: boolean, componentRootRecords: {name: string, directory: string}[]}} env
+ * @param {{projectDir: string, srcDir: string, srcExists: boolean, componentRootRecords: SourceRoot[]}} env
  * @returns {Record<string, string>} Namespace roots.
  */
 function fallbackNamespaceRoots({
@@ -294,7 +321,7 @@ function normalizeAssetRoots(projectDir, assetRoots = []) {
  *   srcDir?: string,
  *   srcExists?: boolean,
  *   SDC?: boolean,
- *   structureImplementations?: {name: string, directory: string}[],
+ *   structureImplementations?: SourceRoot[],
  *   assetRoots?: string[],
  *   ignoredAssetRoots?: string[],
  *   assetRebase?: boolean,
@@ -443,137 +470,81 @@ export function resetProjectStructureCache() {
 }
 
 /**
- * Resolve the legacy relative key used by variant structure entries.
- *
- * Existing structure override builds strip the path below the first
- * `components/` segment when one exists, otherwise they keep the project
- * relative path. Preserve that behavior for entry-key compatibility.
- *
- * @param {string} filePath - Absolute source file path.
- * @param {object} structure - Project structure model.
- * @param {string} projectDir - Absolute project root.
- * @returns {string} Project-relative key segment.
+ * A fallback global root indexes all of src/ at once. Its relative path
+ * already starts with the discovered directory name.
  */
-function legacyStructureRelative(filePath, structure, projectDir) {
-  const relFromProject = relativeFrom(filePath, projectDir);
-  const componentRoot = findSourceRoot(
-    filePath,
-    structure.componentRootRecords,
+function sourceLocation(filePath, structure) {
+  const root = findSourceRoot(filePath, structure.sourceRootRecords);
+  if (!root) return null;
+  const rel = relativeFrom(filePath, root.directory);
+  const global = structure.globalRootRecords.includes(root);
+  if (global && /^(components|util)(\/|$)/.test(rel)) return null;
+  return {
+    root,
+    rel,
+    global,
+    path: global ? rel : `${root.name}/${rel}`,
+    storybook: storybookOnly(root, rel),
+  };
+}
+
+/** Generated sprites must respect the same exclusions as individual copies. */
+export function isStorybookSource(filePath, structure) {
+  const root = findSourceRoot(filePath, structure.sourceRootRecords);
+  return storybookOnly(
+    root,
+    root ? relativeFrom(filePath, root.directory) : filePath,
   );
-  if (componentRoot?.name === 'components') {
-    return relativeFrom(filePath, componentRoot.directory);
-  }
-  return relFromProject;
+}
+
+/** Resolve Vite-imported files and direct copies against the same roots. */
+export function sourceAssetOutputPath(filePath, structure) {
+  const source = sourceLocation(filePath, structure);
+  if (!source) return null;
+  if (source.storybook) return `${structure.output.storybook}/${source.path}`;
+  return sdcComponentOutputPath(filePath, structure) || source.path;
 }
 
 /**
- * Resolve an output key for compiled JS or CSS.
- *
- * @param {string} filePath - Absolute source file path.
- * @param {'js'|'css'} type - Asset type.
- * @param {object} structure - Project structure model.
- * @param {{projectDir: string, srcDir: string, SDC?: boolean}} ctx - Build context.
- * @returns {string|null} Output key without extension.
+ * Return the extensionless Vite entry key. CSS needs a separate internal
+ * key wherever a script can have the same output stem.
  */
 export function compiledAssetOutputPath(filePath, type, structure, ctx) {
+  const source = sourceLocation(filePath, structure);
+  if (!source) return null;
   const bucket = type === 'css' ? 'css' : 'js';
-  const outputBase =
-    bucket === 'css' ? structure.output.css : structure.output.js;
-
-  if (structure.structureOverrides) {
-    const sdcOutput = sdcComponentOutputPath(filePath, structure);
-    if (sdcOutput) return injectBucket(sdcOutput, bucket, true);
-    const rel = legacyStructureRelative(filePath, structure, ctx.projectDir);
-    return `${outputBase}/${stripAssetExtension(rel)}`;
-  }
-
-  const componentRoot = findSourceRoot(
-    filePath,
-    structure.componentRootRecords,
-  );
-  if (componentRoot) {
-    const rel = relativeFrom(filePath, componentRoot.directory);
-    return `${structure.output.components}/${injectBucket(
-      `${structure.output.components}/${rel}`,
+  if (source.storybook) {
+    return injectBucket(
+      `${structure.output.storybook}/${source.path}`,
       bucket,
-      ctx.SDC && !structure.overlappingComponentRoot,
-    ).replace(/^components\//, '')}`;
+      true,
+    );
   }
 
-  const globalRoot = findSourceRoot(filePath, structure.globalRootRecords);
-  if (globalRoot) {
-    const rel = relativeFrom(filePath, globalRoot.directory);
-    return `${structure.output.global}/${injectBucket(rel, bucket, ctx.SDC)}`;
-  }
-
-  return null;
-}
-
-/**
- * Resolve an output key for Storybook/component-library SCSS.
- *
- * @param {string} filePath - Absolute source file path.
- * @param {object} structure - Project structure model.
- * @param {{projectDir: string, srcDir: string}} ctx - Build context.
- * @returns {string} Output key without extension.
- */
-export function storybookStyleOutputPath(filePath, structure, ctx) {
-  const sourceRoot = findSourceRoot(filePath, structure.sourceRootRecords);
-  const relFromSrc = relativeFrom(filePath, ctx.srcDir);
-  const rel =
-    structure.structureOverrides || relFromSrc.startsWith('../')
-      ? structure.structureOverrides
-        ? relativeFrom(filePath, ctx.projectDir)
-        : relativeFrom(filePath, sourceRoot?.directory || ctx.srcDir)
-      : relFromSrc;
-
-  return `${structure.output.storybook}/${rel.replace(/\.scss$/i, '')}`;
-}
-
-/**
- * Resolve copied component file destination relative to Vite outDir.
- *
- * @param {string} filePath - Absolute source file path.
- * @param {object} structure - Project structure model.
- * @returns {string|null} OutDir-relative destination.
- */
-export function copiedComponentOutputPath(filePath, structure) {
   const sdcOutput = sdcComponentOutputPath(filePath, structure);
-  if (sdcOutput) return sdcOutput;
-
-  const componentRoot = findSourceRoot(
-    filePath,
-    structure.componentRootRecords,
+  if (sdcOutput) return injectBucket(sdcOutput, bucket, true);
+  if (source.global || source.root.name !== 'components') {
+    return injectBucket(source.path, bucket, true);
+  }
+  if (structure.structureOverrides) {
+    return `${structure.output[bucket]}/${stripAssetExtension(source.rel)}`;
+  }
+  return injectBucket(
+    source.path,
+    bucket,
+    ctx.SDC && !structure.overlappingComponentRoot,
   );
-  if (!componentRoot) return null;
-
-  const rel = relativeFrom(filePath, componentRoot.directory);
-  const base = structure.structureOverrides
-    ? componentRoot.name
-    : structure.output.components;
-  return `${base}/${rel}`;
 }
 
-/**
- * Resolve copied global file destination relative to Vite outDir.
- *
- * @param {string} filePath - Absolute source file path.
- * @param {object} structure - Project structure model.
- * @returns {string|null} OutDir-relative destination.
- */
+/** Resolve copied files for declared roots and fallback components. */
+export function copiedComponentOutputPath(filePath, structure) {
+  const source = sourceLocation(filePath, structure);
+  if (!source || source.global || source.storybook) return null;
+  return sdcComponentOutputPath(filePath, structure) || source.path;
+}
+
+/** Resolve copied files for the fallback source tree outside components. */
 export function copiedGlobalOutputPath(filePath, structure) {
-  const globalRoot = findSourceRoot(filePath, structure.globalRootRecords);
-  if (!globalRoot) return null;
-
-  const rel = relativeFrom(filePath, globalRoot.directory);
-  if (
-    rel === 'components' ||
-    rel.startsWith('components/') ||
-    rel === 'util' ||
-    rel.startsWith('util/')
-  ) {
-    return null;
-  }
-
-  return `${structure.output.global}/${rel}`;
+  const source = sourceLocation(filePath, structure);
+  return source?.global && !source.storybook ? source.path : null;
 }

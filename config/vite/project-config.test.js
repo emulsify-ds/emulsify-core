@@ -33,6 +33,47 @@ describe('resolveProjectConfig', () => {
     resetProjectConfigCache();
   });
 
+  it.each([null, 1, 'true', {}, ['*.json', false]])(
+    'rejects an invalid storybook value %j and names its root',
+    (storybook) => {
+      projectDir = makeTempProject();
+      mkdirSync(join(projectDir, 'views'));
+      writeProjectConfig(projectDir, {
+        variant: {
+          structureImplementations: [
+            { name: 'pages', directory: 'views', storybook },
+          ],
+        },
+      });
+      expect(() => resolveProjectConfig(projectDir, {})).toThrow(
+        /storybook.*pages/,
+      );
+    },
+  );
+
+  it('keeps Storybook-only roots in story discovery and Twig namespaces', () => {
+    projectDir = makeTempProject();
+    const roots = [true, false, ['**/*.json', 'missing/*.twig'], []].map(
+      (storybook, i) => ({
+        name: 'root-' + i,
+        directory: 'views-' + i,
+        storybook,
+      }),
+    );
+    for (const root of roots) mkdirSync(join(projectDir, root.directory));
+    writeProjectConfig(projectDir, {
+      variant: { structureImplementations: roots },
+    });
+    const env = resolveProjectConfig(projectDir, {});
+    expect(env.structureImplementations.map((root) => root.storybook)).toEqual(
+      roots.map((root) => root.storybook),
+    );
+    expect(env.projectStructure.storyRoots).toEqual(
+      roots.map((root) => join(projectDir, root.directory)),
+    );
+    expect(env.namespaceRoots['root-0']).toBe(join(projectDir, 'views-0'));
+  });
+
   it('normalizes Drupal project config with SDC enabled', () => {
     projectDir = makeTempProject();
     mkdirSync(join(projectDir, 'src/components'), { recursive: true });

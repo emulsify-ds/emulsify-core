@@ -3,9 +3,16 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 describe('Vite build policy', () => {
@@ -13,6 +20,84 @@ describe('Vite build policy', () => {
 
   afterEach(() => {
     if (projectDir) rmSync(projectDir, { recursive: true, force: true });
+  });
+
+  it('routes assets imported by JavaScript through source and asset roots', () => {
+    projectDir = mkdtempSync(join(tmpdir(), 'emulsify-asset-output-'));
+    const write = (file, contents) => {
+      const target = join(projectDir, file);
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, contents);
+    };
+    write(
+      'project.emulsify.json',
+      JSON.stringify({
+        variant: {
+          structureImplementations: [
+            { name: 'base', directory: 'src/system' },
+            { name: 'previews', directory: 'src/demos', storybook: true },
+          ],
+        },
+        assets: { roots: ['design/media'] },
+      }),
+    );
+    write('src/system/icons/visible.svg', '<svg><path/></svg>');
+    write('src/system/icons/sb-hidden.svg', '<svg><path/></svg>');
+    write('src/demos/icons/example.svg', '<svg><path/></svg>');
+    write('src/system/images/mark.svg', '<svg id="mark"/>');
+    write('src/assets/images/photo.svg', '<svg id="photo"/>');
+    write('design/media/images/logo.svg', '<svg id="logo"/>');
+    write('src/demos/images/example.svg', '<svg id="example"/>');
+    write(
+      'src/system/base.js',
+      `import mark from './images/mark.svg?no-inline';
+      import photo from '../assets/images/photo.svg?no-inline';
+      import logo from '../../design/media/images/logo.svg?no-inline';
+      window.images = [mark, photo, logo];`,
+    );
+    write(
+      'src/demos/page.js',
+      `import example from './images/example.svg?no-inline';
+      window.example = example;`,
+    );
+
+    const result = spawnSync(
+      process.execPath,
+      [
+        join(process.cwd(), 'node_modules/vite/bin/vite.js'),
+        'build',
+        '--config',
+        join(process.cwd(), 'config/vite/vite.config.js'),
+        '--configLoader',
+        'native',
+      ],
+      { cwd: projectDir, encoding: 'utf8' },
+    );
+    if (result.status !== 0) {
+      throw new Error(result.stderr || result.stdout);
+    }
+
+    const output = join(projectDir, 'dist');
+    expect(existsSync(join(output, 'src'))).toBe(false);
+    expect(existsSync(join(output, 'design'))).toBe(false);
+    const sprite = readFileSync(join(output, 'assets/icons.svg'), 'utf8');
+    expect(sprite).toContain('id="visible"');
+    expect(sprite).not.toContain('id="sb-hidden"');
+    expect(sprite).not.toContain('id="example"');
+    const base = readFileSync(join(output, 'base/base.js'), 'utf8');
+    for (const file of [
+      'base/images/mark.svg',
+      'assets/images/photo.svg',
+      'assets/images/logo.svg',
+    ]) {
+      expect(existsSync(join(output, file))).toBe(true);
+      expect(base).toContain(file);
+    }
+    const preview = 'storybook/previews/images/example.svg';
+    expect(existsSync(join(output, preview))).toBe(true);
+    expect(
+      readFileSync(join(output, 'storybook/previews/page.js'), 'utf8'),
+    ).toContain(preview);
   });
 
   it('keeps watch output readable and development-only source maps enabled', () => {

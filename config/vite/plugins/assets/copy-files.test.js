@@ -84,6 +84,43 @@ describe('source copy plugins', () => {
     expect(existsSync(join(outDir, 'components/card/Card.php'))).toBe(false);
   });
 
+  it('respects bundled, unchanged and redirected asset destinations under a fallback root', () => {
+    projectDir = makeTempProject();
+    const source = join(projectDir, 'src/assets');
+    const outDir = join(projectDir, 'dist');
+    mkdirSync(source, { recursive: true });
+    mkdirSync(join(outDir, 'assets'), { recursive: true });
+    for (const file of [
+      'bundled.svg',
+      'unchanged.svg',
+      'lean.svg',
+      'static.svg',
+    ]) {
+      writeFileSync(join(source, file), 'fallback');
+    }
+    for (const file of ['bundled.svg', 'unchanged.svg']) {
+      writeFileSync(join(outDir, 'assets', file), 'preferred');
+    }
+    const plugin = copyAllSrcAssetsPlugin({
+      structure: resolveProjectStructure(makeEnv(projectDir)),
+      publishedAssetSources: new Map([
+        ['assets/lean.svg', 'src/assets/lean.svg'],
+      ]),
+      unchangedOutputs: new Set(['assets/unchanged.svg']),
+    });
+    plugin.configResolved({ root: projectDir, build: { outDir, watch: {} } });
+    plugin.writeBundle({}, { 'assets/bundled.svg': { type: 'asset' } });
+    for (const file of ['bundled.svg', 'unchanged.svg']) {
+      expect(readFileSync(join(outDir, 'assets', file), 'utf8')).toBe(
+        'preferred',
+      );
+    }
+    expect(existsSync(join(outDir, 'assets/lean.svg'))).toBe(false);
+    expect(readFileSync(join(outDir, 'assets/static.svg'), 'utf8')).toBe(
+      'fallback',
+    );
+  });
+
   it('records only copied files whose bytes were written this cycle', () => {
     projectDir = makeTempProject();
     const componentDir = join(projectDir, 'src/components/card');
@@ -200,6 +237,63 @@ describe('source copy plugins', () => {
     ).toBe(true);
   });
 
+  it('keeps MDX and Storybook-only files out of the copy and watch plans', () => {
+    projectDir = makeTempProject();
+    const outDir = join(projectDir, 'dist');
+    const src = join(projectDir, 'src');
+    writeProjectConfig(projectDir, {
+      variant: {
+        structureImplementations: [
+          {
+            name: 'foundation',
+            directory: 'src/theme',
+            storybook: ['**/sample.*', 'catalog.json'],
+          },
+          { name: 'previews', directory: 'src/demos', storybook: true },
+        ],
+      },
+    });
+    const excluded = [
+      'theme/catalog.json',
+      'theme/guide.MDX',
+      'theme/ui/sample.twig',
+      'theme/ui/sample.component.yml',
+      'theme/ui/sample.json',
+      'theme/ui/sample.svg',
+      'theme/ui/sb-info.yml',
+      'theme/ui/cl-page.twig',
+      'demos/doc.mdx',
+      'demos/page.twig',
+      'demos/page.component.yml',
+      'demos/info.html',
+    ];
+    const kept = ['theme/ui/catalog.json', 'theme/ui/page.twig'];
+    for (const file of [...excluded, ...kept]) {
+      mkdirSync(join(src, file, '..'), { recursive: true });
+      writeFileSync(join(src, file), file);
+    }
+    const { projectStructure: structure } = resolveProjectConfig(
+      projectDir,
+      {},
+    );
+    const watched = [];
+    for (const plugin of [
+      copyAllSrcAssetsPlugin({ structure }),
+      copyTwigFilesPlugin({ structure }),
+    ]) {
+      plugin.configResolved({ root: projectDir, build: { outDir, watch: {} } });
+      plugin.buildStart.call({ addWatchFile: (file) => watched.push(file) });
+      plugin.writeBundle();
+    }
+    expect(watched.sort()).toEqual(kept.map((file) => join(src, file)).sort());
+    expect(existsSync(join(outDir, 'previews'))).toBe(false);
+    for (const file of [...excluded, ...kept]) {
+      expect(
+        existsSync(join(outDir, file.replace('theme/', 'foundation/'))),
+      ).toBe(kept.includes(file));
+    }
+  });
+
   it('rejects path-like structure names before a copy can escape outDir', () => {
     projectDir = makeTempProject();
     const nestedProjectDir = join(projectDir, 'project');
@@ -314,12 +408,12 @@ describe('source copy plugins', () => {
           '<?php // Server-side source.',
         );
       }
-      expect(existsSync(join(outDir, 'global/Hook'))).toBe(false);
-      expect(existsSync(join(outDir, 'global/Plugin'))).toBe(false);
+      expect(existsSync(join(outDir, 'Hook'))).toBe(false);
+      expect(existsSync(join(outDir, 'Plugin'))).toBe(false);
       expect(existsSync(join(outDir, 'components/card/Card.PHP'))).toBe(false);
-      expect(existsSync(join(outDir, 'global/mixed/Helper.php'))).toBe(false);
+      expect(existsSync(join(outDir, 'mixed/Helper.php'))).toBe(false);
       expect(watched).toContain(mixedAsset);
-      expect(readFileSync(join(outDir, 'global/mixed/icon.svg'), 'utf8')).toBe(
+      expect(readFileSync(join(outDir, 'mixed/icon.svg'), 'utf8')).toBe(
         '<svg />',
       );
       expect(existsSync(join(outDir, 'components/card/card.twig'))).toBe(true);
@@ -352,7 +446,7 @@ describe('source copy plugins', () => {
         const { structure, outDir } = scaffold();
         const sourceFiles = [
           ['src/components/card', 'components/card'],
-          ['src/mixed', 'global/mixed'],
+          ['src/mixed', 'mixed'],
         ].map(([sourceDir, outputDir]) => {
           const source = join(projectDir, sourceDir, `source.${extension}`);
           mkdirSync(dirname(source), { recursive: true });
@@ -777,7 +871,7 @@ describe('source copy plugins', () => {
 
       runCopyPlugins(resolveProjectStructure(makeEnv(projectDir)), outDir);
 
-      expect(existsSync(join(outDir, 'global/layout/_grid.twig'))).toBe(true);
+      expect(existsSync(join(outDir, 'layout/_grid.twig'))).toBe(true);
     });
   });
 });

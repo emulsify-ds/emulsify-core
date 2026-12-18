@@ -325,7 +325,7 @@ const releaseFixtures = [
     name: 'non-self-contained-src-assets',
     type: 'vite',
     assert: ['dist/components/card/css/card.css'],
-    reject: ['dist/src/assets/images/hero.svg'],
+    reject: ['dist/src/assets/images/hero.svg', 'dist/assets/images/hero.svg'],
     assertContent: [
       {
         pattern: 'dist/components/card/css/card.css',
