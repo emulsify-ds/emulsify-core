@@ -1,3 +1,4 @@
+/* Keep the brand scale available to project manager-head overrides. */
 :root {
   --colors-emulsify-blue-100: #e6f5fc;
   --colors-emulsify-blue-200: #ccecfa;
@@ -10,111 +11,282 @@
   --colors-emulsify-blue-900: #00405b;
   --colors-emulsify-blue-1000: #00202e;
   --colors-purple: #8b1e7e;
+  --emulsify-accent: #ffa705;
+  --emulsify-panel: #003044;
 }
 
-.sidebar-container {
-  background-color: var(--colors-emulsify-blue-900);
-}
+/* Complete project themes retain the shared color variables for their own overrides. */
+@scope (:root:not([data-emulsify-custom-theme])) {
+  /* Only the brand strip gets a gradient. Extend it through the sidebar gutters. */
+  #storybook-sidebar-region .sidebar-header {
+    margin-inline: -12px;
+    margin-top: -16px;
+    padding: 10px 16px;
+    min-height: 72px;
+    background: linear-gradient(115deg, #005f89, #00334a);
+  }
 
-.sidebar-container .sidebar-subheading {
-  color: var(--colors-emulsify-blue-200);
-  font-size: 13px;
-  letter-spacing: 0.15em;
-}
+  /* Leave room for the keyboard skip link instead of overlaying the brand. */
+  #storybook-sidebar-region .sidebar-header:has(> a:focus-visible) {
+    padding-top: 50px;
+  }
 
-.sidebar-container .sidebar-subheading button:focus {
-  color: var(--colors-emulsify-blue-300);
-}
+  /* Keep the focused skip target inside the header gutters. */
+  #storybook-sidebar-region .sidebar-header > a:focus-visible {
+    inset: 8px 12px auto;
+    width: auto;
+  }
 
-/* Triangle icon. */
-.sidebar-container .sidebar-subheading button span {
-  color: var(--colors-emulsify-blue-300);
-}
+  /* Support text branding and image links without changing the skip link. */
+  .sidebar-header div > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    min-width: 32px;
+    font-size: 22px;
+    font-weight: 750;
+    color: white;
+  }
 
-.sidebar-container .search-field input {
-  border-color: var(--colors-emulsify-blue-700);
-}
+  /* Keep toolbar controls, panel actions and mobile drawer buttons easy to hit. */
+  :is(.sb-bar, #storybook-panel-region, .sidebar-header, [role='toolbar'])
+    button:not(tr[title] button),
+  [role='tab'] {
+    min-width: 32px;
+    min-height: 32px;
+    font-size: 14px;
+    color: var(--colors-emulsify-blue-200);
+  }
 
-.sidebar-container .search-field input:active {
-  border-color: var(--colors-emulsify-blue-700);
-}
+  /* Enlarge the draggable zones without changing the visual divider. */
+  [role='separator'][tabindex][aria-orientation='vertical'] {
+    width: 24px;
+    right: -12px;
+  }
 
-.sidebar-container .search-result-recentlyOpened,
-.sidebar-container .search-result-back,
-.sidebar-container .search-result-clearHistory {
-  color: var(--colors-emulsify-blue-300) !important;
-  letter-spacing: 0.15em;
-}
+  /* Center the horizontal resize target on the boundary between preview and panel. */
+  [role='separator'][tabindex][aria-orientation='horizontal'] {
+    height: 24px;
+    top: -12px;
+  }
 
-.sidebar-container .search-result-back span,
-.sidebar-container .search-result-back svg,
-.sidebar-container .search-result-clearHistory span,
-.sidebar-container .search-result-clearHistory svg {
-  letter-spacing: normal;
-  color: white;
-}
+  /* Give search and its overlaid buttons enough vertical room. */
+  #storybook-sidebar-region
+    :is([role='search'], .search-field, input[type='search']) {
+    min-height: 38px;
+    font-size: 14px;
+  }
 
-.sidebar-container .sidebar-item svg {
-  margin-top: 1px;
-}
+  /* Keep search legible against the sidebar, including placeholder text. */
+  #storybook-sidebar-region .search-field {
+    background: var(--colors-emulsify-blue-1000);
+    outline: 1px solid var(--colors-emulsify-blue-400);
+  }
 
-.sidebar-container .sidebar-item span {
-  margin-top: 4px;
-}
+  /* Secondary text stays readable in the search shortcut and breadcrumbs. */
+  .search-field code,
+  .search-result-item--label > div + div {
+    font-size: 13px;
+    color: var(--colors-emulsify-blue-200);
+  }
 
-.sidebar-container .sidebar-subheading-action svg {
-  color: var(--colors-emulsify-blue-400);
-}
+  /* Preserve contrast when Storybook highlights a query inside a result. */
+  .search-result-item mark {
+    color: white;
+    background: transparent;
+    font-weight: 750;
+    text-decoration: underline;
+  }
 
-.sidebar-container .sidebar-subheading-action:hover svg {
-  color: var(--colors-emulsify-blue-300);
-}
+  /* Storybook 11 virtualizes in 28px slots. Scale the scroll area and its offsets together. */
+  #storybook-explorer-tree {
+    --tree-zoom: 1.25;
+    zoom: var(--tree-zoom);
+  }
 
-.sidebar-header button[title='Shortcuts'] {
-  box-shadow: none;
-  border: 1px solid var(--colors-emulsify-blue-700);
-}
+  /* Hide the clipped, inactive tree behind the search results. */
+  #storybook-explorer-tree[aria-hidden='true'] {
+    visibility: hidden;
+  }
 
-.sidebar-header button[title='Shortcuts']:active {
-  border: 1px solid var(--colors-emulsify-blue-500);
-}
+  /* The scroll fade otherwise obscures the last focused row. */
+  #storybook-explorer-tree :has(> [data-testid='sidebar-scroll-area'])::after {
+    content: none;
+  }
 
-.sidebar-header button[title='Shortcuts']:focus {
-  background: transparent;
-}
+  /* Keep the virtualizer's measured bounds inside the original scroll range. */
+  #storybook-explorer-tree
+    [data-testid='sidebar-scroll-area']
+    > :has([role='treegrid']) {
+    overflow: clip;
+  }
 
-#shortcuts {
-  border-bottom-color: var(--colors-emulsify-blue-900) !important;
-}
+  /* Storybook measures the wrapper in screen pixels but scrolls in unscaled pixels. */
+  #storybook-explorer-tree div:has(> [role='treegrid']) {
+    --tree-shift: calc(var(--tree-scroll, 0px) * (1 - 1 / var(--tree-zoom)));
+    translate: 0 var(--tree-shift);
+  }
 
-[role='main']:not(:nth-child(3)) {
-  top: 1rem !important;
-  height: calc(100vh - 2rem) !important;
-}
+  /* Leave the actual rows and sticky group labels in their natural positions. */
+  #storybook-explorer-tree
+    :is(
+      [role='treegrid'] > [role='presentation'],
+      :has(> [data-testid='sticky-overlay'])
+    ) {
+    translate: 0 calc(-1 * var(--tree-shift));
+  }
 
-[role='main'] .os-host .os-content button:hover {
-  background: var(--colors-emulsify-blue-100);
-}
+  /* Undo zoom for labels and icons while filling each 35px slot, including group gaps. */
+  #storybook-explorer-tree
+    :is([data-item-id], [data-testid='sticky-overlay'] button) {
+    zoom: calc(1 / var(--tree-zoom));
+    height: 100%;
+    min-height: 35px;
+    align-items: center;
+    border-radius: 5px;
+    font-size: 14px;
+  }
 
-[role='main'] .os-host .os-content button:hover svg {
-  color: var(--colors-emulsify-blue-900);
-}
+  /* Storybook paints a second selection layer beneath tree labels. */
+  #storybook-explorer-tree [data-item-id]::before {
+    content: none;
+  }
 
-#panel-tab-content,
-#panel-tab-content > * {
-  color: var(--colors-emulsify-blue-100) !important;
-}
+  /* Center a full hit area over the branch icon without moving its label. */
+  #storybook-explorer-tree [slot='chevron'] {
+    min-width: 24px;
+    min-height: 24px;
+    margin-inline: -5px;
+    justify-content: center;
+  }
 
-#panel-tab-content a,
-#panel-tab-content a span,
-#panel-tab-content a span svg {
-  color: var(--colors-emulsify-blue-800);
-}
+  /* Use glyph shape and color to distinguish components, stories and documentation. */
+  #storybook-explorer-tree [data-nodetype] svg {
+    color: var(--item-icon, #99d9f4);
+  }
 
-#panel-tab-content > div > div > div > div > div > div {
-  background: transparent;
-}
+  /* Story bookmarks stay light against all three row backgrounds. */
+  #storybook-explorer-tree [data-nodetype='story'] {
+    --item-icon: #8de8d7;
+  }
 
-#panel-tab-content > div > div > div > div > div > div > div {
-  color: var(--colors-emulsify-blue-1000) !important;
+  /* Group chevrons and Docs pages get a warm tint. */
+  #storybook-explorer-tree
+    :is([data-nodetype='root'], [data-nodetype='document']) {
+    --item-icon: #ffd584;
+  }
+
+  /* Keep authored casing and remove tracked capitals from groups and Controls. */
+  :is(#storybook-explorer-tree .sidebar-subheading, .docblock-argstable th)
+    span,
+  .docblock-argstable tr[title] td,
+  .docblock-argstable [role='switch'] ~ span {
+    text-transform: none;
+    letter-spacing: normal;
+    font-size: 14px;
+    font-weight: 650;
+    color: var(--colors-emulsify-blue-200);
+  }
+
+  /* Set the panel apart from the sidebar and the darker preview toolbar. */
+  #storybook-panel-root > :has([role='tablist']):first-child,
+  #storybook-panel-root .docblock-argstable th {
+    background-color: var(--emulsify-panel);
+  }
+
+  /* Storybook fixes nested tab and control labels at smaller sizes. */
+  :is([role='tab'], .sb-bar button, .docblock-argstable, .search-result-item)
+    :is(span, p, input, select, textarea, td, th),
+  [role='tab'] > div {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  /* Give secondary type tags and addon counts a solid, contrasting surface. */
+  [role='tab'] > div > div,
+  .docblock-argstable td > div > div > span {
+    background: var(--colors-emulsify-blue-900);
+    color: var(--colors-emulsify-blue-100);
+    font-size: 13px;
+  }
+
+  /* Keep control values and their labels large enough to operate. */
+  .docblock-argstable :is(a, label, input, textarea, select) {
+    min-height: 32px;
+    min-width: 32px;
+    color: var(--colors-emulsify-blue-100);
+  }
+
+  /* Inline links need a box, and switches need a visible boundary. */
+  .docblock-argstable :is(a, label:has([role='switch'])) {
+    display: inline-flex;
+    align-items: center;
+    box-shadow: inset 0 0 0 1px var(--colors-emulsify-blue-400);
+    border-radius: 4px;
+  }
+
+  /* Save room for the reset action and all four headings on narrow panels. */
+  @media (max-width: 36rem) {
+    #storybook-panel-region .docblock-argstable tr:not([title]) > :is(th, td) {
+      padding-inline: 6px;
+    }
+
+    /* The reset action overlays the end of the last heading. */
+    #storybook-panel-region
+      .docblock-argstable
+      tr:not([title])
+      > th:last-child {
+      padding-inline-end: 48px;
+    }
+  }
+
+  /* A pointer hover is a light tint without the selection marker. */
+  :is(
+    [data-item-id],
+    [role='option'],
+    [role='tab'],
+    [role='toolbar'] button,
+    .sb-bar button,
+    #storybook-panel-region button:not(tr[title] button)
+  ):hover {
+    background-color: var(--colors-emulsify-blue-800);
+    color: white;
+  }
+
+  /* Selection persists on hover. An inline-start bar and weight reinforce the tint. */
+  :is(
+    [data-item-id],
+    [role='option'],
+    [role='tab'],
+    [role='toolbar'] button,
+    .sb-bar button,
+    #storybook-panel-region button:not(tr[title] button)
+  ):is(
+    [aria-selected='true'],
+    [aria-checked='true'],
+    [aria-pressed='true'],
+    [data-selected='true']
+  ) {
+    background: #003149;
+    color: white;
+    border-inline-start: 4px solid var(--emulsify-accent);
+    font-weight: 700;
+  }
+
+  /* Inset focus stays visible inside clipping containers and beside the orange marker. */
+  :scope
+    :is(
+      a,
+      button,
+      input,
+      select,
+      textarea,
+      [tabindex],
+      [role='tab'],
+      [data-item-id]
+    ):is(:focus-visible, [data-focus-visible]),
+  .docblock-argstable label:has([role='switch']:focus-visible) {
+    outline: 2px solid white;
+    outline-offset: -3px;
+  }
 }

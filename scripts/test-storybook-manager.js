@@ -91,6 +91,21 @@ function smallTargets() {
       );
     }
   }
+  const reset = document.querySelector('[aria-label="Reset controls"]');
+  const heading = document.querySelector(
+    '.docblock-argstable th:last-child span',
+  );
+  if (reset && heading) {
+    const action = reset.getBoundingClientRect();
+    const text = heading.getBoundingClientRect();
+    if (
+      action.left < text.right &&
+      action.top < text.bottom &&
+      action.bottom > text.top
+    ) {
+      result.push('Reset controls overlaps the final Controls heading');
+    }
+  }
   return result;
 }
 
@@ -154,6 +169,14 @@ async function checkSidebar(page) {
   await page.focus(selected);
   await page.waitForSelector(`${selected}:focus-visible`);
   await inspect(page);
+  const hasRing = await page.$eval(selected, (row) => {
+    const style = getComputedStyle(row);
+    return (
+      style.outlineStyle === 'solid' && parseFloat(style.outlineWidth) >= 2
+    );
+  });
+  if (!hasRing)
+    failures.add('Selected sidebar row lacks a visible 2px focus ring');
   await page.type(search, 'Card');
   await page.waitForSelector('[role="option"]', { visible: true });
   await page.keyboard.press('ArrowDown');

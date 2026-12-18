@@ -39,8 +39,12 @@
   "files": [
     ".cli/init.js",
     ".storybook/_drupal.js",
+    ".storybook/brand/MonaSans-Roman.woff2",
+    ".storybook/brand/OFL.txt",
     ".storybook/css-components.js",
     ".storybook/css-dist.js",
+    ".storybook/docs-head.css",
+    ".storybook/docs-theme.js",
     ".storybook/emulsifyTheme.js",
     ".storybook/main-static-assets.js",
     ".storybook/main-vite.js",

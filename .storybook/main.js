@@ -60,6 +60,17 @@ const _filename = fileURLToPath(import.meta.url);
  */
 const _dirname = path.dirname(_filename);
 
+// Keep the font local to Storybook and distinct from any story's own Mona Sans.
+const fontUrl = './emulsify-theme/MonaSans-Roman.woff2';
+const themeFont = `<style>
+  @font-face {
+    font-family: "Emulsify Mona Sans";
+    font-weight: 200 900;
+    font-display: swap;
+    src: url("${fontUrl}") format("woff2");
+  }
+</style>`;
+
 /**
  * Reads an optional HTML fragment relative to this config file.
  *
@@ -219,7 +230,10 @@ const baseConfig = {
    *
    * @type {Array<string|{from: string, to: string}>}
    */
-  staticDirs: buildAssetStaticDirs(resolvedStorybookEnv),
+  staticDirs: [
+    { from: resolve(_dirname, 'brand'), to: '/emulsify-theme' },
+    ...buildAssetStaticDirs(resolvedStorybookEnv),
+  ],
 
   /**
    * Enable the default addon set used by Emulsify.
@@ -277,7 +291,7 @@ const baseConfig = {
   managerHead: (head) => {
     const managerStyles = readOptionalHtmlFragment('./manager-head.css');
     const inlineStyles = managerStyles
-      ? `<style>
+      ? `<style id="emulsify-manager-theme">
 ${managerStyles}
 </style>`
       : '';
@@ -286,6 +300,8 @@ ${managerStyles}
     );
 
     return `${head}
+      <link rel="preload" href="${fontUrl}" as="font" type="font/woff2" crossorigin>
+      ${themeFont}
       ${inlineStyles}
       ${externalManagerHtml}`;
   },
@@ -300,11 +316,14 @@ ${managerStyles}
    * @returns {string} Preview head markup with optional project HTML appended.
    */
   previewHead: (head) => {
+    const docsStyles = readOptionalHtmlFragment('./docs-head.css');
     const externalHtml = readOptionalHtmlFragment(
       '../../../../config/emulsify-core/storybook/preview-head.html',
     );
 
     return `${head}
+      ${themeFont}
+      <style>${docsStyles}</style>
       ${externalHtml}`;
   },
 

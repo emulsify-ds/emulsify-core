@@ -133,6 +133,7 @@ describe('@emulsify/core package exports', () => {
       [
         '@emulsify/core/storybook',
         [
+          'createEmulsifyTheme',
           'defineCustomElement',
           'renderHtmlStoryResult',
           'renderTwig',

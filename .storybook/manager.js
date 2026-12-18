@@ -1,38 +1,56 @@
-/**
- * @file Storybook manager bootstrap and theme selection.
- */
+/** @file Storybook manager bootstrap and theme selection. */
 
 import { addons } from 'storybook/manager-api';
-import emulsifyTheme from './emulsifyTheme';
+import emulsifyTheme, { isEmulsifyTheme } from './emulsifyTheme.js';
 
-/**
- * Dynamically import the user-provided Storybook theme override.
- * Falls back to the default Emulsify theme if the import fails or is empty.
- */
-import('../../../../config/emulsify-core/storybook/theme')
-  /**
-   * Apply a project theme override when one exists.
-   *
-   * @param {{ default: object }} module - The imported theme module.
-   */
-  .then(({ default: customTheme }) => {
-    // Empty override files should still fall back to the package theme.
-    const isEmptyObject =
-      !customTheme ||
-      (typeof customTheme === 'object' &&
-        Object.keys(customTheme).length === 0);
+const scrollArea =
+  '#storybook-explorer-tree [data-testid="sidebar-scroll-area"]';
 
-    addons.setConfig({
-      theme: isEmptyObject ? emulsifyTheme : customTheme,
-    });
-  })
-  /**
-   * Fall back to the default theme when the project override is absent.
-   *
-   * @returns {void}
-   */
-  .catch(() => {
-    addons.setConfig({
-      theme: emulsifyTheme,
+// Storybook 11 measures virtual rows in fixed 28px slots. Share the unscaled
+// scroll position with CSS so long trees render the right range after zoom.
+function trackTreeScroll({ target }) {
+  if (target.matches?.(scrollArea)) {
+    target.style.setProperty('--tree-scroll', `${target.scrollTop}px`);
+  }
+}
+
+// React Aria and Storybook both reposition a newly focused virtual row.
+// Wait for both layouts and only correct keyboard jumps. Rows also remount
+// during wheel scrolling, when focus must not pull the user back.
+function revealFocusedRow({ target }) {
+  const area = target.closest(scrollArea);
+  if (!area) return;
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (!area.contains(active) || !active.matches('[data-item-id]')) return;
+      const row = active.getBoundingClientRect();
+      const view = area.getBoundingClientRect();
+      if (row.top < view.top - 1 || row.bottom > view.bottom + 1) {
+        active.scrollIntoView({ block: 'nearest' });
+      }
     });
   });
+}
+
+function applyTheme(customTheme) {
+  const theme =
+    customTheme && Object.keys(customTheme).length
+      ? customTheme
+      : emulsifyTheme;
+  if (isEmulsifyTheme(theme)) {
+    window.addEventListener('scroll', trackTreeScroll, {
+      capture: true,
+      passive: true,
+    });
+    document.addEventListener('keydown', revealFocusedRow, true);
+  } else {
+    document.documentElement.setAttribute('data-emulsify-custom-theme', '');
+  }
+  addons.setConfig({ theme });
+}
+
+// Installed projects can supply a full theme or a branded Emulsify theme.
+import('../../../../config/emulsify-core/storybook/theme')
+  .then(({ default: theme }) => applyTheme(theme))
+  .catch(() => applyTheme());
