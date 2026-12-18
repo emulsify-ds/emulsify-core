@@ -42,7 +42,10 @@ When `src/` exists, global styles and scripts can live elsewhere under `src/`, o
 
 #### Global Styles And Scripts
 
-Frontend files under `src/` that are not inside a component root are treated as global: styles and scripts meant to apply across every page, or to affect every component, rather than to belong to one. Each such directory emits to `dist/global/<directory>/`, so `src/foundation/type.scss` becomes `dist/global/foundation/css/type.css`.
+Without explicit roots, Core uses each global directory's name under
+`dist/`. For example, `src/foundation/type.scss` builds to
+`dist/foundation/type.css`. An entry directly under `src/`, such as
+`src/site.js`, builds to `dist/site.js`.
 
 ```text
 src/
@@ -52,7 +55,9 @@ src/
   global/
 ```
 
-The build treats other directories under `src/` as global sources by default, with the exception of installed [skin packages](#skin-packages). `foundation/`, `base/`, and `global/` are the conventional names, and the develop reporter lists those three on their own `input` rows so you can see what each contributed; see [Develop Reporter](develop-reporter.md). Other directory names build identically but report under the `src/` row.
+Core also discovers other directories under `src/` as global sources, except
+for installed [skin packages](#skin-packages). The [develop reporter](develop-reporter.md)
+lists conventional names such as `foundation/`, `base/` and `global/` first.
 
 These directories are deliberately not Twig namespaces. A namespace exists so a template can `include()` another template, and global CSS and JS are not templates. Directories that do hold templates — `layout/` and `tokens/` — are discovered as namespaces automatically, as described in [Twig Namespace Roots](#twig-namespace-roots).
 
@@ -98,7 +103,11 @@ directory such as `src/components` to enable mirroring.
 
 ### `variant.structureImplementations`
 
-`variant.structureImplementations` is explicit configuration in `project.emulsify.json`. When present, those directories are respected above fallback discovery.
+Use `variant.structureImplementations` in `project.emulsify.json` to replace
+fallback discovery with named source roots. Each name becomes a Twig namespace
+and determines the [output path](#output-path-matrix). Core ignores paths
+outside the project. When roots are nested, the most specific root determines
+the output path and the Storybook rules for its files.
 
 ```json
 {
@@ -109,25 +118,45 @@ directory such as `src/components` to enable mirroring.
   },
   "variant": {
     "structureImplementations": [
-      { "name": "components", "directory": "./src/components/" },
-      { "name": "foundation", "directory": "./src/foundation/" },
+      {
+        "name": "components",
+        "directory": "./src/components/",
+        "storybook": ["inventory.json", "**/demos/**"]
+      },
+      { "name": "foundation", "directory": "./design/shared/" },
       { "name": "layout", "directory": "./src/layout/" },
-      { "name": "tokens", "directory": "./src/tokens/" }
+      { "name": "tokens", "directory": "./src/tokens/" },
+      { "name": "gallery", "directory": "./design/samples/", "storybook": true }
     ]
   }
 }
 ```
 
-Each implementation name becomes a structure root and Twig namespace, so templates can reference names such as `@components`, `@foundation`, `@layout`, and `@tokens`. Configured paths that resolve outside the project root are ignored.
+In this example, `design/shared/type.scss` builds to `dist/foundation/type.css`.
+The optional `storybook` key controls which files belong only to Storybook.
+
+- `true` marks the entire root. Here, `design/samples/grid.scss` builds to
+  `dist/storybook/gallery/grid.css`. Stories can still include templates
+  from `@gallery`.
+- An array of glob strings marks matching files relative to that root.
+  Here, Core skips copying `src/components/inventory.json` and treats files
+  under any `demos/` directory in that root as Storybook-only. A glob can
+  match zero files.
+- `false`, `[]`, or an omitted key leaves only the built-in
+  [entry and copy rules](#entry-and-copy-rules) in effect.
+
+Any other value, including an array with a non-string item, fails the build
+with an error naming the root.
 
 When the Drupal adapter and `project.singleDirectoryComponents` are active,
 Core stages directories containing a `*.component.yml` under
 `dist/components/` and moves their built files to root `./components/`.
 Each component keeps its path relative to its declared source root. The
 directory holds its Twig templates and partials, metadata, compiled CSS and
-JavaScript, source maps when enabled, and component assets. Files outside
-those component directories keep their existing paths, as do shared chunks,
-project assets, and Storybook styles.
+JavaScript, source maps when enabled, and component assets. Core removes
+`dist/components/` when the mirror empties it. If files remain, Core keeps
+them and warns once per build, listing the files. Mark any that belong only
+to Storybook with the root's `storybook` key.
 
 If any declared source root is `./components/`, contains it, or is inside
 it, Core emits one warning and retains the split output layout for the whole
@@ -209,13 +238,14 @@ See
 
 ## Story Roots
 
-Stories remain colocated with components. Storybook discovers stories from the normalized source roots regardless of whether a project uses:
+Storybook looks for stories in every declared structure root, including roots
+marked `"storybook": true`. With fallback discovery, it searches `src/` or
+root `./components/`. Supported extensions are `*.stories.js`, `*.stories.jsx`,
+`*.stories.ts`, and `*.stories.tsx`.
 
-- `src/components`
-- root `./components`
-- one or more `variant.structureImplementations` directories
-
-Supported story extensions are `*.stories.js`, `*.stories.jsx`, `*.stories.ts`, and `*.stories.tsx`. Release fixture coverage validates JavaScript/JSX stories.
+The `storybook` key changes build output only. Storybook still reads stories
+and templates from source in development and static builds. See
+[Storybook-only output](storybook.md#storybook-only-output).
 
 ## Twig Namespace Roots
 
@@ -232,42 +262,46 @@ For fallback structures, Emulsify Core exposes `@components` when a component ro
 
 ## Output Path Matrix
 
-Vite builds into `dist/`. The paths below describe the final output.
-For Drupal SDC projects that mirror, Core moves the component files out of
-`dist/components/` after staging them there. Shared chunks, project assets,
-and Storybook styles retain their configured locations.
+The table shows final paths with the default `dist/` output directory.
+`<root>` is the declared name or the discovered directory name. `<path>`
+is the directory inside that root. Core omits source prefixes such as
+`src/` and directories above the root.
 
-| Project type                               | JS output                                                                                                                                                              | CSS output                                                                                                                                                              | Twig output                                                                                       | Component metadata                                    | Assets                                                                                                                  | Storybook styles                                             |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `src/components` `none` project            | `dist/components/<name>/js/<file>.js`; `.js` and `.jsx` entries both emit `.js`; global JS under `dist/global/**/js/*.js`                                              | `dist/components/<name>/css/<file>.css`; global CSS under `dist/global/**/css/*.css`                                                                                    | `dist/components/<name>/<file>.twig`                                                              | `dist/components/<name>/*.component.yml` when present | `dist/components/<name>/<asset>`                                                                                        | `dist/storybook/<source-path>/<cl-or-sb-file>.css`           |
-| `src/components` `wordpress` project       | Same as `none`: `dist/components/<name>/js/<file>.js`; global JS under `dist/global/**/js/*.js`                                                                        | Same as `none`: `dist/components/<name>/css/<file>.css`; global CSS under `dist/global/**/css/*.css`                                                                    | `dist/components/<name>/<file>.twig`                                                              | `dist/components/<name>/*.component.yml` when present | `dist/components/<name>/<asset>`                                                                                        | `dist/storybook/<source-path>/<cl-or-sb-file>.css`           |
-| `src/components` Drupal SDC project        | Mirrored to `components/<name>/<file>.js`; `.jsx` source is compiled, not copied                                                                                       | Mirrored to `components/<name>/<file>.css`                                                                                                                              | Mirrored to `components/<name>/<file>.twig`                                                       | Mirrored to `components/<name>/*.component.yml`       | Mirrored to `components/<name>/<asset>`                                                                                 | `dist/storybook/<source-path>/<cl-or-sb-file>.css`           |
-| Root `./components` project                | `dist/components/<name>/js/<file>.js`; `.js` and `.jsx` entries both emit `.js`                                                                                        | `dist/components/<name>/css/<file>.css`                                                                                                                                 | `dist/components/<name>/<file>.twig`                                                              | `dist/components/<name>/*.component.yml` when present | `dist/components/<name>/<asset>`                                                                                        | `dist/storybook/<component-path>/<cl-or-sb-file>.css`        |
-| Drupal SDC with explicit roots             | `components/<path>/<file>.js`                                                                                                                                          | `components/<path>/<file>.css`                                                                                                                                          | `components/<path>/<file>.twig`                                                                   | `components/<path>/*.component.yml`                   | `components/<path>/<asset>`                                                                                             | `dist/storybook/<project-relative-path>/<cl-or-sb-file>.css` |
-| `variant.structureImplementations` project | Component-root JS/JSX can emit as `dist/js/<name>/<file>.js`; non-`components` roots preserve project-relative paths such as `dist/js/src/foundation/colors/colors.js` | Component-root CSS can emit as `dist/css/<name>/<file>.css`; non-`components` roots preserve project-relative paths such as `dist/css/src/foundation/colors/colors.css` | Copied under each named root, such as `dist/components/**`, `dist/layout/**`, or `dist/tokens/**` | Copied under the named root when present              | Copied under the named root, such as `dist/components/button/button.asset.txt` or `dist/foundation/colors/palette.json` | `dist/storybook/<project-relative-path>/<cl-or-sb-file>.css` |
-| React-only Storybook project               | Storybook builds React stories directly; Vite entry output applies to discovered `.js`, `.jsx`, and `.scss` files in supported roots                                   | Same Sass routing as the matching project structure                                                                                                                     | Not emitted unless Twig files exist                                                               | Not emitted unless component metadata exists          | Copied when non-code assets exist in supported roots; `.jsx` source is excluded from static copying                     | Same Storybook style routing as the matching project         |
+| Source or layout                                                   | Compiled JS and JSX                      | Compiled Sass                             | Copied Twig, metadata and assets |
+| ------------------------------------------------------------------ | ---------------------------------------- | ----------------------------------------- | -------------------------------- |
+| Named or discovered global root                                    | `dist/<root>/<path>/<file>.js`           | `dist/<root>/<path>/<file>.css`           | `dist/<root>/<path>/`            |
+| Fallback `src/components` or root `./components` with split output | `dist/components/<path>/js/<file>.js`    | `dist/components/<path>/css/<file>.css`   | `dist/components/<path>/`        |
+| Explicit root named `components` with split output                 | `dist/js/<path>/<file>.js`               | `dist/css/<path>/<file>.css`              | `dist/components/<path>/`        |
+| Mirrored Drupal SDC, with or without explicit roots                | `components/<path>/<file>.js`            | `components/<path>/<file>.css`            | `components/<path>/`             |
+| Storybook-only files in any root                                   | `dist/storybook/<root>/<path>/<file>.js` | `dist/storybook/<root>/<path>/<file>.css` | None                             |
 
-The Drupal SDC row with explicit roots applies to files in component
-directories identified by `*.component.yml`. For files outside those
-directories, use the general `variant.structureImplementations` row. That
-row also applies to the whole project when an explicit source root overlaps
-`./components/`.
+The Storybook-only row takes precedence in every layout. With explicit
+roots, the Drupal SDC row applies to directories with a `*.component.yml`
+that belongs to the application.
+Files outside those directories follow the corresponding root's normal
+routing. If any source root overlaps `./components/`, the whole project
+keeps split output. See [Root `./components`](#root-components).
+
+Projects using `none` or `wordpress` keep their output in `dist/`. React-only
+projects follow the same rules. Core copies templates and metadata only
+when present.
 
 ## Entry And Copy Rules
 
-Emulsify Core preserves current exclusion behavior for build inputs:
-
-- Partial Sass files are not direct build entries.
-- Stories are not compiled as production component assets.
-- Component metadata is copied, not compiled.
-- Minified files are excluded from entry generation.
-- Test files are excluded from entry generation.
-- Eligible `.jsx` files are compiled as production entries and emitted with `.js` filenames.
+- Eligible `.js` and `.jsx` entries emit `.js` files. Sass entries emit `.css`.
+- Sass partials, stories, minified files and tests are excluded from entry generation.
+- Core copies component metadata alongside the component's Twig templates.
 - JavaScript/TypeScript source extensions are excluded from static asset copying.
 - PHP/Drupal source extensions listed above are excluded from static asset copying and its build watch list.
-- `cl-*` and `sb-*` Storybook styles are routed to Storybook output paths.
+- Core never copies `.mdx` documentation into application output, regardless of the root.
+- Files named `sb-*` or `cl-*` are always Storybook-only, as are files selected
+  by a root's `storybook` key. Core compiles eligible styles and scripts under
+  `dist/storybook/<root>/` and skips copying Storybook-only Twig, YAML, JSON
+  and other static files. Icons marked for Storybook stay out of the application's SVG sprite.
 
-Asset copying and entry generation both consume the normalized project structure model so roots, namespaces, and output paths stay aligned.
+Keep templates used by the application outside Storybook-only paths. The
+build does not check whether an application template includes a Storybook-only
+template. Such an include can work in Storybook and fail after deployment.
 
 For Drupal projects, Core mirrors built SDC output when the Drupal adapter enables it, but library definitions stay project-owned. Core does not generate `*.libraries.yml`; themes should define libraries for the emitted bundles they attach.
 

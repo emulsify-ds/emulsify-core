@@ -101,14 +101,26 @@ relative Sass imports. Keep the skin's `skin.json`, shared Sass, tokens
 and assets in the package. Keep one copy of each module for a given skin
 and slot. See [where skin modules live](skins.md#where-skin-modules-live).
 
+## Update library paths
+
+For non-component structure roots, change library references from
+`dist/css/<path>/` and `dist/js/<path>/` to `dist/<root>/` plus the path
+inside the root. With fallback discovery, `src/foundation/type.scss` now
+builds to `dist/foundation/type.css` instead of `dist/global/foundation/css/type.css`.
+
+Storybook styles and scripts now build under `dist/storybook/<root>/`. Mark
+Storybook-only roots with `"storybook": true` or select files with an array
+of [root-relative globs](project-structure.md#variantstructureimplementations).
+Remove any steps that copy MDX into the application. Core no longer copies
+`.mdx` files from any root.
+
 ## Check Drupal SDC output
 
 Drupal SDC builds stage component files under `dist/components/` and finish
 with the component files under root `./components/`. This applies to
 directories with `*.component.yml` in projects with declared structure
 roots. Remove deployment copy steps that assembled those component
-directories from split output. Files outside the component directories,
-shared chunks, project assets, and Storybook styles keep their existing paths.
+directories from split output.
 
 If a declared source root is `./components/`, contains it, or sits inside it,
 Core emits one warning and keeps the previous split layout for the whole

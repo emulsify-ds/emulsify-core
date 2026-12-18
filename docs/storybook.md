@@ -328,6 +328,23 @@ wins while it is present. Renderer options such as `argsAs`, `events`, and
   every shadow root in every setup; configure axe traversal when accessible UI
   lives inside a shadow tree.
 
+## Storybook-Only Output
+
+Set `"storybook": true` on a [structure root](project-structure.md#variantstructureimplementations)
+or give it an array of root-relative globs to select individual files.
+Core also treats `sb-*` and `cl-*` files as Storybook-only in every root.
+Eligible scripts and styles build under `dist/storybook/<root>/` with their
+paths inside the root intact. For example, `src/components/button/sb-demo.scss`
+builds to `dist/storybook/components/button/sb-demo.css`.
+
+The preview imports `dist/**/*.css`, including these stylesheets. Both the
+development server and the static Storybook build read stories, Twig
+namespaces and configured static directories from source. Projects using
+[the Docs addon](extension-points.md#storybook-main-overrides-and-addons)
+also load configured MDX docs from source. Core skips copying Storybook-only
+templates, data and other static files into application output and always
+excludes `.mdx` files from copying.
+
 ## Storybook Vite Config
 
 Core's Storybook Vite config resolves `fs` and `path` to an empty module
