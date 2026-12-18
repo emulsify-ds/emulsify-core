@@ -27,6 +27,7 @@ export const releaseChecks = [
   ['lint', ['npm', 'run', 'lint']],
   ['test', ['npm', 'test'], true],
   ['storybook-build', ['npm', 'run', 'storybook-build']],
+  ['storybook-manager', ['node', 'scripts/test-storybook-manager.js']],
   ['fixtures-release', ['npm', 'run', 'fixtures:release']],
   ['fixtures-consumer', ['npm', 'run', 'fixtures:consumer']],
   ['pack-dry-run', ['npm', 'run', 'pack:dry-run']],

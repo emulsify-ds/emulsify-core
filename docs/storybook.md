@@ -8,6 +8,65 @@ custom-element adapter.
 The Storybook manager requires Chrome 147+, Edge 150+, Firefox 152+, or
 Safari 26.5+. [Storybook browser support](https://github.com/storybookjs/storybook/blob/v11.0.5/MIGRATION.md#raised-browser-support-floors).
 
+## Manager Theme And Branding
+
+The Emulsify manager uses different shades of blue for the sidebar, toolbar
+and addon panel. A lighter tint marks hover. An orange bar, a tinted
+background and a heavier label mark the selection. A 2px ring shows keyboard
+focus even when an item is selected. Core serves the variable Mona Sans font
+locally and preloads it for the manager, with a system font fallback.
+
+With the [optional Docs addon](extension-points.md#storybook-main-overrides-and-addons),
+pages use a separate light theme with more space after the title, shorter
+lines of text and light table rules. The styles stop at the boundaries of
+stories embedded in Docs. Stories on the canvas also keep their own styles.
+
+### Use Your Project Brand
+
+To keep the shared theme and customize the sidebar header, export the result
+of `createEmulsifyTheme()` directly from the project's
+`config/emulsify-core/storybook/theme.js`.
+
+```js
+import { createEmulsifyTheme } from '@emulsify/core/storybook';
+
+export default createEmulsifyTheme({
+  brandTitle: 'Design library',
+  brandImage: './assets/images/logo.svg',
+  brandUrl: './',
+  brandTarget: '_self',
+});
+```
+
+All four settings are optional. The helper accepts only these branding
+settings. Omit `brandImage` to display the title as text. For the example
+above, put the logo in `assets/images/logo.svg` and check that it stands out
+against the blue header. The relative URLs keep the image and link working
+when Storybook is hosted under a subdirectory. Here `_self` opens the link
+in the same tab.
+
+### Supply A Complete Manager Theme
+
+Projects that set their own palette and typography can continue to export
+a complete Storybook theme from the same file.
+
+```js
+import { create } from 'storybook/theming/create';
+
+export default create({
+  base: 'light',
+  brandTitle: 'Design library',
+  colorPrimary: '#005f89',
+});
+```
+
+See [Storybook 11.0.5 theming](https://github.com/storybookjs/storybook/blob/v11.0.5/docs/configure/user-interface/theming.mdx) for the full set of theme options.
+Core uses that theme as supplied and keeps the shared color variables
+available to project styles. A missing file or an empty default export
+falls back to the Emulsify theme.
+To customize Docs independently, set `parameters.docs.theme` in the
+[preview override](#preview-overrides).
+
 ## Twig Stories
 
 Twig imports are transformed into render functions that return HTML strings. Use `renderTwig()` from `@emulsify/core/storybook` to adapt those functions to React-based Storybook stories.

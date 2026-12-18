@@ -23,6 +23,19 @@ count as reportable findings, and failed checks do not count as clean scans.
 Reportable findings or execution failures produce a nonzero exit status. The
 runner finishes its checks before closing the temporary Storybook server.
 
+## Storybook Manager Check
+
+Core checks its own built manager during `npm run release:verify`. To repeat
+the check locally, run `npm run storybook-build` and then
+`node scripts/test-storybook-manager.js` with Chrome available to Puppeteer.
+
+The check exercises the sidebar, search, toolbar and Controls at 1280×800
+and 390×844. It checks that the manager CSS rules match, hover differs from
+selection, keyboard focus is visible and targets are large enough. It runs
+axe's color contrast and target size rules on the manager. The story iframe
+is outside this check. Continue to test project stories and optional Docs
+pages separately, including manual keyboard and visual review.
+
 ## Browser Lifecycle
 
 Core launches one browser for the run using Pa11y's version of Puppeteer and the

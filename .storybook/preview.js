@@ -4,6 +4,7 @@
 
 import { defaultDecorateStory, useEffect } from 'storybook/preview-api';
 import Twig from 'twig';
+import { docsTheme } from './docs-theme.js';
 import { axeRules } from 'virtual:emulsify-axe-rules';
 import { twigExtensionInstallers } from 'virtual:emulsify-twig-extension-installers';
 import {
@@ -125,6 +126,7 @@ export const {
  * @type {object}
  */
 const defaultParams = {
+  docs: { theme: docsTheme },
   actions: { argTypesRegex: '^on[A-Z].*' },
   a11y: {
     config: {

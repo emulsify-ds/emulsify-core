@@ -1,40 +1,55 @@
 /**
- * @file Default Emulsify theme for the Storybook manager UI.
- *
- * @see https://storybook.js.org/docs/configurations/theming/
+ * @file Emulsify manager defaults and optional project branding.
  */
+import { create } from 'storybook/theming/create';
 
-import { create } from 'storybook/theming';
+const managerThemes = new WeakSet();
 
-export default create({
-  base: 'dark',
+/** Build a complete Storybook theme from project branding and the shared palette. */
+export function createEmulsifyTheme({
+  brandTitle = 'Emulsify',
+  brandUrl = 'https://emulsify.info',
+  brandImage,
+  brandTarget = '_blank',
+} = {}) {
+  const theme = create({
+    base: 'dark',
+    fontBase: '"Emulsify Mona Sans", system-ui, sans-serif',
+    fontCode: 'ui-monospace, SFMono-Regular, Consolas, monospace',
+    appBg: '#00405b',
+    appContentBg: '#00202e',
+    appHoverBg: '#005f89',
+    appBorderColor: '#005f89',
+    appPreviewBg: '#ffffff',
+    appBorderRadius: 4,
+    textColor: '#ffffff',
+    textMutedColor: '#ccecfa',
+    textInverseColor: '#00202e',
+    colorPrimary: '#ffa705',
+    colorSecondary: '#009fe4',
+    barBg: '#00202e',
+    barTextColor: '#ccecfa',
+    barHoverColor: '#ffffff',
+    barSelectedColor: '#ffa705',
+    inputBg: '#00202e',
+    inputBorder: '#66c5ef',
+    inputTextColor: '#ffffff',
+    inputBorderRadius: 4,
+    buttonBg: '#00405b',
+    buttonBorder: '#66c5ef',
+    booleanBg: '#00202e',
+    booleanSelectedBg: '#0077aa',
+    brandTitle,
+    brandUrl,
+    brandImage,
+    brandTarget,
+  });
+  managerThemes.add(theme);
+  return theme;
+}
 
-  // Storybook application chrome colors.
-  appBg: '#00405B',
-  appContentBg: '#00202E',
-  appBorderColor: '#00405B',
-  appBorderRadius: 4,
+/** A project supplying its own full theme owns its manager colors and sizing. */
+export const isEmulsifyTheme = (theme) => managerThemes.has(theme);
 
-  // Typography is intentionally aligned with the design system brand.
-  fontBase: '"Mona Sans", sans-serif',
-  fontCode: 'monospace',
-
-  // Text colors
-  textColor: 'white',
-  textInverseColor: 'rgba(255,255,255,0.9)',
-  textMutedColor: '#E6F5FC',
-
-  // Toolbar default and active colors
-  barTextColor: '#005F89',
-  barSelectedColor: '#8B1E7E',
-  barBg: '#CCECFA',
-
-  // Form colors
-  inputBg: '#00202E',
-  inputBorder: '#00405B',
-  inputTextColor: 'white',
-  inputBorderRadius: 4,
-  // Branding links the manager back to the public Emulsify site.
-  brandTitle: 'Emulsify',
-  brandUrl: 'https://emulsify.info',
-});
+// Importing a story renderer should not initialize the manager in the preview.
+export default /* @__PURE__ */ createEmulsifyTheme();

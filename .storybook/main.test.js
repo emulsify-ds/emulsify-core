@@ -5,6 +5,10 @@
 import { execFileSync } from 'node:child_process';
 
 describe('Storybook main config', () => {
+  const themeAssets = {
+    from: expect.stringMatching(/[/\\]\.storybook[/\\]brand$/),
+    to: '/emulsify-theme',
+  };
   it.each([false, true])(
     'reports alternate extensions only when the .js override is absent (%s)',
     (hasJsOverride) => {
@@ -198,6 +202,14 @@ describe('Storybook main config', () => {
     expect(previewHead).not.toContain('preview-override');
     expect(managerHead).toContain('<meta name="existing-manager">');
     expect(managerHead).not.toContain('manager-override');
+    expect(managerHead).toContain('rel="preload"');
+    expect(managerHead).toContain('font-display: swap');
+    expect(managerHead).toContain('./emulsify-theme/MonaSans-Roman.woff2');
+    expect(managerHead).toContain('id="emulsify-manager-theme"');
+    expect(previewHead).not.toContain('rel="preload"');
+    expect(previewHead).toContain('font-display: swap');
+    expect(previewHead).toContain('@scope (body) to (.docs-story');
+    expect(previewHead).not.toContain('emulsify-manager-theme');
   });
 
   it('serves project root assets at the /assets URL prefix', () => {
@@ -263,6 +275,7 @@ describe('Storybook main config', () => {
     const { staticDirs, projectRoot } = JSON.parse(output.toString());
 
     expect(staticDirs).toEqual([
+      themeAssets,
       {
         from: `${projectRoot}/custom-assets`,
         to: '/assets',
@@ -305,6 +318,7 @@ describe('Storybook main config', () => {
     const { staticDirs, projectRoot } = JSON.parse(output.toString());
 
     expect(staticDirs).toEqual([
+      themeAssets,
       {
         from: `${projectRoot}/assets`,
         to: '/assets',
@@ -672,7 +686,7 @@ describe('Storybook main config', () => {
     ]);
     const result = JSON.parse(output.toString());
 
-    expect(result.staticDirs).toEqual([]);
+    expect(result.staticDirs).toEqual([themeAssets]);
     expect(result.results).toEqual([
       {
         body: '<svg></svg>',

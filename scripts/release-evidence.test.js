@@ -602,6 +602,7 @@ descendant.once('exit', (code, signal) => {
       'lint',
       'test',
       'storybook-build',
+      'storybook-manager',
       'fixtures-release',
       'fixtures-consumer',
       'pack-dry-run',
