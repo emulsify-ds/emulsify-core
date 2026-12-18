@@ -93,6 +93,14 @@ export const initialGlobals = {
 
 Run your normal build and Storybook scripts, verify existing story IDs and controls, and repeat the audit. See [Storybook overrides](extension-points.md#storybook-main-overrides-and-addons) and [skins](skins.md) for the project-provided skin toolbar.
 
+## Simplify Storybook branding
+
+If you copied the manager palette to change the project title, logo or
+link, replace it with [`createEmulsifyTheme()`](storybook.md#use-your-project-brand)
+in `config/emulsify-core/storybook/theme.js`. Remove any duplicated manager
+styles from `manager-head.html`. Existing complete themes still work without
+changes.
+
 ## Place skin modules beside slots
 
 Existing skin packages still work. To move a module beside its slot, put it

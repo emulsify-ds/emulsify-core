@@ -55,7 +55,7 @@ npm run release:verify
 order and stops after the first failed command:
 
 - linting and unit tests;
-- the repository Storybook build;
+- the repository Storybook build and [manager accessibility check](accessibility.md#storybook-manager-check)
 - every release fixture;
 - every packed generated-consumer fixture and supported React peer version;
 - a no-script package dry run;

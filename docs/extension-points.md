@@ -259,6 +259,15 @@ export function extendConfig(config, { env }) {
 }
 ```
 
+## Storybook Manager Theme
+
+The default export of `config/emulsify-core/storybook/theme.js` sets the
+manager theme. Export the result of `createEmulsifyTheme()` from
+`@emulsify/core/storybook` to change the brand title, image, link or link
+target while keeping Core's theme. To control the whole manager theme,
+export a complete Storybook theme instead. See the
+[branding examples](storybook.md#manager-theme-and-branding).
+
 ## Storybook Preview Overrides
 
 Projects can provide `config/emulsify-core/storybook/preview.js` to override or extend Storybook preview parameters. Missing override files are ignored. Default a11y parameters remain in place unless explicitly overridden.

@@ -44,9 +44,10 @@ record what ran, including the install and browser needs.
 | Aggregate verification (source: `npm run release:verify`)                                                                   |    160.15 s | Registry/cache for consumer installs, loopback and existing Chrome |
 
 The release verifier stops at the first failure. After the Node check it runs
-lint, Jest, the Core Storybook build, release fixtures, consumer fixtures, the
-pack dry run, pack smoke, and release analysis, in that order. The timed
-aggregate and standalone analysis used the proposed squash title.
+lint, Jest, the Core Storybook build, the Puppeteer manager check, release
+fixtures, consumer fixtures, the pack dry run, pack smoke, and release
+analysis, in that order. The timed aggregate and standalone analysis used
+the proposed squash title.
 (source: [release-evidence.js:24–34, 281–300](../../scripts/release-evidence.js))
 
 ## Fixtures
