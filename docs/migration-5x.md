@@ -295,8 +295,13 @@ The Drupal mirror requires a real output directory. If `./components`
 is a symlink, for example to `dist/components`, the build stops before
 cleaning the staging area. Back up any authored files, remove the link
 without deleting its target and let Core create a real output directory.
-When renaming or deleting components, check the deployed directory for
-stale files from previous builds.
+
+Keep `components/.emulsify-sdc-copies.json` with the local output from
+4.6.1. Core 5 reads this record to refresh generated files and remove
+stale ones while preserving edits. If an earlier prerelease or a manual
+copy step left files without a record, back up your work and move the
+untracked output aside before rebuilding. Check your deployment for old
+split copies and remove them from deploy lists.
 
 Point project-owned libraries at the final paths and remove any steps that
 assemble those directories. Deploy `dist/` alongside `components/` for shared

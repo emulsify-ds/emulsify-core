@@ -106,6 +106,14 @@ directory or absent. A symlink there stops the build before Vite cleans
 the output. Remove the link without deleting its target. Core can create
 the output directory on the next build.
 
+With declared roots, Core tracks generated files in
+`components/.emulsify-sdc-copies.json`. Builds and watch updates use the
+record to replace or remove files only while their contents match what
+Core wrote. The mirror leaves edited files, untracked files and nested
+symlinks alone and warns when they block a new file. On the first production
+build without a record, Core also clears old generated JavaScript and CSS
+source maps from mirrored directories.
+
 ### `variant.structureImplementations`
 
 Use `variant.structureImplementations` in `project.emulsify.json` to replace
@@ -156,8 +164,11 @@ with an error naming the root.
 When the Drupal adapter and `project.singleDirectoryComponents` are active,
 Core stages directories containing a `*.component.yml` under
 `dist/components/` and moves their built files to root `./components/`.
-Each component keeps its path relative to its declared source root. The
-directory holds its Twig templates and partials, metadata, compiled CSS and
+Each component keeps its path relative to its declared source root. If two
+sources would produce the same component directory, the build stops and
+names both sources. Give each component a distinct relative path.
+
+The directory holds its Twig templates and partials, metadata, compiled CSS and
 JavaScript, source maps when enabled, and component assets. Core removes
 `dist/components/` when the mirror empties it. If files remain, Core keeps
 them and warns once per build, listing the files. Mark any that belong only

@@ -116,10 +116,11 @@ Outside those directories, global styles and scripts build under
 Root `./components/` can also be an authored source directory. If a declared
 source root is the same as the mirror destination, contains it, or sits
 inside it, Core warns once and keeps split output for the whole project.
-Move the authored
-components to `src/components/`, update the declaration, and keep every
-declared source root separate from `./components/` to enable mirroring. See
-the [output path matrix](project-structure.md#output-path-matrix).
+Move the authored components to `src/components/` and keep all source
+roots separate from `./components/` to enable mirroring. A symlink at
+`./components/` stops the build before cleanup. See the
+[mirror safeguards](project-structure.md#root-components) and the
+[output path matrix](project-structure.md#output-path-matrix).
 
 The `none` and `wordpress` adapters keep their output in `dist/`.
 
