@@ -133,13 +133,15 @@ publish are never pull-request checks.
 
 ### Jobs CI Runs
 
-The read-only [`lint.yml` workflow](../.github/workflows/lint.yml) defines the
-six groups below. Update this list when that workflow changes its jobs or
-matrix.
+The read-only [`lint.yml` workflow](../.github/workflows/lint.yml) runs on
+pull requests into `4.x`, `develop`, `main` and `codex/release-5.0.0`, and
+on pushes to `develop` and `main`. Update this list when the workflow
+changes its jobs or matrix.
 
 - `release-readiness` runs lint, unit tests including the package export and
-  content assertions, and the repository Storybook build at both supported CI
-  Node versions.
+  content assertions, the repository Storybook build and its
+  [manager accessibility check](accessibility.md#storybook-manager-check)
+  in Chrome at both supported CI Node versions.
 - `fixture-builds` runs each release fixture in its own matrix job.
 - `package-readiness` computes the dry-run package manifest and tests the
   tarball in a clean temporary consumer. On pull requests into `main`, this

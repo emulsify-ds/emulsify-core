@@ -25,8 +25,10 @@ runner finishes its checks before closing the temporary Storybook server.
 
 ## Storybook Manager Check
 
-Core checks its own built manager during `npm run release:verify`. To repeat
-the check locally, run `npm run storybook-build` and then
+Core checks its built manager in both Node jobs of the
+[release-readiness matrix](release.md#jobs-ci-runs) and during
+`npm run release:verify`. To repeat the check locally, run
+`npm run storybook-build` and then
 `node scripts/test-storybook-manager.js` with Chrome available to Puppeteer.
 
 The check exercises the sidebar, search, toolbar and Controls at 1280×800
