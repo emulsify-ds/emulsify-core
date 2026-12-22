@@ -36,6 +36,12 @@ contributors use the pins in Core's `.nvmrc` and `packageManager`.
 +  "engines": { "node": ">=26.13.0" },
 ```
 
+After installing Core 5, preview the [upgrade checks](audit.md#core-5-upgrade-checks)
+with `npx --no-install emulsify-audit --fix --dry-run`. The
+`node-engine-mismatch` warning identifies a declared range that admits
+older versions. `--fix` raises it to Core's minimum. Select the runtime
+yourself in each environment.
+
 For a prerelease check, install the candidate tarball in a scratch project.
 After publication, update Core and any directly managed Storybook
 packages together, then run `npm install` to regenerate the project's lockfile.
@@ -64,7 +70,9 @@ Core supplies TypeScript 6.0 for React/Vite, including JavaScript projects.
 [Storybook 11.1](https://github.com/storybookjs/storybook/releases/tag/v11.1.0)
 supports React docgen on TypeScript 7.1, but Core's ESLint stack still
 requires a version below 6.1. Align any direct TypeScript dependency with
-Core's `~6.0.3` range.
+Core's `~6.0.3` range. The `typescript-version-mismatch` error catches
+incompatible versions and ranges that can resolve outside it. `--fix`
+uses Core's range. A compatible narrower pin can stay.
 
 Core handles Sass glob imports itself. Existing stylesheet globs keep working.
 If you import `@mlnop/vite-plugin-sass-glob-import` in a custom Vite config,
@@ -120,10 +128,18 @@ storybook_version=$(node -p "require('@emulsify/core/package.json').dependencies
 npm install --save-dev --save-exact "storybook@$storybook_version" "@storybook/addon-docs@$storybook_version"
 ```
 
+The `storybook-version-mismatch` error checks `storybook` and every
+`@storybook/*` declaration, including the optional Docs addon. `--fix`
+pins existing declarations to the installed Core version of Storybook.
+Add any missing dependency yourself and run `npm install` to refresh
+the lockfile. Migrate the retired `@storybook/test-runner` manually.
+
 ### Scripts and project overrides
 
 Storybook 11 leaves the browser closed by default. Keep the existing config
 directory and port when updating the script in `package.json`.
+The default audit warns with `storybook-11-no-open` and `--fix` removes
+the obsolete flag from `storybook dev`.
 
 ```diff
 -  "storybook": "storybook dev -c node_modules/@emulsify/core/.storybook -p 6006 --no-open"
@@ -249,6 +265,13 @@ check the following references.
 | `sb-type.js`, declared root              | `dist/js/src/foundation/sb-type.js`         | `dist/storybook/foundation/sb-type.js`  |
 | `guide.mdx`, declared root               | `dist/foundation/guide.mdx`                 | Read from source only                   |
 
+Run `npx --no-install emulsify-audit --fail-on error` to catch
+[`stale-compiled-reference`](audit.md#compiled-file-references) in Drupal
+libraries, theme info and WordPress enqueue or registration calls. The audit
+uses the build's output paths and checks for missing files when `dist/`
+exists. `--fix` rewrites only unambiguous paths. Check dynamic PHP URLs,
+deployment scripts and excluded files yourself.
+
 For split output, a declared `components` root keeps `dist/css/<path>/`
 and `dist/js/<path>/`. Discovered components keep their `css/` and `js/`
 directories under `dist/components/<path>/`. See the
@@ -291,6 +314,10 @@ Core 5 stages each directory containing a `*.component.yml` in
 | Script                                                    | `dist/js/card/card.js`           | `components/card/card.js`   |
 | Template                                                  | `dist/components/card/card.twig` | `components/card/card.twig` |
 
+The same `stale-compiled-reference` check uses the final mirror location.
+Review `--fix --dry-run` for split copies. After applying the fixes, build
+again and confirm that the theme loads the assets from `components/`.
+
 The Drupal mirror requires a real output directory. If `./components`
 is a symlink, for example to `dist/components`, the build stops before
 cleaning the staging area. Back up any authored files, remove the link
@@ -319,6 +346,8 @@ and move any other overlapping roots outside `./components/`.
 
 ESLint 10 uses `eslint-plugin-import-x` under the shared `import/*` rule IDs.
 Rename project settings in flat configs and keep your existing rule names.
+`--fix` handles literal `legacy-eslint-import-setting` warnings. Merge
+settings manually if the new key already exists.
 
 ```diff
  settings: {
@@ -334,7 +363,9 @@ Core uses ESLint's JavaScript parser. Remove `parser: babelParser` and the
 additional syntax, declare and configure a parser that supports it and ESLint 10.
 
 For an opt-in Stylelint 18 BEM check, change the plugin path and remove the
-old dependency. Keep the existing `plugin/selector-bem-pattern` options.
+old dependency. `--fix` resolves `legacy-stylelint-bem-plugin` by replacing
+the plugin name and keeping the `plugin/selector-bem-pattern` options.
+Remove the unused dependency yourself.
 
 ```diff
 -  "plugins": ["stylelint-selector-bem-pattern"],

@@ -2,6 +2,8 @@
  * @file Tests for Storybook 11 package manifest audit findings.
  */
 
+import { readFileSync } from 'node:fs';
+import { applyAuditFixes } from '../fix.js';
 import { readStorybook11Package } from './storybook-11-package.js';
 import {
   makeTempProject,
@@ -99,6 +101,32 @@ describe('readStorybook11Package', () => {
     );
     expect(findings[0].message).toContain('scripts.develop');
     expect(findings[0].message).toContain('Browser launch is opt-in');
+  });
+
+  it('removes only Storybook dev flags and preserves other commands and shell quoting', () => {
+    const before = {
+      develop:
+        'storybook dev --label "" --no-open --port 6006 && vite --no-open',
+      chained:
+        'npx --yes storybook@11 dev "--no-open" --no-open; storybook dev --no-open -- --no-open',
+      windows: 'node_modules\\.bin\\storybook.cmd dev --no-open',
+      text: 'echo "storybook dev --no-open"',
+    };
+    const filePath = writeFile(
+      projectDir,
+      'package.json',
+      JSON.stringify({ scripts: before }, null, 2),
+    );
+    const { findings } = readStorybook11Package(projectDir);
+
+    expect(applyAuditFixes(findings, { projectDir }).applied).toHaveLength(3);
+    expect(JSON.parse(readFileSync(filePath, 'utf8')).scripts).toEqual({
+      develop: 'storybook dev --label "" --port 6006 && vite --no-open',
+      chained: 'npx --yes storybook@11 dev; storybook dev -- --no-open',
+      windows: 'node_modules\\.bin\\storybook.cmd dev',
+      text: before.text,
+    });
+    expect(readStorybook11Package(projectDir).findings).toEqual([]);
   });
 
   it('returns an empty set when package.json is absent', () => {

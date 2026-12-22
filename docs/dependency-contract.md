@@ -81,13 +81,13 @@ child-process output is printed when a fixture fails.
 The checked-in fixtures intentionally contain only the project structure and
 scripts needed to preserve the dependency contract:
 
-| Fixture                | Consumer model                                              | Finite checks executed automatically                                                                                                   |
-| ---------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `whisk-drupal`         | `emulsify-ds/emulsify-drupal/whisk`                         | `lint-js`, `test-core-provided-imports`, `lint-styles`, `test`, `test-skins`, `a11y`, `a11y-wcag22`, `audit`, and `audit:twig-stories` |
-| `none`                 | A generated `none` platform theme                           | `build`                                                                                                                                |
-| `wordpress-twig`       | `emulsify-ds/emulsify-wordpress/whisk`                      | `build`                                                                                                                                |
-| `mixed-storybook`      | A mixed Twig, React, and custom-element Storybook           | `storybook-build` with each supported React version                                                                                    |
-| `twig-browser-modules` | A Twig Storybook consumer with `path@0.12.7` hoisted by npm | `storybook-build` and the [Twig browser-module regression](#twig-browser-module-regression) in `scripts/test-twig-browser-modules.js`  |
+| Fixture                | Consumer model                                              | Finite checks executed automatically                                                                                                                        |
+| ---------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `whisk-drupal`         | `emulsify-ds/emulsify-drupal/whisk`                         | `lint-js`, `test-core-provided-imports`, `lint-styles`, `test`, `test-skins`, `a11y`, `a11y-wcag22`, `audit`, `audit:twig-stories` and `test-audit-upgrade` |
+| `none`                 | A generated `none` platform theme                           | `build`                                                                                                                                                     |
+| `wordpress-twig`       | `emulsify-ds/emulsify-wordpress/whisk`                      | `build`                                                                                                                                                     |
+| `mixed-storybook`      | A mixed Twig, React, and custom-element Storybook           | `storybook-build` with each supported React version                                                                                                         |
+| `twig-browser-modules` | A Twig Storybook consumer with `path@0.12.7` hoisted by npm | `storybook-build` and the [Twig browser-module regression](#twig-browser-module-regression) in `scripts/test-twig-browser-modules.js`                       |
 
 The runner reads [`config/consumer-contract.json`](../config/consumer-contract.json).
 Update this table when the configuration changes a consumer model or its
@@ -99,6 +99,10 @@ against the configured Twig story in a browser. This is an executable
 accessibility check, not only a dependency-resolution assertion. Its Jest test
 runs on jsdom 31 through `@emulsify/core/jest-environment-jsdom` and guards against
 reintroducing `whatwg-encoding` into the installed dependency tree.
+
+The `test-audit-upgrade` script verifies that the packed audit rejects a
+4.6.1 split stylesheet path, rewrites it to the built Drupal component and
+passes a fresh scan.
 
 Long-running or side-effecting scripts such as `develop`, `vite`, `storybook`,
 `coverage`, and `twatch` remain present in the representative Whisk manifest so

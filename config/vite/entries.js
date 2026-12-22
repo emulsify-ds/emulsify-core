@@ -20,6 +20,9 @@ import { replaceLastSlash, toPosixPath } from './utils/paths.js';
 
 export { replaceLastSlash, toPosixPath };
 
+/** Vite adds the CSS extension before dropping the entry's collision suffix. */
+export const cssAssetFileName = (file) => file.replace(/__style(?=\.css$)/, '');
+
 /** Preserve valid directory and file names without allowing path traversal. */
 export const sanitizePath = (key) =>
   key.split('/').some((segment) => ['.', '..', ''].includes(segment))

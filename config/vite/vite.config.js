@@ -27,7 +27,7 @@ import { createLogger, defineConfig, mergeConfig } from 'vite';
 
 import { resolveEnvironment } from './environment.js';
 import { makePlugins } from './plugins.js';
-import { buildInputs } from './entries.js';
+import { buildInputs, cssAssetFileName } from './entries.js';
 import { createSourceFileIndex } from './plugins/assets/source-file-index.js';
 import { createDiagnosticsCollector } from './plugins/reporter/diagnostics.js';
 import {
@@ -254,7 +254,7 @@ async function createViteConfig({ command, isStorybookBuild = false } = {}) {
             const file = assetInfo.name || assetInfo.fileName || '';
             if (file.endsWith('.css')) {
               // Drop the CSS key suffix used to avoid JS/CSS entry collisions.
-              return file.replace(/__style(?=\.css$)/, '');
+              return cssAssetFileName(file);
             }
             const [original] = Array.isArray(assetInfo.originalFileNames)
               ? assetInfo.originalFileNames

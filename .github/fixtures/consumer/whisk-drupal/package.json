@@ -21,6 +21,7 @@
     "storybook": "NODE_OPTIONS=--no-deprecation storybook dev -c node_modules/@emulsify/core/.storybook --ci -p 6006",
     "storybook-build": "npm run build && storybook build -c node_modules/@emulsify/core/.storybook -o .out",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage --config ./config/jest.config.js",
+    "test-audit-upgrade": "node scripts/check-audit-upgrade.js",
     "test-core-provided-imports": "node scripts/check-core-provided-imports.js",
     "test-skins": "node scripts/check-skin-builds.js",
     "twatch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --no-coverage --watch --verbose --config ./config/jest.config.js",

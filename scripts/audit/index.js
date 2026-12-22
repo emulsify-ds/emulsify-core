@@ -5,6 +5,7 @@
 import { resolve } from 'node:path';
 import { resolveProjectConfig } from '../../config/vite/project-config.js';
 import { safeExists } from '../../config/vite/utils/fs-safe.js';
+import { auditCompiledReferences } from './checks/compiled-references.js';
 import { auditCoreImports } from './checks/core-imports.js';
 import { auditCssAssetReferences } from './checks/css-asset-references.js';
 import { auditDrupalAssumptions } from './checks/drupal-assumptions.js';
@@ -12,6 +13,8 @@ import { auditFilesOutsideRoots } from './checks/files-outside-roots.js';
 import { auditGeneratedPackageScripts } from './checks/generated-package-scripts.js';
 import { auditJestEnvironment } from './checks/jest-environment.js';
 import { auditLegacyTwigStories } from './checks/legacy-twig-stories.js';
+import { auditLintConfig } from './checks/lint-config.js';
+import { auditPackageVersions } from './checks/package-versions.js';
 import { auditProjectConfig } from './checks/project-config.js';
 import { auditStoryDiscovery } from './checks/story-discovery.js';
 import { auditStorybook11 } from './checks/storybook-11.js';
@@ -37,10 +40,13 @@ export const auditChecks = [
   auditStorybookOverrides,
   auditGeneratedPackageScripts,
   auditJestEnvironment,
+  auditPackageVersions,
+  auditLintConfig,
   auditStoryDiscovery,
   auditLegacyTwigStories,
   auditTwigReferences,
   auditCssAssetReferences,
+  auditCompiledReferences,
   auditWebpackPatterns,
   auditCoreImports,
   auditDrupalAssumptions,
