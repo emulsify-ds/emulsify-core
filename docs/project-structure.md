@@ -101,6 +101,11 @@ builds keep split output for the whole project and warn once if a source root
 is `./components`, contains it, or sits inside it. Use a separate source
 directory such as `src/components` to enable mirroring.
 
+When the Drupal mirror is active, `./components` must be a real output
+directory or absent. A symlink there stops the build before Vite cleans
+the output. Remove the link without deleting its target. Core can create
+the output directory on the next build.
+
 ### `variant.structureImplementations`
 
 Use `variant.structureImplementations` in `project.emulsify.json` to replace

@@ -157,8 +157,9 @@ matrix.
 The GitHub branch-protection API reported the same 19 required check contexts
 for `main` and `develop` on December 22, 2026. For Core 5, replace the two Node 24
 contexts on both branches with `release-readiness (26.13.0)` and
-`release-readiness (26.15.1)` before merging the Node 26 matrix. The separate
-Twig browser-module and Windows jobs run in CI outside this required set.
+`release-readiness (26.15.1)` before merging the Node 26 matrix. The structured
+Drupal SDC and Storybook-only root fixtures, Twig browser-module consumer
+and advisory Windows checks run outside this required set.
 
 - `release-readiness (24.13.0)`
 - `release-readiness (24.18.0)`
@@ -207,7 +208,7 @@ rule is assumed.
 
 ### Release Fixtures
 
-The release fixture suite validates the 4.x checklist items that are easy to
+The release fixture suite validates the release checklist items that are easy to
 automate. Its asset cases treat `/assets/...` and `@assets/...` as equivalent
 first-class Sass/CSS aliases while separately exercising repairs for legacy
 bare and wrong-depth forms:

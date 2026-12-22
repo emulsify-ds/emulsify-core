@@ -19,6 +19,11 @@ node scripts/audit.js --root /path/to/project
 Findings do not change the default exit status. Use a failure threshold when
 the audit should enforce policy in CI.
 
+The `internal-core-import` check accepts paths listed in the installed
+Core package's export map, including `@emulsify/core/skins`. Importing a
+private file such as `@emulsify/core/src/storybook/render-twig.js` still
+raises a warning. Use the public `@emulsify/core/storybook` entry instead.
+
 ## JSON Report Contract
 
 Use `--json` to write exactly one JSON document to stdout:
@@ -206,7 +211,7 @@ npx --no-install emulsify-audit --storybook-11 --fix --dry-run
 npx --no-install emulsify-audit --storybook-11 --fix
 ```
 
-See the [Storybook 11 migration guide](https://github.com/storybookjs/storybook/blob/v11.0.5/MIGRATION.md#from-version-10x-to-1100).
+See the [Storybook 11 migration guide](https://github.com/storybookjs/storybook/blob/v11.1.0/MIGRATION.md#from-version-10x-to-1100).
 
 ## Fixing CSS Asset URLs
 
