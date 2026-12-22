@@ -3,7 +3,7 @@
 The supported consumer Node.js range comes from `package.json#engines.node`.
 Emulsify Core 5 and its release toolchain require Node.js 26.13.0 or later.
 
-Repository development uses Node.js 26.15.0 from `.nvmrc` and npm 12.2.3 from
+Repository development uses Node.js 26.15.1 from `.nvmrc` and npm 12.2.3 from
 `package.json#packageManager`. The `release-readiness` job runs on both the
 supported 26.13.0 floor and the contributor pin. Most other CI jobs and the
 publish workflow read `.nvmrc`. Maintained scripts derive the supported
@@ -155,9 +155,9 @@ matrix.
 ### Checks Required By Branch Protection
 
 The GitHub branch-protection API reported the same 19 required check contexts
-for `main` and `develop` on December 8, 2026. For Core 5, replace the two Node 24
+for `main` and `develop` on December 22, 2026. For Core 5, replace the two Node 24
 contexts on both branches with `release-readiness (26.13.0)` and
-`release-readiness (26.15.0)` before merging the Node 26 matrix. The separate
+`release-readiness (26.15.1)` before merging the Node 26 matrix. The separate
 Twig browser-module and Windows jobs run in CI outside this required set.
 
 - `release-readiness (24.13.0)`
