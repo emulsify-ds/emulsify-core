@@ -3,6 +3,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
 
 describe('Storybook main config', () => {
   const themeAssets = {
@@ -277,11 +278,11 @@ describe('Storybook main config', () => {
     expect(staticDirs).toEqual([
       themeAssets,
       {
-        from: `${projectRoot}/custom-assets`,
+        from: join(projectRoot, 'custom-assets'),
         to: '/assets',
       },
       {
-        from: `${projectRoot}/src/assets`,
+        from: join(projectRoot, 'src/assets'),
         to: '/assets',
       },
     ]);
@@ -320,15 +321,15 @@ describe('Storybook main config', () => {
     expect(staticDirs).toEqual([
       themeAssets,
       {
-        from: `${projectRoot}/assets`,
+        from: join(projectRoot, 'assets'),
         to: '/assets',
       },
       {
-        from: `${projectRoot}/dist/assets`,
+        from: join(projectRoot, 'dist/assets'),
         to: '/assets',
       },
       {
-        from: `${projectRoot}/dist/assets`,
+        from: join(projectRoot, 'dist/assets'),
         to: '/',
       },
     ]);

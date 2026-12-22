@@ -4,7 +4,7 @@
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
-import { dirname, join } from 'path';
+import { dirname, join, resolve } from 'path';
 import { pathToFileURL } from 'url';
 
 import {
@@ -116,9 +116,10 @@ describe('build error flattening', () => {
 
 describe('build error description', () => {
   it('reads file, line, and statement from the sass span', () => {
+    const file = resolve('/p/src/components/base/base.scss');
     const described = describeBuildError(
       viteCssError({
-        file: '/p/src/components/base/base.scss',
+        file,
         line: 10,
         statement: `@forward ${q}../base/layouts/grid/grid-item${q}`,
       }),
@@ -126,7 +127,7 @@ describe('build error description', () => {
 
     expect(described).toMatchObject({
       message: `Can${q}t find stylesheet to import.`,
-      file: '/p/src/components/base/base.scss',
+      file,
       // Sass spans are zero-based; the reporter is one-based.
       line: 10,
       specifier: '../base/layouts/grid/grid-item',

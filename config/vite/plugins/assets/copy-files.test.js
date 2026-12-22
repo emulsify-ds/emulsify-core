@@ -12,7 +12,7 @@ import {
   utimesSync,
   writeFileSync,
 } from 'fs';
-import { dirname, join } from 'path';
+import { dirname, join, relative } from 'path';
 
 import { resolveProjectConfig } from '../../project-config.js';
 import { resolveProjectStructure } from '../../project-structure.js';
@@ -514,13 +514,12 @@ describe('source copy plugins', () => {
         copyAllSrcAssetsPlugin({ structure }),
         build,
       );
-      const watched = [...twigWatched, ...assetWatched].map((path) =>
-        path.replace(`${projectDir}/`, ''),
-      );
+      const watched = [...twigWatched, ...assetWatched];
+      const card = join(projectDir, 'src/components/card');
 
-      expect(watched).toContain('src/components/card/card.twig');
-      expect(watched).toContain('src/components/card/card.component.yml');
-      expect(watched).toContain('src/components/card/icon.svg');
+      expect(watched).toContain(join(card, 'card.twig'));
+      expect(watched).toContain(join(card, 'card.component.yml'));
+      expect(watched).toContain(join(card, 'icon.svg'));
     });
 
     it('watches exactly what it copies and nothing else', () => {
@@ -537,7 +536,7 @@ describe('source copy plugins', () => {
         plugin.writeBundle();
 
         const copied = watched.filter((absPath) =>
-          existsSync(join(outDir, absPath.replace(`${projectDir}/src/`, ''))),
+          existsSync(join(outDir, relative(join(projectDir, 'src'), absPath))),
         );
 
         expect(watched.length).toBeGreaterThan(0);
