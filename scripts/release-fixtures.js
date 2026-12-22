@@ -163,7 +163,7 @@ const releaseFixtures = [
     name: 'drupal-sdc-structure-implementations',
     type: 'vite',
     setup: setupStaleProductionSourceMapFixture,
-    verify: assertSdcStructureSharedChunk,
+    verify: assertSdcStructureChunks,
     assert: [
       'components/card/card.js',
       'components/card/card.css',
@@ -215,6 +215,10 @@ const releaseFixtures = [
         ],
       },
       {
+        pattern: 'components/card/card.js',
+        strings: ['../../dist/assets/images/canonical.svg'],
+      },
+      {
         pattern: 'dist/base/theme/theme.css',
         strings: [
           '../../assets/images/canonical.svg?alias=variable#icon',
@@ -225,6 +229,10 @@ const releaseFixtures = [
     rejectContent: [
       rejectWrongAssetUrls('components/card/card.css'),
       rejectWrongAssetUrls('dist/base/theme/theme.css'),
+      {
+        pattern: 'components/card/card.js',
+        strings: ['sourceMappingURL='],
+      },
       {
         pattern: 'dist/base/theme/theme.css',
         strings: ['../../../assets/images/'],
@@ -821,22 +829,39 @@ function assertNoContent(projectDir, assertions = []) {
   }
 }
 
-function assertSdcStructureSharedChunk(projectDir) {
-  const chunkPattern = 'dist/assets/card-shared-*.js';
-  const [chunkPath] = globSync(chunkPattern, { cwd: projectDir, nodir: true });
-  if (!chunkPath) {
-    throw new Error(`Expected fixture output pattern missing: ${chunkPattern}`);
-  }
+function assertSdcStructureChunks(projectDir) {
+  const chunks = [
+    {
+      name: 'card-shared',
+      marker: 'Drupal SDC shared chunk',
+      entries: ['components/card/card.js', 'dist/base/theme/theme.js'],
+    },
+    {
+      name: 'card-lazy',
+      marker: 'Drupal SDC lazy chunk',
+      entries: ['components/card/card.js'],
+    },
+  ];
 
-  assertContent(projectDir, [
-    { pattern: chunkPath, strings: ['Drupal SDC shared chunk'] },
-    ...['components/card/card.js', 'dist/base/theme/theme.js'].map(
-      (pattern) => ({
+  for (const { name, marker, entries } of chunks) {
+    const chunkPattern = `dist/assets/${name}-*.js`;
+    const [chunkPath] = globSync(chunkPattern, {
+      cwd: projectDir,
+      nodir: true,
+    });
+    if (!chunkPath) {
+      throw new Error(
+        `Expected fixture output pattern missing: ${chunkPattern}`,
+      );
+    }
+    assertContent(projectDir, [
+      { pattern: chunkPath, strings: [marker] },
+      ...entries.map((pattern) => ({
         pattern,
         strings: [relative(dirname(pattern), chunkPath).split(sep).join('/')],
-      }),
-    ),
-  ]);
+      })),
+    ]);
+  }
 }
 
 function formatBytes(bytes) {

@@ -117,7 +117,7 @@ function storybookOnly(root, rel) {
 }
 
 function declaredSdcDirectories(roots) {
-  const directories = new Map();
+  const byOutput = new Map();
   for (const root of roots) {
     if (root.storybook === true) continue;
     const metadata = globSync('**/*.component.yml', {
@@ -134,13 +134,19 @@ function declaredSdcDirectories(roots) {
       )
         continue;
       const directory = resolve(root.directory, dirname(file));
-      if (directories.has(directory)) continue;
       const path =
         relativeFrom(directory, root.directory) || basename(directory);
-      directories.set(directory, { directory, output: `components/${path}` });
+      const output = `components/${path}`;
+      const previous = byOutput.get(output);
+      if (previous && previous.directory !== directory) {
+        throw new Error(
+          `Multiple Drupal SDC sources would write ./${output}: ${previous.directory} and ${directory}.`,
+        );
+      }
+      byOutput.set(output, { directory, output });
     }
   }
-  return [...directories.values()].sort(
+  return [...byOutput.values()].sort(
     (a, b) => b.directory.length - a.directory.length,
   );
 }

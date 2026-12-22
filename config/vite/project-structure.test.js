@@ -161,6 +161,60 @@ describe('resolveProjectStructure', () => {
     ).toBe(false);
   });
 
+  it('rejects two declared Drupal SDC sources targeting the same directory', () => {
+    const env = makeEnv();
+    const sources = ['components', 'layout'].map((name) => ({
+      name,
+      directory: join(env.srcDir, name),
+    }));
+    const cards = sources.map(({ directory }) => join(directory, 'card'));
+    for (const card of cards) {
+      mkdirSync(card, { recursive: true });
+      writeFileSync(join(card, 'card.component.yml'), 'name: Card');
+    }
+
+    expect(() =>
+      resolveProjectStructure({
+        ...env,
+        SDC: true,
+        platformAdapter: getPlatformAdapter('drupal'),
+        structureImplementations: sources,
+      }),
+    ).toThrow(
+      `Multiple Drupal SDC sources would write ./components/card: ${cards[0]} and ${cards[1]}.`,
+    );
+  });
+
+  it('keeps distinct nested SDC paths and ignores Storybook-only markers', () => {
+    const env = makeEnv();
+    const components = join(env.srcDir, 'components');
+    const gallery = join(env.srcDir, 'gallery');
+    const card = join(components, 'card');
+    const nested = join(card, 'card');
+    for (const dir of [card, nested, join(gallery, 'card')]) {
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'card.component.yml'), 'name: Card');
+    }
+    const structure = resolveProjectStructure({
+      ...env,
+      SDC: true,
+      platformAdapter: getPlatformAdapter('drupal'),
+      structureImplementations: [
+        { name: 'components', directory: components },
+        {
+          name: 'gallery',
+          directory: gallery,
+          storybook: ['card/*.component.yml'],
+        },
+      ],
+    });
+
+    expect(structure.sdcDirectories).toEqual([
+      { directory: nested, output: 'components/card/card' },
+      { directory: card, output: 'components/card' },
+    ]);
+  });
+
   it('routes component YAML, Twig, CSS and JavaScript together across declared roots', () => {
     const env = makeEnv();
     const components = join(env.srcDir, 'components');

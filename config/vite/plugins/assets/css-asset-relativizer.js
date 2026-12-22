@@ -178,6 +178,7 @@ export function cssAssetUrlRelativizer({
 
   let outDirFromProject = 'dist';
   let ownsOutput = true;
+  let relativeBase = false;
   let copiedPublicDir = '';
 
   /**
@@ -214,6 +215,7 @@ export function cssAssetUrlRelativizer({
 
       outDirFromProject = toPosixPath(relative(projectDir, absoluteOutDir));
       ownsOutput = !isStorybookOutput(config);
+      relativeBase = config?.base === './' || config?.base === '';
 
       const publicDir = config?.publicDir;
       copiedPublicDir =
@@ -251,6 +253,19 @@ export function cssAssetUrlRelativizer({
         if (typeof chunk.source !== 'string') continue;
 
         const fromDir = stylesheetDirectory(fileName);
+        const prefixes = [
+          `/${PUBLIC_ASSET_PREFIX}/`,
+          `${PUBLIC_ASSET_PREFIX}/`,
+        ];
+        // With a relative base Vite has already made the URL relative to the
+        // staged CSS. Only the mirrored stylesheet moves out of that directory.
+        if (
+          relativeBase &&
+          ownsOutput &&
+          isMirroredComponentPath(fileName, env?.projectStructure)
+        ) {
+          prefixes.push(`${pathPosix.relative(fromDir, assetsRoot)}/`);
+        }
 
         // Length-changing rewrite: read the development-map caveat in the file
         // header before changing how or where this transform runs.
@@ -258,13 +273,8 @@ export function cssAssetUrlRelativizer({
           chunk.source,
           ({ match, quote, value }) => {
             const { path: urlPath, suffix } = splitUrlSuffix(value);
-            const absolutePrefix = `/${PUBLIC_ASSET_PREFIX}/`;
-            const barePrefix = `${PUBLIC_ASSET_PREFIX}/`;
-            const rest = urlPath.startsWith(absolutePrefix)
-              ? urlPath.slice(absolutePrefix.length)
-              : urlPath.startsWith(barePrefix)
-                ? urlPath.slice(barePrefix.length)
-                : '';
+            const prefix = prefixes.find((item) => urlPath.startsWith(item));
+            const rest = prefix ? urlPath.slice(prefix.length) : '';
             // `/assets/...` remains the public alias and honors a customized
             // output-side root. Other Vite-resolved URLs name their recorded
             // bundle path directly, such as `/src/assets/...`.
