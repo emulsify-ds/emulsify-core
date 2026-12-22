@@ -130,8 +130,6 @@ const defaultParams = {
   actions: { argTypesRegex: '^on[A-Z].*' },
   a11y: {
     config: {
-      detailedReport: true,
-      detailedReportOptions: { html: true },
       rules: axeRules,
     },
   },

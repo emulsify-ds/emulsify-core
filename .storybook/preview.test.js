@@ -27,6 +27,12 @@ describe('Storybook preview decorators', () => {
     expect(source).not.toContain('StoryHtmlBoundary');
   });
 
+  it('passes axe rules without test-runner reporter options to the a11y addon', () => {
+    const source = readPreviewSource();
+    expect(source).toMatch(/a11y:\s*\{\s*config:\s*\{\s*rules:\s*axeRules/);
+    expect(source).not.toContain('detailedReport');
+  });
+
   it('keeps behavior attachment keyed to args updates', () => {
     const source = readPreviewSource();
 
