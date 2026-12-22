@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -84,11 +85,16 @@ export function makeStorybookSkinsPlugin({ projectDir, componentRoots }) {
   const isSkinDirectory = (path) =>
     isSameOrInsideDir(path, skinsDirectory) ||
     findBesideSkinRoot(path, installedNames, projectDir);
+  // Match Vite's canonical project root even when Windows supplies an 8.3 path.
+  // The synthetic SCSS files do not exist, so resolve their parent instead.
+  const styleDirectory = skins.length
+    ? realpathSync.native(skinsDirectory)
+    : skinsDirectory;
   const requests = new Map();
   const styles = new Map();
   for (const [index, { name }] of skins.entries()) {
     const request = `virtual:emulsify-skin-styles/${index}`;
-    const file = join(skinsDirectory, `emulsify-skin-${index}.scss`);
+    const file = join(styleDirectory, `emulsify-skin-${index}.scss`);
     requests.set(name, request);
     styles.set(request, { file, name });
   }

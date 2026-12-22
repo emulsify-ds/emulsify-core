@@ -23,6 +23,7 @@ const hrefs = (result) => result.loadedUrls.map((url) => url.href);
 
 describe('project skins', () => {
   let tempRoot;
+  let requestedRoot;
   let project;
   let originalSkin;
   let directory;
@@ -52,7 +53,9 @@ describe('project skins', () => {
   }
 
   beforeEach(() => {
-    tempRoot = realpathSync(mkdtempSync(join(tmpdir(), 'emulsify-skins-')));
+    requestedRoot = mkdtempSync(join(tmpdir(), 'emulsify-skins-'));
+    // Sass reports the expanded Windows path even when TEMP uses an 8.3 name.
+    tempRoot = realpathSync.native(requestedRoot);
     project = join(tempRoot, 'project');
     directory = 'src/skins';
     mkdirSync(join(project, directory), { recursive: true });
@@ -210,7 +213,9 @@ describe('project skins', () => {
         '@forward "emulsify-skin:components/card/card-skin";',
       );
       const result = compile(slot, {
-        importers: [createSkinImporter({ projectDir: project })],
+        importers: [
+          createSkinImporter({ projectDir: join(requestedRoot, 'project') }),
+        ],
       });
       expect(result.css).toContain('color: green');
       expect(hrefs(result)).toContain(fileHref(beside));

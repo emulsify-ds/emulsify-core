@@ -21,7 +21,8 @@ function runVite(check) {
         import { createViteFinal } from ${moduleUrl('.storybook/main-vite.js')};
         import { resolveEnvironment } from ${moduleUrl('config/vite/environment.js')};
 
-        const root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'emulsify-storybook-skins-')));
+        // Vite canonicalizes its root, including Windows short directory names.
+        const root = fs.mkdtempSync(join(fs.realpathSync.native(tmpdir()), 'emulsify-storybook-skins-'));
         const write = (relative, value) => {
           const file = join(root, relative);
           fs.mkdirSync(dirname(file), { recursive: true });

@@ -2,7 +2,7 @@
  * @file Project skin selection and Sass slot loading.
  */
 
-import { readdirSync, statSync } from 'node:fs';
+import { readdirSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -185,20 +185,30 @@ function findStylesheet(file, fromImport) {
   );
 }
 
+// Sass uses native paths, which expand Windows short directory names.
+// Keep the original paths for Sass requests so symlinked projects still share modules.
+function realSkinPath(file) {
+  try {
+    return realpathSync.native(file);
+  } catch {
+    return safeRealPath(file);
+  }
+}
+
 export function createSkinSlotResolver({
   projectDir = process.cwd(),
   skin,
 } = {}) {
   const directory = resolveSkinsDirectory(projectDir);
-  const realDirectory = safeRealPath(directory);
-  const realProject = safeRealPath(projectDir);
+  const realDirectory = realSkinPath(directory);
+  const realProject = realSkinPath(projectDir);
   const installed = listSkins(projectDir);
   const installedNames = new Set(installed.map(({ name }) => name));
   const active =
     skin ?? selectActiveSkin(projectDir, directory, installed).name;
   const roots = skinChain(active, installed).map((name) => {
     const path = join(directory, name);
-    return { name, path, realPath: safeRealPath(path) };
+    return { name, path, realPath: realSkinPath(path) };
   });
 
   function slotDirectory(slotPath, containingUrl) {
@@ -207,7 +217,7 @@ export function createSkinSlotResolver({
     }
 
     const file = fileURLToPath(containingUrl.href);
-    const realFile = safeRealPath(file);
+    const realFile = realSkinPath(file);
     if (
       coerceToProjectPath(directory, file) ||
       coerceToProjectPath(realDirectory, realFile) ||
@@ -261,9 +271,9 @@ export function createSkinSlotResolver({
       // Resolve the slot directory but preserve the named skin boundary. A
       // symlink on either "skins" or the skin name must stay inside it too.
       const allowedRoot = beside
-        ? join(safeRealPath(slotDir), 'skins', name)
+        ? join(realSkinPath(slotDir), 'skins', name)
         : realPath;
-      const realFile = safeRealPath(file);
+      const realFile = realSkinPath(file);
       if (!coerceToProjectPath(allowedRoot, realFile)) {
         throw new Error(
           'Emulsify skin slot resolves outside its skin: ' + slotPath,
