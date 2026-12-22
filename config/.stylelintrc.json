@@ -1,7 +1,38 @@
 {
   "extends": ["stylelint-config-standard-scss"],
-  "plugins": ["stylelint-prettier"],
+  "plugins": ["stylelint-prettier", "./stylelint/structure-skin.js"],
   "customSyntax": "postcss-scss",
+  "overrides": [
+    {
+      "files": [
+        "**/skins/*/**/*.scss",
+        "../**/skins/*/**/*.scss",
+        "../../**/skins/*/**/*.scss"
+      ],
+      "rules": {
+        "emulsify/structure-skin": "beside"
+      }
+    },
+    {
+      "files": ["*-structure.scss"],
+      "reportDescriptionlessDisables": true,
+      "rules": {
+        "emulsify/structure-skin": "structure"
+      }
+    },
+    {
+      "files": [
+        "*-skin.scss",
+        "{src/skins,skins}/**/*.scss",
+        "../{src/skins,skins}/**/*.scss",
+        "../../{src/skins,skins}/**/*.scss"
+      ],
+      "reportDescriptionlessDisables": true,
+      "rules": {
+        "emulsify/structure-skin": "skin"
+      }
+    }
+  ],
   "rules": {
     "at-rule-empty-line-before": [
       "always",

@@ -1,20 +1,20 @@
 # Workflow Facts
 
-These are observations from December 8, 2026, on macOS 27.2.1 arm64 with
+The measurements below are from December 8, 2026, on macOS 27.2.1 arm64 with
 Node 24.18.0, npm 12.0.2, a populated npm cache, and an existing Chrome
 executable. The timings are elapsed samples, without a time budget. (source: `sw_vers`, `uname -m`,
 `nvm use`, `npm --version`, and the timed commands below)
 
 ## Toolchain
 
-- Contributors use the `.nvmrc` pin. The package supports Node 24.13.0 or
-  newer and CI tests both the floor and the contributor pin. npm enforces
-  engines during install. The release verifier invokes the script version
-  check as its first step. (source: [.nvmrc:1](../../.nvmrc),
-  [package.json:21–22](../../package.json), [.npmrc:1–2](../../.npmrc),
-  [lint.yml:19–36](../../.github/workflows/lint.yml),
-  [release-evidence.js:24–34](../../scripts/release-evidence.js))
-- npm 12.0.2 used the version 3 lockfile. The install-script policy names
+- For Core 5, contributors use Node 26.15.1 from `.nvmrc` and npm 12.2.3 from
+  `package.json#packageManager`. CI tests both Node 26.13.0 and the contributor
+  pin. npm enforces engines during install. The release verifier invokes the
+  script version check as its first step. (source: [`.nvmrc`](../../.nvmrc),
+  [`package.json`](../../package.json), [`.npmrc`](../../.npmrc),
+  [`lint.yml`](../../.github/workflows/lint.yml),
+  [`release-evidence.js`](../../scripts/release-evidence.js))
+- The December 8 measurements used npm 12.0.2 and a version 3 lockfile. The install-script policy names
   exact package versions and tests them against the lockfile. A fresh
   install can need access to the npm registry and a Chrome download.
   (source: `npm --version`, [package-lock.json:1–5](../../package-lock.json),
@@ -44,9 +44,10 @@ record what ran, including the install and browser needs.
 | Aggregate verification (source: `npm run release:verify`)                                                                   |    160.15 s | Registry/cache for consumer installs, loopback and existing Chrome |
 
 The release verifier stops at the first failure. After the Node check it runs
-lint, Jest, the Core Storybook build, release fixtures, consumer fixtures, the
-pack dry run, pack smoke, and release analysis, in that order. The timed
-aggregate and standalone analysis used the proposed squash title.
+lint, Jest, the Core Storybook build, the Puppeteer manager check, release
+fixtures, consumer fixtures, the pack dry run, pack smoke, and release
+analysis, in that order. The timed aggregate and standalone analysis used
+the proposed squash title.
 (source: [release-evidence.js:24–34, 281–300](../../scripts/release-evidence.js))
 
 ## Fixtures
@@ -111,7 +112,7 @@ downloaded. (source: [release-fixtures.js:756–782, 844–872](../../scripts/re
 - Ordinary `feat` commits select a minor version. `fix` and `perf` select a
   patch. A recognized incompatibility note selects a major. The analyzer
   matches the custom rules first, then the defaults. The note keywords
-  include `BREAKING`, so a line starting with that word in a prospective
+  are case-sensitive. An uppercase `BREAKING:` line in a prospective
   merge message can trigger a major. (source:
   [release-analysis.cjs:5–17, 57–65](../../config/release-analysis.cjs),
   `node_modules/@semantic-release/commit-analyzer/lib/default-release-rules.js`)

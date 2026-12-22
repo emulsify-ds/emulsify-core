@@ -1,14 +1,13 @@
 # Release Verification
 
 The supported consumer Node.js range comes from `package.json#engines.node`.
-The current floor is Node.js 24.13.0 because the strictest published toolchain
-dependency, `stylelint-selector-bem-pattern` 5, requires that patch.
+Emulsify Core 5 and its release toolchain require Node.js 26.13.0 or later.
 
-Repository development recommends the exact Node.js 24.18.0 version pinned in
-`.nvmrc`. Most CI jobs and the publish workflow read `.nvmrc`; the
-`release-readiness` job runs on both the supported 24.13.0 floor and the
-recommended 24.18.0 version. Maintained scripts derive the supported consumer
-floor from `package.json#engines.node`.
+Repository development uses Node.js 26.15.1 from `.nvmrc` and npm 12.2.3 from
+`package.json#packageManager`. The `release-readiness` job runs on both the
+supported 26.13.0 floor and the contributor pin. Most other CI jobs and the
+publish workflow read `.nvmrc`. Maintained scripts derive the supported
+consumer floor from `package.json#engines.node`.
 
 Do not publish from a local checkout unless maintainers have explicitly
 approved the release. Use these steps to verify release readiness before
@@ -56,7 +55,7 @@ npm run release:verify
 order and stops after the first failed command:
 
 - linting and unit tests;
-- the repository Storybook build;
+- the repository Storybook build and [manager accessibility check](accessibility.md#storybook-manager-check)
 - every release fixture;
 - every packed generated-consumer fixture and supported React peer version;
 - a no-script package dry run;
@@ -134,13 +133,15 @@ publish are never pull-request checks.
 
 ### Jobs CI Runs
 
-The read-only [`lint.yml` workflow](../.github/workflows/lint.yml) defines the
-six groups below. Update this list when that workflow changes its jobs or
-matrix.
+The read-only [`lint.yml` workflow](../.github/workflows/lint.yml) runs on
+pull requests into `4.x`, `develop`, `main` and `codex/release-5.0.0`, and
+on pushes to `develop` and `main`. Update this list when the workflow
+changes its jobs or matrix.
 
 - `release-readiness` runs lint, unit tests including the package export and
-  content assertions, and the repository Storybook build at both supported CI
-  Node versions.
+  content assertions, the repository Storybook build and its
+  [manager accessibility check](accessibility.md#storybook-manager-check)
+  in Chrome at both supported CI Node versions.
 - `fixture-builds` runs each release fixture in its own matrix job.
 - `package-readiness` computes the dry-run package manifest and tests the
   tarball in a clean temporary consumer. On pull requests into `main`, this
@@ -155,12 +156,23 @@ matrix.
 
 ### Checks Required By Branch Protection
 
-The GitHub branch-protection API reported the same 19 required check contexts
-for `main` and `develop` on December 8, 2026. The separate Twig browser-module
-and Windows jobs run in CI outside this required set.
+As of December 22, 2026, each branch requires 19 checks. Two are the
+`release-readiness` jobs for its Node.js matrix.
 
-- `release-readiness (24.13.0)`
-- `release-readiness (24.18.0)`
+| Target branch | Required checks                                                 |
+| ------------- | --------------------------------------------------------------- |
+| `develop`     | `release-readiness (26.13.0)` and `release-readiness (26.15.1)` |
+| `main`        | `release-readiness (24.13.0)` and `release-readiness (24.18.0)` |
+
+Before merging Core 5 into `main`, replace its two Node 24 requirements
+with the Node 26 names above. GitHub matches the complete job name,
+including the version. When the matrix changes, a requirement for the old
+name stays pending even after the new jobs pass.
+
+The structured Drupal SDC and Storybook-only root fixtures, Twig
+browser-module consumer and advisory Windows job run outside this
+required set. Both branches share the following 17 required checks.
+
 - `Packed package`
 - `Fixture / drupal-sdc-src-components`
 - `Fixture / no-platform-src-components`
@@ -206,12 +218,14 @@ rule is assumed.
 
 ### Release Fixtures
 
-The release fixture suite validates the 4.x checklist items that are easy to
+The release fixture suite validates the release checklist items that are easy to
 automate. Its asset cases treat `/assets/...` and `@assets/...` as equivalent
 first-class Sass/CSS aliases while separately exercising repairs for legacy
 bare and wrong-depth forms:
 
 - `drupal-sdc-src-components` builds Drupal SDC component sources and verifies mirrored root `components/` output while rejecting stale `dist/components/` component files.
+- `drupal-sdc-structure-implementations` checks named roots, shared chunks,
+  and a Storybook-only catalog. Only the mirrored components remain after staging.
 - `no-platform-src-components` verifies `none` platform output stays in `dist/` and rejects Drupal globals such as `window.Drupal`, `Drupal.behaviors`, and `attachBehaviors` in emitted JavaScript.
 - `drupal-sdc-non-self-contained-output` verifies that
   `assets.selfContainedOutput: false` removes project-asset copies and keeps
@@ -224,7 +238,7 @@ bare and wrong-depth forms:
 - `asset-rebase-disabled` verifies that `assets.rebase: false` keeps Vite's
   emitted asset copies and leaves repairable CSS URLs unchanged.
 - `wordpress-src-components` verifies the WordPress adapter keeps global assets
-  under `dist/global`, component output under `dist/components`, avoids root
+  under their own `dist/<root>/`, component output under `dist/components`, avoids root
   `components/` mirroring, rejects Drupal globals in emitted JavaScript, and
   emits self-contained asset copies with repaired CSS URL depth.
 - `legacy-components` verifies that projects using the legacy `components/`
@@ -232,6 +246,9 @@ bare and wrong-depth forms:
   self-contained asset copies and repaired bare and wrong-depth CSS URLs.
 - `structure-implementations` verifies custom structure mappings for component
   JavaScript, CSS, Twig, Storybook CSS, foundation assets, and design tokens.
+- `storybook-only-root` checks the entire output tree for named roots, including
+  a Storybook-only root. Only its compiled styles and scripts appear under
+  `dist/storybook/`, and the application receives no MDX.
 - `mixed-storybook` first verifies that Twig stories using `renderTwig()`,
   React stories, and autonomous custom-element stories build together. It then
   serves that built Storybook in headless Chromium and exercises real
@@ -279,11 +296,12 @@ npm run smoke:pack
 ```
 
 The package dry run asks npm to calculate and print the exact package manifest
-without running lifecycle scripts. Package-export tests in the unit suite use
-the same manifest to assert that every public export, executable, and required
-runtime import is included while tests, snapshots, coverage output, and
-release-only internals are excluded. Those assertions include the audit
-modules needed by the packaged command-line tools.
+without running lifecycle scripts. npm 12 prints an object keyed by package
+name. npm 11 prints a one-element array. The package checks accept both forms
+and verify that the tarball includes every public export, executable, and
+required runtime import while excluding tests, snapshots, coverage output,
+and release-only internals. These assertions cover the audit modules needed
+by the packaged command-line tools.
 
 The smoke check creates the package tarball and installs it into a clean
 temporary consumer without repository-local symlinks. It exercises
@@ -353,9 +371,14 @@ For a minor release, use a conventional title such as:
 feat(release): prepare 4.3.0
 ```
 
-Use `fix(release): ...` for a patch. Breaking releases must retain an explicit
-`BREAKING CHANGE:` footer by using the established merge-commit strategy. CI
-rejects a `main` pull request when its title produces no release or when the
+Use `fix(release): ...` for a patch and `feat(release)!: prepare 5.0.0` for a
+major. Breaking releases must retain an explicit `BREAKING CHANGE:` footer in
+the commit history through the established merge-commit strategy. The shared
+parser recognizes `BREAKING CHANGE:`, `BREAKING CHANGES:` and `BREAKING:` only
+in uppercase, optionally preceded by `* `. A sentence such as
+`Breaking changes: none` in a commit body does not raise the release type.
+
+CI rejects a `main` pull request when its title produces no release or when the
 prospective squash history changes the full range's calculated release type.
 
 ## Validated Main Publication

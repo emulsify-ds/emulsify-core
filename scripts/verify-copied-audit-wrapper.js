@@ -32,8 +32,11 @@ const wrappers = {
 export function verifyCopiedAuditWrapper(projectDir, scriptName = 'audit') {
   assert.ok(Object.hasOwn(wrappers, scriptName), 'Unknown audit wrapper.');
   const { failArgs, footer } = wrappers[scriptName];
+  // Windows forbids double quotes in file names. Keep literal quotes and
+  // spaces in the path on both platforms to exercise argument forwarding.
+  const quote = process.platform === 'win32' ? '\x27' : '"';
   const auditRoot = mkdtempSync(
-    join(tmpdir(), 'emulsify audit "wrapper" root-'),
+    join(tmpdir(), `emulsify audit ${quote}wrapper${quote} root-`),
   );
   const storyPath = 'src/components/card/card.stories.js';
 

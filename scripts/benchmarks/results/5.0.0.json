@@ -1,0 +1,2333 @@
+{
+  "schemaVersion": 1,
+  "cases": {
+    "mixed-storybook/core4": {
+      "project": "core4",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "10.6.10",
+        "core": "4.6.1"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 93,
+            "previewMs": 82,
+            "wallMs": 987.3327909999998
+          },
+          {
+            "managerMs": 93,
+            "previewMs": 83,
+            "wallMs": 1002.4018329999994
+          },
+          {
+            "managerMs": 94,
+            "previewMs": 80,
+            "wallMs": 1001.3379999999997
+          },
+          {
+            "managerMs": 94,
+            "previewMs": 81,
+            "wallMs": 1001.2293329999993
+          },
+          {
+            "managerMs": 94,
+            "previewMs": 81,
+            "wallMs": 991.8821250000001
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 94,
+            "min": 93,
+            "max": 94
+          },
+          "previewMs": {
+            "median": 81,
+            "min": 80,
+            "max": 83
+          },
+          "wallMs": {
+            "median": 1001.2293329999993,
+            "min": 987.3327909999998,
+            "max": 1002.4018329999994
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 98,
+            "previewMs": 83,
+            "wallMs": 1077.8808750000007
+          },
+          {
+            "managerMs": 101,
+            "previewMs": 75,
+            "wallMs": 990.7524169999997
+          },
+          {
+            "managerMs": 147,
+            "previewMs": 92,
+            "wallMs": 1055.1726670000007
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 101,
+            "min": 98,
+            "max": 147
+          },
+          "previewMs": {
+            "median": 83,
+            "min": 75,
+            "max": 92
+          },
+          "wallMs": {
+            "median": 1055.1726670000007,
+            "min": 990.7524169999997,
+            "max": 1077.8808750000007
+          }
+        }
+      }
+    },
+    "mixed-storybook/core5": {
+      "project": "core5",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "11.1.0",
+        "core": "5.0.0"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 111,
+            "previewMs": 62,
+            "wallMs": 805.5479580000001
+          },
+          {
+            "managerMs": 82,
+            "previewMs": 61,
+            "wallMs": 827.842459
+          },
+          {
+            "managerMs": 82,
+            "previewMs": 57,
+            "wallMs": 744.4200420000002
+          },
+          {
+            "managerMs": 80,
+            "previewMs": 58,
+            "wallMs": 737.7645419999999
+          },
+          {
+            "managerMs": 80,
+            "previewMs": 59,
+            "wallMs": 746.5719159999999
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 82,
+            "min": 80,
+            "max": 111
+          },
+          "previewMs": {
+            "median": 59,
+            "min": 57,
+            "max": 62
+          },
+          "wallMs": {
+            "median": 746.5719159999999,
+            "min": 737.7645419999999,
+            "max": 827.842459
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 81,
+            "previewMs": 59,
+            "wallMs": 767.5803750000005
+          },
+          {
+            "managerMs": 83,
+            "previewMs": 58,
+            "wallMs": 744.6102920000003
+          },
+          {
+            "managerMs": 81,
+            "previewMs": 60,
+            "wallMs": 739.6750419999989
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 81,
+            "min": 81,
+            "max": 83
+          },
+          "previewMs": {
+            "median": 59,
+            "min": 58,
+            "max": 60
+          },
+          "wallMs": {
+            "median": 744.6102920000003,
+            "min": 739.6750419999989,
+            "max": 767.5803750000005
+          }
+        }
+      }
+    },
+    "large-twig-storybook/core5": {
+      "project": "core5",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "11.1.0",
+        "core": "5.0.0"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 79,
+            "previewMs": 65,
+            "wallMs": 734.886167
+          },
+          {
+            "managerMs": 80,
+            "previewMs": 65,
+            "wallMs": 770.1991250000001
+          },
+          {
+            "managerMs": 79,
+            "previewMs": 65,
+            "wallMs": 752.2102500000001
+          },
+          {
+            "managerMs": 82,
+            "previewMs": 65,
+            "wallMs": 762.9563329999996
+          },
+          {
+            "managerMs": 78,
+            "previewMs": 65,
+            "wallMs": 748.7880419999997
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 79,
+            "min": 78,
+            "max": 82
+          },
+          "previewMs": {
+            "median": 65,
+            "min": 65,
+            "max": 65
+          },
+          "wallMs": {
+            "median": 752.2102500000001,
+            "min": 734.886167,
+            "max": 770.1991250000001
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 73,
+            "previewMs": 119,
+            "wallMs": 808.000583
+          },
+          {
+            "managerMs": 76,
+            "previewMs": 64,
+            "wallMs": 737.0014579999997
+          },
+          {
+            "managerMs": 74,
+            "previewMs": 64,
+            "wallMs": 735.5208750000002
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 74,
+            "min": 73,
+            "max": 76
+          },
+          "previewMs": {
+            "median": 64,
+            "min": 64,
+            "max": 119
+          },
+          "wallMs": {
+            "median": 737.0014579999997,
+            "min": 735.5208750000002,
+            "max": 808.000583
+          }
+        }
+      }
+    },
+    "large-twig-storybook/core4": {
+      "project": "core4",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "10.6.10",
+        "core": "4.6.1"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 90,
+            "previewMs": 90,
+            "wallMs": 986.8832499999999
+          },
+          {
+            "managerMs": 91,
+            "previewMs": 87,
+            "wallMs": 1005.914667
+          },
+          {
+            "managerMs": 88,
+            "previewMs": 89,
+            "wallMs": 1000.4930830000003
+          },
+          {
+            "managerMs": 91,
+            "previewMs": 92,
+            "wallMs": 1013.8308749999997
+          },
+          {
+            "managerMs": 88,
+            "previewMs": 90,
+            "wallMs": 1012.1662079999996
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 90,
+            "min": 88,
+            "max": 91
+          },
+          "previewMs": {
+            "median": 90,
+            "min": 87,
+            "max": 92
+          },
+          "wallMs": {
+            "median": 1005.914667,
+            "min": 986.8832499999999,
+            "max": 1013.8308749999997
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 85,
+            "previewMs": 89,
+            "wallMs": 996.6427919999996
+          },
+          {
+            "managerMs": 82,
+            "previewMs": 87,
+            "wallMs": 998.0027499999997
+          },
+          {
+            "managerMs": 84,
+            "previewMs": 88,
+            "wallMs": 993.049583
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 84,
+            "min": 82,
+            "max": 85
+          },
+          "previewMs": {
+            "median": 88,
+            "min": 87,
+            "max": 89
+          },
+          "wallMs": {
+            "median": 996.6427919999996,
+            "min": 993.049583,
+            "max": 998.0027499999997
+          }
+        }
+      }
+    },
+    "naswa-generated/core4": {
+      "project": "core4",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "10.6.10",
+        "core": "4.6.1"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 220,
+            "previewMs": 102,
+            "wallMs": 1164.3725
+          },
+          {
+            "managerMs": 217,
+            "previewMs": 99,
+            "wallMs": 1161.3656659999997
+          },
+          {
+            "managerMs": 203,
+            "previewMs": 105,
+            "wallMs": 1173.1728750000002
+          },
+          {
+            "managerMs": 198,
+            "previewMs": 102,
+            "wallMs": 1168.8011670000005
+          },
+          {
+            "managerMs": 218,
+            "previewMs": 102,
+            "wallMs": 1187.218749999999
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 217,
+            "min": 198,
+            "max": 220
+          },
+          "previewMs": {
+            "median": 102,
+            "min": 99,
+            "max": 105
+          },
+          "wallMs": {
+            "median": 1168.8011670000005,
+            "min": 1161.3656659999997,
+            "max": 1187.218749999999
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 194,
+            "previewMs": 103,
+            "wallMs": 1181.3596660000003
+          },
+          {
+            "managerMs": 195,
+            "previewMs": 101,
+            "wallMs": 1210.1829579999994
+          },
+          {
+            "managerMs": 195,
+            "previewMs": 99,
+            "wallMs": 1182.543667
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 195,
+            "min": 194,
+            "max": 195
+          },
+          "previewMs": {
+            "median": 101,
+            "min": 99,
+            "max": 103
+          },
+          "wallMs": {
+            "median": 1182.543667,
+            "min": 1181.3596660000003,
+            "max": 1210.1829579999994
+          }
+        }
+      }
+    },
+    "naswa-generated/core5": {
+      "project": "core5",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "11.1.0",
+        "core": "5.0.0"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 116,
+            "previewMs": 94,
+            "wallMs": 840.8062499999996
+          },
+          {
+            "managerMs": 134,
+            "previewMs": 94,
+            "wallMs": 886.4285829999999
+          },
+          {
+            "managerMs": 107,
+            "previewMs": 89,
+            "wallMs": 808.131875
+          },
+          {
+            "managerMs": 106,
+            "previewMs": 91,
+            "wallMs": 822.914417
+          },
+          {
+            "managerMs": 108,
+            "previewMs": 89,
+            "wallMs": 818.5762500000001
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 108,
+            "min": 106,
+            "max": 134
+          },
+          "previewMs": {
+            "median": 91,
+            "min": 89,
+            "max": 94
+          },
+          "wallMs": {
+            "median": 822.914417,
+            "min": 808.131875,
+            "max": 886.4285829999999
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 91,
+            "previewMs": 86,
+            "wallMs": 792.2945840000002
+          },
+          {
+            "managerMs": 89,
+            "previewMs": 86,
+            "wallMs": 789.8490840000004
+          },
+          {
+            "managerMs": 98,
+            "previewMs": 87,
+            "wallMs": 805.3392919999997
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 91,
+            "min": 89,
+            "max": 98
+          },
+          "previewMs": {
+            "median": 86,
+            "min": 86,
+            "max": 87
+          },
+          "wallMs": {
+            "median": 792.2945840000002,
+            "min": 789.8490840000004,
+            "max": 805.3392919999997
+          }
+        }
+      }
+    },
+    "naswa/core5": {
+      "project": "core5",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "11.1.0",
+        "core": "5.0.0"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 123,
+            "previewMs": 86,
+            "wallMs": 812.8769589999999
+          },
+          {
+            "managerMs": 103,
+            "previewMs": 90,
+            "wallMs": 872.8889999999999
+          },
+          {
+            "managerMs": 106,
+            "previewMs": 88,
+            "wallMs": 816.4868330000004
+          },
+          {
+            "managerMs": 104,
+            "previewMs": 89,
+            "wallMs": 812.2497500000004
+          },
+          {
+            "managerMs": 106,
+            "previewMs": 88,
+            "wallMs": 819.6591250000001
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 106,
+            "min": 103,
+            "max": 123
+          },
+          "previewMs": {
+            "median": 88,
+            "min": 86,
+            "max": 90
+          },
+          "wallMs": {
+            "median": 816.4868330000004,
+            "min": 812.2497500000004,
+            "max": 872.8889999999999
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 101,
+            "previewMs": 85,
+            "wallMs": 801.8109999999997
+          },
+          {
+            "managerMs": 99,
+            "previewMs": 88,
+            "wallMs": 805.1672079999998
+          },
+          {
+            "managerMs": 102,
+            "previewMs": 89,
+            "wallMs": 809.0720829999991
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 101,
+            "min": 99,
+            "max": 102
+          },
+          "previewMs": {
+            "median": 88,
+            "min": 85,
+            "max": 89
+          },
+          "wallMs": {
+            "median": 805.1672079999998,
+            "min": 801.8109999999997,
+            "max": 809.0720829999991
+          }
+        }
+      }
+    },
+    "naswa/core4": {
+      "project": "core4",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "10.6.10",
+        "core": "4.6.1"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 206,
+            "previewMs": 102,
+            "wallMs": 1129.23375
+          },
+          {
+            "managerMs": 215,
+            "previewMs": 96,
+            "wallMs": 1152.910667
+          },
+          {
+            "managerMs": 208,
+            "previewMs": 100,
+            "wallMs": 1154.6464170000004
+          },
+          {
+            "managerMs": 214,
+            "previewMs": 102,
+            "wallMs": 1174.6084579999997
+          },
+          {
+            "managerMs": 194,
+            "previewMs": 100,
+            "wallMs": 1141.1735409999992
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 208,
+            "min": 194,
+            "max": 215
+          },
+          "previewMs": {
+            "median": 100,
+            "min": 96,
+            "max": 102
+          },
+          "wallMs": {
+            "median": 1152.910667,
+            "min": 1129.23375,
+            "max": 1174.6084579999997
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 196,
+            "previewMs": 96,
+            "wallMs": 1135.1247080000003
+          },
+          {
+            "managerMs": 193,
+            "previewMs": 98,
+            "wallMs": 1135.473
+          },
+          {
+            "managerMs": 175,
+            "previewMs": 96,
+            "wallMs": 1109.1777920000004
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 193,
+            "min": 175,
+            "max": 196
+          },
+          "previewMs": {
+            "median": 96,
+            "min": 96,
+            "max": 98
+          },
+          "wallMs": {
+            "median": 1135.1247080000003,
+            "min": 1109.1777920000004,
+            "max": 1135.473
+          }
+        }
+      }
+    },
+    "plain-react-vite/plain10": {
+      "project": "plain10",
+      "configDir": ".storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "10.6.10",
+        "core": null
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 75,
+            "previewMs": 29,
+            "wallMs": 925.9201250000001
+          },
+          {
+            "managerMs": 81,
+            "previewMs": 31,
+            "wallMs": 916.1779579999998
+          },
+          {
+            "managerMs": 76,
+            "previewMs": 30,
+            "wallMs": 935.4502080000002
+          },
+          {
+            "managerMs": 128,
+            "previewMs": 33,
+            "wallMs": 979.7437919999993
+          },
+          {
+            "managerMs": 81,
+            "previewMs": 29,
+            "wallMs": 912.3692089999995
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 81,
+            "min": 75,
+            "max": 128
+          },
+          "previewMs": {
+            "median": 30,
+            "min": 29,
+            "max": 33
+          },
+          "wallMs": {
+            "median": 925.9201250000001,
+            "min": 912.3692089999995,
+            "max": 979.7437919999993
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 78,
+            "previewMs": 29,
+            "wallMs": 1043.8189579999998
+          },
+          {
+            "managerMs": 86,
+            "previewMs": 33,
+            "wallMs": 940.9412499999999
+          },
+          {
+            "managerMs": 83,
+            "previewMs": 32,
+            "wallMs": 956.4047499999997
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 83,
+            "min": 78,
+            "max": 86
+          },
+          "previewMs": {
+            "median": 32,
+            "min": 29,
+            "max": 33
+          },
+          "wallMs": {
+            "median": 956.4047499999997,
+            "min": 940.9412499999999,
+            "max": 1043.8189579999998
+          }
+        }
+      }
+    },
+    "plain-react-vite/plain11": {
+      "project": "plain11",
+      "configDir": ".storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "11.1.0",
+        "core": null
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 70,
+            "previewMs": 24,
+            "wallMs": 638.093167
+          },
+          {
+            "managerMs": 70,
+            "previewMs": 24,
+            "wallMs": 640.2655409999998
+          },
+          {
+            "managerMs": 70,
+            "previewMs": 23,
+            "wallMs": 671.120042
+          },
+          {
+            "managerMs": 70,
+            "previewMs": 24,
+            "wallMs": 642.2938750000003
+          },
+          {
+            "managerMs": 70,
+            "previewMs": 26,
+            "wallMs": 648.8982919999999
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 70,
+            "min": 70,
+            "max": 70
+          },
+          "previewMs": {
+            "median": 24,
+            "min": 23,
+            "max": 26
+          },
+          "wallMs": {
+            "median": 642.2938750000003,
+            "min": 638.093167,
+            "max": 671.120042
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 66,
+            "previewMs": 26,
+            "wallMs": 642.0489580000003
+          },
+          {
+            "managerMs": 66,
+            "previewMs": 26,
+            "wallMs": 640.9883329999993
+          },
+          {
+            "managerMs": 68,
+            "previewMs": 26,
+            "wallMs": 641.9768750000003
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 66,
+            "min": 66,
+            "max": 68
+          },
+          "previewMs": {
+            "median": 26,
+            "min": 26,
+            "max": 26
+          },
+          "wallMs": {
+            "median": 641.9768750000003,
+            "min": 640.9883329999993,
+            "max": 642.0489580000003
+          }
+        }
+      }
+    },
+    "mixed-storybook/core4-sb11": {
+      "project": "core4-sb11",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "11.1.0",
+        "core": "4.6.1"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 84,
+            "previewMs": 74,
+            "wallMs": 748.989583
+          },
+          {
+            "managerMs": 80,
+            "previewMs": 75,
+            "wallMs": 748.5302919999999
+          },
+          {
+            "managerMs": 82,
+            "previewMs": 75,
+            "wallMs": 761.6503749999997
+          },
+          {
+            "managerMs": 86,
+            "previewMs": 84,
+            "wallMs": 809.0248750000001
+          },
+          {
+            "managerMs": 80,
+            "previewMs": 80,
+            "wallMs": 768.8378329999996
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 82,
+            "min": 80,
+            "max": 86
+          },
+          "previewMs": {
+            "median": 75,
+            "min": 74,
+            "max": 84
+          },
+          "wallMs": {
+            "median": 761.6503749999997,
+            "min": 748.5302919999999,
+            "max": 809.0248750000001
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 78,
+            "previewMs": 74,
+            "wallMs": 859.3081670000001
+          },
+          {
+            "managerMs": 84,
+            "previewMs": 75,
+            "wallMs": 826.9590829999997
+          },
+          {
+            "managerMs": 85,
+            "previewMs": 77,
+            "wallMs": 789.1669580000007
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 84,
+            "min": 78,
+            "max": 85
+          },
+          "previewMs": {
+            "median": 75,
+            "min": 74,
+            "max": 77
+          },
+          "wallMs": {
+            "median": 826.9590829999997,
+            "min": 789.1669580000007,
+            "max": 859.3081670000001
+          }
+        }
+      }
+    },
+    "mixed-storybook/core4-vite845": {
+      "project": "core4-vite845",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "10.6.10",
+        "core": "4.6.1"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 96,
+            "previewMs": 83,
+            "wallMs": 1010.2378329999997
+          },
+          {
+            "managerMs": 101,
+            "previewMs": 84,
+            "wallMs": 1010.5089169999997
+          },
+          {
+            "managerMs": 94,
+            "previewMs": 84,
+            "wallMs": 1009.7777500000002
+          },
+          {
+            "managerMs": 96,
+            "previewMs": 82,
+            "wallMs": 993.7645000000002
+          },
+          {
+            "managerMs": 96,
+            "previewMs": 81,
+            "wallMs": 994.8149580000008
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 96,
+            "min": 94,
+            "max": 101
+          },
+          "previewMs": {
+            "median": 83,
+            "min": 81,
+            "max": 84
+          },
+          "wallMs": {
+            "median": 1009.7777500000002,
+            "min": 993.7645000000002,
+            "max": 1010.5089169999997
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 102,
+            "previewMs": 77,
+            "wallMs": 1001.8744580000002
+          },
+          {
+            "managerMs": 95,
+            "previewMs": 80,
+            "wallMs": 997.0560839999998
+          },
+          {
+            "managerMs": 92,
+            "previewMs": 84,
+            "wallMs": 1001.6877079999995
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 95,
+            "min": 92,
+            "max": 102
+          },
+          "previewMs": {
+            "median": 80,
+            "min": 77,
+            "max": 84
+          },
+          "wallMs": {
+            "median": 1001.6877079999995,
+            "min": 997.0560839999998,
+            "max": 1001.8744580000002
+          }
+        }
+      }
+    },
+    "large-twig-storybook/core4-sb11": {
+      "project": "core4-sb11",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "11.1.0",
+        "core": "4.6.1"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 79,
+            "previewMs": 81,
+            "wallMs": 745.317667
+          },
+          {
+            "managerMs": 80,
+            "previewMs": 80,
+            "wallMs": 754.6959999999999
+          },
+          {
+            "managerMs": 79,
+            "previewMs": 82,
+            "wallMs": 760.5327910000001
+          },
+          {
+            "managerMs": 80,
+            "previewMs": 79,
+            "wallMs": 764.5717920000002
+          },
+          {
+            "managerMs": 78,
+            "previewMs": 84,
+            "wallMs": 746.6497079999999
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 79,
+            "min": 78,
+            "max": 80
+          },
+          "previewMs": {
+            "median": 81,
+            "min": 79,
+            "max": 84
+          },
+          "wallMs": {
+            "median": 754.6959999999999,
+            "min": 745.317667,
+            "max": 764.5717920000002
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 71,
+            "previewMs": 79,
+            "wallMs": 743.203708
+          },
+          {
+            "managerMs": 71,
+            "previewMs": 79,
+            "wallMs": 751.9426249999997
+          },
+          {
+            "managerMs": 73,
+            "previewMs": 79,
+            "wallMs": 739.9719169999998
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 71,
+            "min": 71,
+            "max": 73
+          },
+          "previewMs": {
+            "median": 79,
+            "min": 79,
+            "max": 79
+          },
+          "wallMs": {
+            "median": 743.203708,
+            "min": 739.9719169999998,
+            "max": 751.9426249999997
+          }
+        }
+      }
+    },
+    "mixed-storybook/core5-no-skins": {
+      "project": "core5-no-skins",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "11.1.0",
+        "core": "5.0.0"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 79,
+            "previewMs": 57,
+            "wallMs": 722.0994579999999
+          },
+          {
+            "managerMs": 84,
+            "previewMs": 57,
+            "wallMs": 753.1665419999997
+          },
+          {
+            "managerMs": 80,
+            "previewMs": 57,
+            "wallMs": 742.5780419999996
+          },
+          {
+            "managerMs": 81,
+            "previewMs": 59,
+            "wallMs": 749.3972920000001
+          },
+          {
+            "managerMs": 81,
+            "previewMs": 58,
+            "wallMs": 750.3958339999999
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 81,
+            "min": 79,
+            "max": 84
+          },
+          "previewMs": {
+            "median": 57,
+            "min": 57,
+            "max": 59
+          },
+          "wallMs": {
+            "median": 749.3972920000001,
+            "min": 722.0994579999999,
+            "max": 753.1665419999997
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 82,
+            "previewMs": 57,
+            "wallMs": 744.2856249999995
+          },
+          {
+            "managerMs": 81,
+            "previewMs": 57,
+            "wallMs": 739.7927920000002
+          },
+          {
+            "managerMs": 79,
+            "previewMs": 58,
+            "wallMs": 738.6900000000005
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 81,
+            "min": 79,
+            "max": 82
+          },
+          "previewMs": {
+            "median": 57,
+            "min": 57,
+            "max": 58
+          },
+          "wallMs": {
+            "median": 739.7927920000002,
+            "min": 738.6900000000005,
+            "max": 744.2856249999995
+          }
+        }
+      }
+    },
+    "large-twig-storybook/core5-no-skins": {
+      "project": "core5-no-skins",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "11.1.0",
+        "core": "5.0.0"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 78,
+            "previewMs": 64,
+            "wallMs": 741.3234170000001
+          },
+          {
+            "managerMs": 82,
+            "previewMs": 67,
+            "wallMs": 753.271667
+          },
+          {
+            "managerMs": 79,
+            "previewMs": 68,
+            "wallMs": 836.2569169999997
+          },
+          {
+            "managerMs": 121,
+            "previewMs": 66,
+            "wallMs": 870.0651670000002
+          },
+          {
+            "managerMs": 96,
+            "previewMs": 64,
+            "wallMs": 788.9980420000002
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 82,
+            "min": 78,
+            "max": 121
+          },
+          "previewMs": {
+            "median": 66,
+            "min": 64,
+            "max": 68
+          },
+          "wallMs": {
+            "median": 788.9980420000002,
+            "min": 741.3234170000001,
+            "max": 870.0651670000002
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 72,
+            "previewMs": 67,
+            "wallMs": 891.6205840000002
+          },
+          {
+            "managerMs": 75,
+            "previewMs": 68,
+            "wallMs": 766.7344579999999
+          },
+          {
+            "managerMs": 71,
+            "previewMs": 66,
+            "wallMs": 758.0810000000001
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 72,
+            "min": 71,
+            "max": 75
+          },
+          "previewMs": {
+            "median": 67,
+            "min": 66,
+            "max": 68
+          },
+          "wallMs": {
+            "median": 766.7344579999999,
+            "min": 758.0810000000001,
+            "max": 891.6205840000002
+          }
+        }
+      }
+    },
+    "mixed-storybook/core5-docgen-off": {
+      "project": "core5-docgen-off",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "11.1.0",
+        "core": "5.0.0"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 81,
+            "previewMs": 58,
+            "wallMs": 744.878666
+          },
+          {
+            "managerMs": 79,
+            "previewMs": 57,
+            "wallMs": 787.3681669999999
+          },
+          {
+            "managerMs": 82,
+            "previewMs": 59,
+            "wallMs": 745.6376660000001
+          },
+          {
+            "managerMs": 81,
+            "previewMs": 57,
+            "wallMs": 742.679959
+          },
+          {
+            "managerMs": 88,
+            "previewMs": 57,
+            "wallMs": 742.2162080000003
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 81,
+            "min": 79,
+            "max": 88
+          },
+          "previewMs": {
+            "median": 57,
+            "min": 57,
+            "max": 59
+          },
+          "wallMs": {
+            "median": 744.878666,
+            "min": 742.2162080000003,
+            "max": 787.3681669999999
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 79,
+            "previewMs": 57,
+            "wallMs": 729.6427089999997
+          },
+          {
+            "managerMs": 78,
+            "previewMs": 57,
+            "wallMs": 730.9319580000001
+          },
+          {
+            "managerMs": 79,
+            "previewMs": 57,
+            "wallMs": 728.3117499999998
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 79,
+            "min": 78,
+            "max": 79
+          },
+          "previewMs": {
+            "median": 57,
+            "min": 57,
+            "max": 57
+          },
+          "wallMs": {
+            "median": 729.6427089999997,
+            "min": 728.3117499999998,
+            "max": 730.9319580000001
+          }
+        }
+      }
+    },
+    "mixed-storybook/core5-docgen-react": {
+      "project": "core5-docgen-react",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "11.1.0",
+        "core": "5.0.0"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 79,
+            "previewMs": 59,
+            "wallMs": 716.742291
+          },
+          {
+            "managerMs": 82,
+            "previewMs": 56,
+            "wallMs": 739.224125
+          },
+          {
+            "managerMs": 82,
+            "previewMs": 60,
+            "wallMs": 747.2998749999997
+          },
+          {
+            "managerMs": 80,
+            "previewMs": 59,
+            "wallMs": 741.6857089999999
+          },
+          {
+            "managerMs": 90,
+            "previewMs": 63,
+            "wallMs": 751.4030830000002
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 82,
+            "min": 79,
+            "max": 90
+          },
+          "previewMs": {
+            "median": 59,
+            "min": 56,
+            "max": 63
+          },
+          "wallMs": {
+            "median": 741.6857089999999,
+            "min": 716.742291,
+            "max": 751.4030830000002
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 80,
+            "previewMs": 60,
+            "wallMs": 749.5943340000003
+          },
+          {
+            "managerMs": 75,
+            "previewMs": 58,
+            "wallMs": 725.5548749999998
+          },
+          {
+            "managerMs": 79,
+            "previewMs": 57,
+            "wallMs": 735.1823749999994
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 79,
+            "min": 75,
+            "max": 80
+          },
+          "previewMs": {
+            "median": 58,
+            "min": 57,
+            "max": 60
+          },
+          "wallMs": {
+            "median": 735.1823749999994,
+            "min": 725.5548749999998,
+            "max": 749.5943340000003
+          }
+        }
+      }
+    },
+    "large-twig-storybook/core5-docgen-react": {
+      "project": "core5-docgen-react",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "11.1.0",
+        "core": "5.0.0"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 79,
+            "previewMs": 63,
+            "wallMs": 723.4653330000001
+          },
+          {
+            "managerMs": 79,
+            "previewMs": 65,
+            "wallMs": 741.7569169999997
+          },
+          {
+            "managerMs": 80,
+            "previewMs": 65,
+            "wallMs": 756.1907080000001
+          },
+          {
+            "managerMs": 79,
+            "previewMs": 69,
+            "wallMs": 753.9523750000003
+          },
+          {
+            "managerMs": 80,
+            "previewMs": 65,
+            "wallMs": 760.2403340000001
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 79,
+            "min": 79,
+            "max": 80
+          },
+          "previewMs": {
+            "median": 65,
+            "min": 63,
+            "max": 69
+          },
+          "wallMs": {
+            "median": 753.9523750000003,
+            "min": 723.4653330000001,
+            "max": 760.2403340000001
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 73,
+            "previewMs": 64,
+            "wallMs": 739.1709580000006
+          },
+          {
+            "managerMs": 82,
+            "previewMs": 63,
+            "wallMs": 745.8100829999994
+          },
+          {
+            "managerMs": 73,
+            "previewMs": 64,
+            "wallMs": 740.9285409999993
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 73,
+            "min": 73,
+            "max": 82
+          },
+          "previewMs": {
+            "median": 64,
+            "min": 63,
+            "max": 64
+          },
+          "wallMs": {
+            "median": 740.9285409999993,
+            "min": 739.1709580000006,
+            "max": 745.8100829999994
+          }
+        }
+      }
+    },
+    "large-twig-storybook/core5-docgen-off": {
+      "project": "core5-docgen-off",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "11.1.0",
+        "core": "5.0.0"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 79,
+            "previewMs": 62,
+            "wallMs": 742.2361250000001
+          },
+          {
+            "managerMs": 81,
+            "previewMs": 63,
+            "wallMs": 759.7950420000002
+          },
+          {
+            "managerMs": 78,
+            "previewMs": 63,
+            "wallMs": 761.0884579999997
+          },
+          {
+            "managerMs": 80,
+            "previewMs": 74,
+            "wallMs": 758.1133749999999
+          },
+          {
+            "managerMs": 79,
+            "previewMs": 62,
+            "wallMs": 783.105
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 79,
+            "min": 78,
+            "max": 81
+          },
+          "previewMs": {
+            "median": 63,
+            "min": 62,
+            "max": 74
+          },
+          "wallMs": {
+            "median": 759.7950420000002,
+            "min": 742.2361250000001,
+            "max": 783.105
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 73,
+            "previewMs": 65,
+            "wallMs": 739.257208
+          },
+          {
+            "managerMs": 80,
+            "previewMs": 67,
+            "wallMs": 763.5528340000001
+          },
+          {
+            "managerMs": 74,
+            "previewMs": 64,
+            "wallMs": 742.9079590000001
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 74,
+            "min": 73,
+            "max": 80
+          },
+          "previewMs": {
+            "median": 65,
+            "min": 64,
+            "max": 67
+          },
+          "wallMs": {
+            "median": 742.9079590000001,
+            "min": 739.257208,
+            "max": 763.5528340000001
+          }
+        }
+      }
+    },
+    "mixed-storybook/core5-docgen-legacy-off": {
+      "project": "core5-docgen-legacy-off",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "11.1.0",
+        "core": "5.0.0"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 78,
+            "previewMs": 60,
+            "wallMs": 720.1284169999999
+          },
+          {
+            "managerMs": 80,
+            "previewMs": 60,
+            "wallMs": 735.046542
+          },
+          {
+            "managerMs": 79,
+            "previewMs": 62,
+            "wallMs": 756.7530000000002
+          },
+          {
+            "managerMs": 81,
+            "previewMs": 63,
+            "wallMs": 774.4754579999999
+          },
+          {
+            "managerMs": 82,
+            "previewMs": 65,
+            "wallMs": 769.3661670000001
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 80,
+            "min": 78,
+            "max": 82
+          },
+          "previewMs": {
+            "median": 62,
+            "min": 60,
+            "max": 65
+          },
+          "wallMs": {
+            "median": 756.7530000000002,
+            "min": 720.1284169999999,
+            "max": 774.4754579999999
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 90,
+            "previewMs": 63,
+            "wallMs": 778.4027500000002
+          },
+          {
+            "managerMs": 81,
+            "previewMs": 66,
+            "wallMs": 781.6950419999994
+          },
+          {
+            "managerMs": 90,
+            "previewMs": 63,
+            "wallMs": 784.4419169999992
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 90,
+            "min": 81,
+            "max": 90
+          },
+          "previewMs": {
+            "median": 63,
+            "min": 63,
+            "max": 66
+          },
+          "wallMs": {
+            "median": 781.6950419999994,
+            "min": 778.4027500000002,
+            "max": 784.4419169999992
+          }
+        }
+      }
+    },
+    "mixed-storybook/core5-docgen-legacy-react": {
+      "project": "core5-docgen-legacy-react",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "11.1.0",
+        "core": "5.0.0"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 78,
+            "previewMs": 146,
+            "wallMs": 819.0895
+          },
+          {
+            "managerMs": 77,
+            "previewMs": 148,
+            "wallMs": 824.324333
+          },
+          {
+            "managerMs": 91,
+            "previewMs": 145,
+            "wallMs": 851.2936670000004
+          },
+          {
+            "managerMs": 77,
+            "previewMs": 144,
+            "wallMs": 817.6965829999995
+          },
+          {
+            "managerMs": 82,
+            "previewMs": 150,
+            "wallMs": 836.1906659999995
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 78,
+            "min": 77,
+            "max": 91
+          },
+          "previewMs": {
+            "median": 146,
+            "min": 144,
+            "max": 150
+          },
+          "wallMs": {
+            "median": 824.324333,
+            "min": 817.6965829999995,
+            "max": 851.2936670000004
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 76,
+            "previewMs": 148,
+            "wallMs": 824.0856669999994
+          },
+          {
+            "managerMs": 75,
+            "previewMs": 143,
+            "wallMs": 837.087125
+          },
+          {
+            "managerMs": 76,
+            "previewMs": 144,
+            "wallMs": 834.2257079999999
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 76,
+            "min": 75,
+            "max": 76
+          },
+          "previewMs": {
+            "median": 144,
+            "min": 143,
+            "max": 148
+          },
+          "wallMs": {
+            "median": 834.2257079999999,
+            "min": 824.0856669999994,
+            "max": 837.087125
+          }
+        }
+      }
+    },
+    "mixed-storybook/core5-eager-axe": {
+      "project": "core5-eager-axe",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "11.1.0",
+        "core": "5.0.0"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 82,
+            "previewMs": 75,
+            "wallMs": 733.6414169999999
+          },
+          {
+            "managerMs": 81,
+            "previewMs": 78,
+            "wallMs": 761.4553329999999
+          },
+          {
+            "managerMs": 81,
+            "previewMs": 77,
+            "wallMs": 772.017167
+          },
+          {
+            "managerMs": 82,
+            "previewMs": 75,
+            "wallMs": 764.8210830000003
+          },
+          {
+            "managerMs": 82,
+            "previewMs": 74,
+            "wallMs": 760.5100830000001
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 82,
+            "min": 81,
+            "max": 82
+          },
+          "previewMs": {
+            "median": 75,
+            "min": 74,
+            "max": 78
+          },
+          "wallMs": {
+            "median": 761.4553329999999,
+            "min": 733.6414169999999,
+            "max": 772.017167
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 80,
+            "previewMs": 73,
+            "wallMs": 756.1772500000006
+          },
+          {
+            "managerMs": 81,
+            "previewMs": 77,
+            "wallMs": 769.488625
+          },
+          {
+            "managerMs": 85,
+            "previewMs": 74,
+            "wallMs": 761.5014579999997
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 81,
+            "min": 80,
+            "max": 85
+          },
+          "previewMs": {
+            "median": 74,
+            "min": 73,
+            "max": 77
+          },
+          "wallMs": {
+            "median": 761.5014579999997,
+            "min": 756.1772500000006,
+            "max": 769.488625
+          }
+        }
+      }
+    },
+    "large-twig-storybook/core5-eager-axe": {
+      "project": "core5-eager-axe",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "11.1.0",
+        "core": "5.0.0"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 80,
+            "previewMs": 82,
+            "wallMs": 764.0491249999999
+          },
+          {
+            "managerMs": 81,
+            "previewMs": 81,
+            "wallMs": 769.0653750000001
+          },
+          {
+            "managerMs": 81,
+            "previewMs": 84,
+            "wallMs": 780.641333
+          },
+          {
+            "managerMs": 80,
+            "previewMs": 81,
+            "wallMs": 766.1328340000005
+          },
+          {
+            "managerMs": 82,
+            "previewMs": 82,
+            "wallMs": 789.6289999999999
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 81,
+            "min": 80,
+            "max": 82
+          },
+          "previewMs": {
+            "median": 82,
+            "min": 81,
+            "max": 84
+          },
+          "wallMs": {
+            "median": 769.0653750000001,
+            "min": 764.0491249999999,
+            "max": 789.6289999999999
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 73,
+            "previewMs": 82,
+            "wallMs": 792.7323329999999
+          },
+          {
+            "managerMs": 74,
+            "previewMs": 79,
+            "wallMs": 761.4104580000003
+          },
+          {
+            "managerMs": 74,
+            "previewMs": 83,
+            "wallMs": 760.6250829999999
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 74,
+            "min": 73,
+            "max": 74
+          },
+          "previewMs": {
+            "median": 82,
+            "min": 79,
+            "max": 83
+          },
+          "wallMs": {
+            "median": 761.4104580000003,
+            "min": 760.6250829999999,
+            "max": 792.7323329999999
+          }
+        }
+      }
+    },
+    "naswa-generated/core5-eager-axe": {
+      "project": "core5-eager-axe",
+      "configDir": "node_modules/@emulsify/core/.storybook",
+      "versions": {
+        "node": "v26.15.1",
+        "storybook": "11.1.0",
+        "core": "5.0.0"
+      },
+      "machine": {
+        "platform": "darwin",
+        "arch": "arm64",
+        "release": "27.2.0",
+        "cpu": "Apple M2 Max"
+      },
+      "warm": {
+        "samples": [
+          {
+            "managerMs": 107,
+            "previewMs": 103,
+            "wallMs": 860.7622500000002
+          },
+          {
+            "managerMs": 107,
+            "previewMs": 105,
+            "wallMs": 836.9260829999998
+          },
+          {
+            "managerMs": 107,
+            "previewMs": 104,
+            "wallMs": 832.1560829999999
+          },
+          {
+            "managerMs": 108,
+            "previewMs": 106,
+            "wallMs": 834.7279169999997
+          },
+          {
+            "managerMs": 106,
+            "previewMs": 102,
+            "wallMs": 831.2830839999997
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 107,
+            "min": 106,
+            "max": 108
+          },
+          "previewMs": {
+            "median": 104,
+            "min": 102,
+            "max": 106
+          },
+          "wallMs": {
+            "median": 834.7279169999997,
+            "min": 831.2830839999997,
+            "max": 860.7622500000002
+          }
+        }
+      },
+      "cold": {
+        "samples": [
+          {
+            "managerMs": 101,
+            "previewMs": 104,
+            "wallMs": 873.5035419999995
+          },
+          {
+            "managerMs": 101,
+            "previewMs": 105,
+            "wallMs": 827.1125829999992
+          },
+          {
+            "managerMs": 92,
+            "previewMs": 105,
+            "wallMs": 810.5748749999993
+          }
+        ],
+        "stats": {
+          "managerMs": {
+            "median": 101,
+            "min": 92,
+            "max": 101
+          },
+          "previewMs": {
+            "median": 105,
+            "min": 104,
+            "max": 105
+          },
+          "wallMs": {
+            "median": 827.1125829999992,
+            "min": 810.5748749999993,
+            "max": 873.5035419999995
+          }
+        }
+      }
+    }
+  }
+}

@@ -20,7 +20,7 @@ import { globSync } from 'glob';
 import { safeExists } from '../config/vite/utils/fs-safe.js';
 import { createUsage, parseArgs as parseCliArgs } from './lib/cli.js';
 import { directorySize } from './lib/fs.js';
-import { run, runNpm } from './lib/proc.js';
+import { parseNpmPackOutput, run, runNpm } from './lib/proc.js';
 import {
   recordFixtureOutcome,
   recordFixturePlan,
@@ -94,6 +94,20 @@ const rejectWrongAssetUrls = (pattern, { rejectOutputPath = false } = {}) => ({
   ],
 });
 
+// The complete file set rules out source directory segments, duplicated
+// Storybook output and copied documentation, including MDX in ordinary roots.
+const storybookOnlyRootOutput = [
+  'dist/css/badge/badge.css',
+  'dist/components/badge/badge.twig',
+  'dist/foundation/type/type.css',
+  'dist/foundation/type/type.js',
+  'dist/foundation/type/type.twig',
+  'dist/foundation/type/_label.twig',
+  'dist/foundation/type/scale.json',
+  'dist/storybook/previews/page/sb-page.css',
+  'dist/storybook/previews/page/page.js',
+];
+
 const releaseFixtures = [
   {
     name: 'drupal-sdc-src-components',
@@ -148,40 +162,43 @@ const releaseFixtures = [
   {
     name: 'drupal-sdc-structure-implementations',
     type: 'vite',
+    setup: setupStaleProductionSourceMapFixture,
     verify: assertSdcStructureChunks,
     assert: [
-      'dist/js/card/card.js',
-      'dist/css/card/card.css',
-      'dist/components/card/card.twig',
-      'dist/components/card/_content.twig',
-      'dist/components/card/card.component.yml',
-      'dist/components/card/card.asset.txt',
-      'dist/js/src/base/theme/theme.js',
-      'dist/css/src/base/theme/theme.css',
-      'dist/css/src/layout/grid/grid.css',
-      'dist/layout/grid/grid.twig',
-      'dist/storybook/src/layout/grid/sb-grid.css',
-      'dist/assets/images/canonical.svg',
-      'dist/assets/images/bare.svg',
-      'dist/assets/images/relative.svg',
       'components/card/card.js',
       'components/card/card.css',
       'components/card/card.twig',
       'components/card/_content.twig',
       'components/card/card.component.yml',
       'components/card/card.asset.txt',
+      'dist/base/theme/theme.js',
+      'dist/base/theme/theme.css',
+      'dist/layout/grid/grid.css',
+      'dist/layout/grid/grid.twig',
+      'dist/storybook/layout/grid/sb-grid.css',
+      'dist/assets/images/canonical.svg',
+      'dist/assets/images/bare.svg',
+      'dist/assets/images/relative.svg',
     ],
     reject: [
-      'components/card/card.doc.js',
-      'components/card/card.docs.js',
       'components/card/carddoc.js',
       'components/card/carddocs.js',
       'components/card/card.css.map',
       'components/card/card.js.map',
       'components/theme',
       'components/grid',
-      'components/base',
-      'components/layout',
+      'components/catalog.json',
+      'dist/components',
+      'base',
+      'layout',
+      'dist/components/card/card.js',
+      'dist/components/card/card.css',
+      'dist/components/card/card.twig',
+      'dist/components/card/_content.twig',
+      'dist/components/card/card.component.yml',
+      'dist/components/card/card.asset.txt',
+      'dist/js/card/card.js',
+      'dist/css/card/card.css',
     ],
     assertContent: [
       {
@@ -198,42 +215,31 @@ const releaseFixtures = [
         ],
       },
       {
-        pattern: 'dist/css/card/card.css',
-        strings: [
-          '../../assets/images/canonical.svg?alias=variable#icon',
-          '../../assets/images/canonical.svg?alias=literal#icon',
-          '../../assets/images/canonical.svg?v=2',
-          '../../assets/images/canonical.svg#icon',
-          '../../assets/images/bare.svg',
-          '../../assets/images/relative.svg',
-        ],
-      },
-      {
-        pattern: 'dist/css/src/base/theme/theme.css',
-        strings: [
-          '../../../../assets/images/canonical.svg?alias=variable#icon',
-          '../../../../assets/images/canonical.svg?alias=literal#icon',
-        ],
-      },
-      {
         pattern: 'components/card/card.js',
         strings: ['../../dist/assets/images/canonical.svg'],
       },
       {
-        pattern: 'dist/js/card/card.js',
-        strings: ['../../assets/images/canonical.svg'],
+        pattern: 'dist/base/theme/theme.css',
+        strings: [
+          '../../assets/images/canonical.svg?alias=variable#icon',
+          '../../assets/images/canonical.svg?alias=literal#icon',
+        ],
       },
     ],
     rejectContent: [
       rejectWrongAssetUrls('components/card/card.css'),
-      rejectWrongAssetUrls('dist/css/src/base/theme/theme.css'),
-      {
-        pattern: 'components/card/card.css',
-        strings: ['../../assets/images/', 'sourceMappingURL='],
-      },
+      rejectWrongAssetUrls('dist/base/theme/theme.css'),
       {
         pattern: 'components/card/card.js',
         strings: ['sourceMappingURL='],
+      },
+      {
+        pattern: 'dist/base/theme/theme.css',
+        strings: ['../../../assets/images/'],
+      },
+      {
+        pattern: 'components/card/card.css',
+        strings: ['../../assets/images/', 'sourceMappingURL='],
       },
     ],
   },
@@ -247,8 +253,8 @@ const releaseFixtures = [
       'dist/components/card/css/card.css',
       'dist/components/card/card.twig',
       'dist/components/card/card.asset.txt',
-      'dist/global/base/js/base.js',
-      'dist/global/base/css/base.css',
+      'dist/base/base.js',
+      'dist/base/base.css',
       'dist/extension-marker.txt',
       'dist/assets/images/canonical.svg',
       'dist/assets/images/bare.svg',
@@ -265,7 +271,7 @@ const releaseFixtures = [
     ],
     assertContent: [
       {
-        pattern: 'dist/global/base/css/base.css',
+        pattern: 'dist/base/base.css',
         strings: ['.sass-glob-fixture', '.legacy-sass-glob-fixture'],
       },
       {
@@ -327,7 +333,7 @@ const releaseFixtures = [
     name: 'non-self-contained-src-assets',
     type: 'vite',
     assert: ['dist/components/card/css/card.css'],
-    reject: ['dist/src/assets/images/hero.svg'],
+    reject: ['dist/src/assets/images/hero.svg', 'dist/assets/images/hero.svg'],
     assertContent: [
       {
         pattern: 'dist/components/card/css/card.css',
@@ -389,8 +395,8 @@ const releaseFixtures = [
       'dist/components/card/css/card.css',
       'dist/components/card/card.twig',
       'dist/components/card/card.asset.txt',
-      'dist/global/base/js/base.js',
-      'dist/global/base/css/base.css',
+      'dist/base/base.js',
+      'dist/base/base.css',
       'dist/extension-marker.txt',
       'dist/assets/images/canonical.svg',
       'dist/assets/images/bare.svg',
@@ -467,11 +473,11 @@ const releaseFixtures = [
       'dist/css/button/button.css',
       'dist/components/button/button.twig',
       'dist/components/button/button.asset.txt',
-      'dist/js/src/foundation/colors/colors.js',
-      'dist/css/src/foundation/colors/colors.css',
+      'dist/foundation/colors/colors.js',
+      'dist/foundation/colors/colors.css',
       'dist/foundation/colors/palette.json',
       'dist/layout/grid/grid.twig',
-      'dist/storybook/src/layout/grid/sb-grid.css',
+      'dist/storybook/layout/grid/sb-grid.css',
       'dist/tokens/spacing/spacing.json',
       'dist/assets/images/canonical.svg',
       'dist/assets/images/bare.svg',
@@ -480,23 +486,48 @@ const releaseFixtures = [
     reject: ['components/button/button.js'],
     assertContent: [
       {
-        // Structure-override CSS keeps its `src/` segment and reaches the copy
-        // at the root of dist/ by climbing four levels.
-        pattern: 'dist/css/src/foundation/colors/colors.css',
+        // The named root and its colors directory sit two levels below dist/.
+        pattern: 'dist/foundation/colors/colors.css',
         strings: [
-          '../../../../assets/images/canonical.svg',
-          '../../../../assets/images/bare.svg',
-          '../../../../assets/images/relative.svg',
+          '../../assets/images/canonical.svg',
+          '../../assets/images/bare.svg',
+          '../../assets/images/relative.svg',
         ],
       },
     ],
     rejectContent: [
-      rejectWrongAssetUrls('dist/css/src/foundation/colors/colors.css'),
+      rejectWrongAssetUrls('dist/foundation/colors/colors.css'),
       {
-        pattern: 'dist/css/src/foundation/colors/colors.css',
-        strings: ['../../../../../assets/images/'],
+        pattern: 'dist/foundation/colors/colors.css',
+        strings: ['../../../assets/images/'],
       },
     ],
+  },
+  {
+    name: 'storybook-only-root',
+    type: 'vite',
+    assert: storybookOnlyRootOutput,
+    assertContent: [
+      {
+        pattern: 'dist/storybook/previews/page/sb-page.css',
+        strings: ['.sb-page'],
+      },
+      {
+        pattern: 'dist/storybook/previews/page/page.js',
+        strings: ['preview-page'],
+      },
+    ],
+    verify(projectDir) {
+      const extra = globSync('dist/**/*', {
+        cwd: projectDir,
+        nodir: true,
+        dot: true,
+        ignore: storybookOnlyRootOutput,
+      });
+      if (extra.length) {
+        throw new Error(`Unexpected fixture output: ${extra.join(', ')}`);
+      }
+    },
   },
   {
     name: 'mixed-storybook',
@@ -664,7 +695,7 @@ function copyPublishedCore(coreDir) {
     mode: 'exec',
     stdio: ['ignore', 'pipe', 'inherit'],
   });
-  const [{ files }] = JSON.parse(output);
+  const { files } = parseNpmPackOutput(output);
   for (const { path } of files) {
     const target = join(coreDir, path);
     mkdirSync(dirname(target), { recursive: true });
@@ -799,17 +830,16 @@ function assertNoContent(projectDir, assertions = []) {
 }
 
 function assertSdcStructureChunks(projectDir) {
-  const cardEntries = ['components/card/card.js', 'dist/js/card/card.js'];
   const chunks = [
     {
       name: 'card-shared',
       marker: 'Drupal SDC shared chunk',
-      entries: [...cardEntries, 'dist/js/src/base/theme/theme.js'],
+      entries: ['components/card/card.js', 'dist/base/theme/theme.js'],
     },
     {
       name: 'card-lazy',
       marker: 'Drupal SDC lazy chunk',
-      entries: cardEntries,
+      entries: ['components/card/card.js'],
     },
   ];
 

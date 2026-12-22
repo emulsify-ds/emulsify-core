@@ -67,19 +67,14 @@ no automated gate and does not authorize publication.
   verified; this does not rule out private or off-platform arrangements. The
   [security assessment](security-4.5.0.md) is a dependency-exposure record,
   not a disclosure or response-time policy.
-- **Options:** Enable and document a monitored private GitHub reporting route;
-  designate a private contact or existing organization process; and state
-  separately whether older-line reports are accepted for triage, backported,
-  or addressed through an upgrade. Each option needs verified access and
-  monitoring; none implies a response deadline or fix entitlement.
-- **Status:** Unresolved. **Release treatment:** The intake gap needs an explicit
-  release-review disposition. Older-line fix eligibility can be a separate
-  follow-up; it is not a technical failure of the unchanged package.
-- **Next action:** Confirm and test a confidential reporting route, publish it
-  in repository security guidance, and state older-line triage scope. Do not
-  send vulnerability details to a public issue tracker while this is unresolved.
-
-<!-- MAINTAINER DECISION REQUIRED: Name the destination and reporting process for 3.x security reports. -->
+- **Reporting route:** The [security policy](../SECURITY.md) directs reporters
+  to GitHub private vulnerability reporting. On December 22, 2026, the
+  repository endpoint still returned `{"enabled":false}`.
+- **Status:** Activation and monitoring remain open. Backport decisions
+  are separate from private report intake.
+- **Next action:** A repository administrator needs to enable private reporting,
+  verify the form and confirm who receives notifications. Keep sensitive
+  information out of public issues.
 
 ## Residual Browser-Chain Acceptance
 

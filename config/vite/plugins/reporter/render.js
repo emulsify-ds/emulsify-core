@@ -146,6 +146,25 @@ const FACT_LABELS = {
  */
 
 /**
+ * Collapse intermediate directories in long project and package file paths.
+ *
+ * @param {string} fileName - Relative path to the largest file.
+ * @param {boolean} unicode - Whether the terminal supports Unicode.
+ * @param {number} prefixCount - Number of directory segments to retain.
+ * @returns {string} Path for the facts block.
+ */
+function shortenLargestPath(fileName, unicode, prefixCount) {
+  if (fileName.length <= 48) return fileName;
+
+  const segments = fileName.split('/');
+  if (segments.length <= prefixCount + 1) return fileName;
+
+  const prefix = segments.slice(0, prefixCount).join('/');
+  const shortened = `${prefix}/${unicode ? '…' : '...'}/${segments.at(-1)}`;
+  return shortened.length < fileName.length ? shortened : fileName;
+}
+
+/**
  * Render the project facts block.
  *
  * The `input` rows are the reason this block exists. A total entry count cannot
@@ -160,6 +179,7 @@ const FACT_LABELS = {
  *   outputRows?: Array<{path: string, write?: {fileCount: number, totalBytes: number, largest?: {fileName: string, bytes: number}}}>,
  *   packageSummary?: PackageSummary,
  *   write?: {fileCount: number, totalBytes: number, largest?: {fileName: string, bytes: number}},
+ *   unicode?: boolean,
  *   styler: (format: string|string[], text: string) => string
  * }} options - Facts inputs.
  * @returns {string[]} Facts lines.
@@ -171,6 +191,7 @@ export function renderFacts({
   outputRows = [],
   packageSummary,
   write,
+  unicode = true,
   styler,
 }) {
   const labelWidth = Math.max(
@@ -224,10 +245,9 @@ export function renderFacts({
    * Render the numeric facts following one output path.
    *
    * @param {{fileCount: number, totalBytes: number, largest?: {fileName: string, bytes: number}}|undefined} summary - Bundle tally.
-   * @param {boolean} includeLargest - Whether to name the largest file.
    * @returns {string} Styled facts with their leading column gap.
    */
-  const outputSuffix = (summary, includeLargest = true) => {
+  const outputSuffix = (summary) => {
     if (!summary) return '';
 
     const facts = [
@@ -235,13 +255,19 @@ export function renderFacts({
       formatBytes(summary.totalBytes),
     ];
 
-    if (includeLargest && summary.largest) {
-      facts.push(
-        `largest ${summary.largest.fileName} ${formatBytes(summary.largest.bytes)}`,
-      );
-    }
-
     return styler('gray', `  ${facts.join(SEPARATOR)}`);
+  };
+
+  /**
+   * Render the largest file as a continuation of the destination or packages.
+   *
+   * @param {{fileName: string, bytes: number}} largest - Largest file tally.
+   * @param {number} [prefixCount] - Number of directory segments to retain.
+   * @returns {string} Aligned detail row.
+   */
+  const largestRow = ({ fileName, bytes }, prefixCount = 1) => {
+    const path = shortenLargestPath(fileName, unicode, prefixCount);
+    return row('', styler('gray', `largest  ${path}  ${formatBytes(bytes)}`));
   };
 
   const destinations =
@@ -263,41 +289,31 @@ export function renderFacts({
         `${path}${outputSuffix(destinationWrite)}`,
       ),
     );
+    if (destinationWrite?.largest) {
+      lines.push(largestRow(destinationWrite.largest));
+    }
   });
 
   if (hasTotal) {
     lines.push(
       row(
         '',
-        `${styler('gray', 'total'.padEnd(pathWidth))}${outputSuffix(write, false)}`,
+        `${styler('gray', 'total'.padEnd(pathWidth))}${outputSuffix(write)}`,
       ),
     );
   }
 
   if (packageSummary) {
     const { packageCount, totalBytes, largest } = packageSummary;
-    const facts = [
-      pluralize(packageCount, 'package'),
-      formatBytes(totalBytes),
-      `largest ${largest.fileName} ${formatBytes(largest.bytes)}`,
-    ];
+    const facts = [pluralize(packageCount, 'package'), formatBytes(totalBytes)];
     lines.push(
       row(FACT_LABELS.packages, styler('gray', facts.join(SEPARATOR))),
+      largestRow(largest, largest.fileName.startsWith('@') ? 2 : 1),
     );
   }
 
   return lines;
 }
-
-/**
- * Labels for the URL rows printed beneath a ready headline.
- *
- * @type {{local: string, network: string}}
- */
-const URL_LABELS = {
-  local: 'local',
-  network: 'network',
-};
 
 /**
  * Render the ready state for a long-running service.
@@ -318,8 +334,9 @@ const URL_LABELS = {
  *
  * @param {{
  *   service?: string,
- *   urls?: {local?: string, network?: string},
+ *   urls?: {local?: string, network?: string|string[], networkUnexposed?: boolean},
  *   durationMs?: number,
+ *   timings?: {managerMs: number, previewMs: number},
  *   portDrift?: {requested: number|string, actual: number|string},
  *   styler: (format: string|string[], text: string) => string
  * }} options - Ready-state inputs.
@@ -329,6 +346,7 @@ export function renderReady({
   service = 'storybook',
   urls = {},
   durationMs,
+  timings,
   portDrift,
   unicode = true,
   styler,
@@ -337,6 +355,12 @@ export function renderReady({
     portDrift && String(portDrift.requested) !== String(portDrift.actual);
 
   const facts = [];
+  if (timings) {
+    facts.push(
+      `manager ${formatDuration(timings.managerMs)}`,
+      `preview ${formatDuration(timings.previewMs)}`,
+    );
+  }
   if (Number.isFinite(durationMs)) facts.push(formatDuration(durationMs));
   if (drifted) {
     facts.push(`port ${portDrift.requested} in use, using ${portDrift.actual}`);
@@ -353,36 +377,37 @@ export function renderReady({
 
   const lines = [`${INDENT}${symbol} ${headline}${suffix}`];
 
-  const rows = Object.entries(URL_LABELS).filter(([key]) => urls[key]);
+  const rows = [
+    { label: 'local', value: urls.local },
+    ...[urls.network].flat().map((value, index) => ({
+      label: index === 0 ? 'network' : '',
+      value,
+    })),
+  ].filter(({ value }) => value);
+  if (urls.networkUnexposed) {
+    rows.push({
+      label: 'network',
+      value: 'add --host to share on your network',
+      dim: true,
+    });
+  }
   if (rows.length === 0) return lines;
 
-  // Padding is applied before styling so ANSI escapes never skew the columns.
-  const labelWidth = Math.max(...rows.map(([, label]) => label.length));
-
+  // Measure and pad the unstyled values so ANSI escapes do not skew the columns.
+  const labelWidth = Math.max(...rows.map(({ label }) => label.length));
   const body = rows.map(
-    ([key, label]) =>
-      `${INDENT}${INDENT}${styler('gray', label.padEnd(labelWidth))}   ${styler(['bold', 'cyan'], urls[key])}`,
+    ({ label, value, dim }) =>
+      `${INDENT}${INDENT}${styler('gray', label.padEnd(labelWidth))}   ${styler(dim ? 'dim' : ['bold', 'cyan'], value)}`,
   );
-
-  // The rules are measured from the longest row rather than fixed, so a long
-  // network address or an added row cannot punch through the panel. Width is
-  // taken from the unstyled text because ANSI escapes carry no display width.
   const width =
-    Math.max(
-      ...rows.map(
-        ([key, label]) =>
-          INDENT.length * 2 +
-          label.padEnd(labelWidth).length +
-          3 +
-          urls[key].length,
-      ),
-    ) - INDENT.length;
+    INDENT.length +
+    labelWidth +
+    3 +
+    Math.max(...rows.map(({ value }) => value.length));
 
   lines.push('');
   lines.push(...renderPanel(body, width, drifted, unicode, styler));
-  // Storybook keeps logging after it announces itself — timing lines, and under
-  // `--ci` a migration notice or two. Closing with a blank line stops those from
-  // butting straight up against the panel's lower rule.
+  // Keep any later Storybook messages clear of the panel's lower rule.
   lines.push('');
 
   return lines;
@@ -1413,6 +1438,7 @@ export function renderSummary({
       outputRows,
       packageSummary,
       write,
+      unicode,
       styler,
     }),
     // The verbose listings expand the two rows above them, so they sit directly

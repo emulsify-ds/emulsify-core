@@ -4,7 +4,7 @@
 
 export default {
   rootDir: '..',
-  testEnvironment: 'jsdom',
+  testEnvironment: '<rootDir>/config/jest/jsdom-environment.js',
   transform: {
     '^.+\\.m?js$': [
       'babel-jest',
@@ -16,6 +16,11 @@ export default {
       },
     ],
   },
+  // Transform ESM from the audit parser, mirrored chunk rewriter and public
+  // Storybook theme entry for this CommonJS test environment.
+  transformIgnorePatterns: [
+    '[/\\\\]node_modules[/\\\\](?!magic-string[/\\\\]|@babel[/\\\\]parser[/\\\\]|storybook[/\\\\]dist[/\\\\])',
+  ],
   moduleNameMapper: {
     // Keep Jest mappings limited to virtual modules still used by Storybook.
     '^virtual:emulsify-twig-globs$':

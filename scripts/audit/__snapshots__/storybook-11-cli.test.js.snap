@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`Storybook 11 readiness CLI keeps default JSON and exit status at the base behavior 1`] = `
+exports[`Storybook 11 readiness CLI checks package drift and the removed flag by default 1`] = `
 {
   "files": {
     "code": 12,
@@ -17,14 +17,33 @@ exports[`Storybook 11 readiness CLI keeps default JSON and exit status at the ba
       "path": "config/emulsify-core/storybook/preview.js",
       "severity": "warn",
     },
+    {
+      "details": [
+        "Regenerate the lockfile with npm install after updating package.json.",
+      ],
+      "docs": "https://github.com/emulsify-ds/emulsify-core/blob/main/docs/migration-5x.md",
+      "id": "storybook-version-mismatch",
+      "line": 7,
+      "message": "devDependencies declares @storybook/test-runner at "^0.24.0". Storybook 11 dropped support for this package. Migrate to the Vitest addon.",
+      "path": "package.json",
+      "severity": "error",
+    },
+    {
+      "docs": "https://github.com/storybookjs/storybook/blob/v11.0.3/MIGRATION.md#storybook-dev-no-longer-opens-a-browser-by-default",
+      "id": "storybook-11-no-open",
+      "line": 4,
+      "message": "Remove --no-open from the Storybook dev command in scripts.storybook. Browser launch is opt-in in Storybook 11.",
+      "path": "package.json",
+      "severity": "warn",
+    },
   ],
   "root": ".",
   "schemaVersion": 1,
   "status": 0,
   "summary": {
-    "error": 0,
+    "error": 1,
     "info": 0,
-    "warn": 1,
+    "warn": 2,
   },
   "tool": {
     "name": "@emulsify/core",
@@ -49,6 +68,17 @@ exports[`Storybook 11 readiness CLI reports all opt-in findings in the existing 
       "message": "Storybook ignores the overrideParams export. Rename it to parameters. Applying this change makes the settings take effect, so review them first.",
       "path": "config/emulsify-core/storybook/preview.js",
       "severity": "warn",
+    },
+    {
+      "details": [
+        "Regenerate the lockfile with npm install after updating package.json.",
+      ],
+      "docs": "https://github.com/emulsify-ds/emulsify-core/blob/main/docs/migration-5x.md",
+      "id": "storybook-version-mismatch",
+      "line": 7,
+      "message": "devDependencies declares @storybook/test-runner at "^0.24.0". Storybook 11 dropped support for this package. Migrate to the Vitest addon.",
+      "path": "package.json",
+      "severity": "error",
     },
     {
       "docs": "https://github.com/storybookjs/storybook/blob/v11.0.3/MIGRATION.md#test-runner-support-removed",
@@ -255,7 +285,7 @@ exports[`Storybook 11 readiness CLI reports all opt-in findings in the existing 
   "schemaVersion": 1,
   "status": 1,
   "summary": {
-    "error": 0,
+    "error": 1,
     "info": 0,
     "warn": 26,
   },

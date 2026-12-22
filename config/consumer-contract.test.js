@@ -29,6 +29,10 @@ describe('consumer dependency contract', () => {
     ]),
   );
 
+  it('pins the Vituum plugin to the version verified by the Twig adapter', () => {
+    expect(packageJson.dependencies['@vituum/vite-plugin-twig']).toBe('2.0.1');
+  });
+
   it('keeps every consumer-contract package in dependencies', () => {
     expect(() =>
       assertContractDependencies(contract, packageJson, fixturePackages),

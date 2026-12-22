@@ -5,10 +5,13 @@
  * each individual plugin concern to focused internal modules.
  */
 
-import sassGlobImports from '@mlnop/vite-plugin-sass-glob-import';
-
+import { resolve } from 'path';
 import { getPlatformAdapter } from '../platforms.js';
-import { resolveProjectStructure } from '../project-structure.js';
+import {
+  isMirroredComponentPath,
+  isStorybookSource,
+  resolveProjectStructure,
+} from '../project-structure.js';
 import { toPosixPath } from '../utils/paths.js';
 import { copyAllSrcAssetsPlugin } from './assets/copy-src-assets.js';
 import { copyTwigFilesPlugin } from './assets/copy-twig-files.js';
@@ -16,12 +19,13 @@ import { cssAssetRebasePlugin } from './assets/css-asset-rebase.js';
 import { cssAssetUrlRelativizer } from './assets/css-asset-relativizer.js';
 import { developmentCssSourceMapPlugins } from './assets/development-source-maps.js';
 import { mirrorComponentsToRoot } from './assets/mirror-components.js';
-import { copyStructuredSdcComponents } from './assets/structured-sdc-copies.js';
+import { mirroredChunkUrls } from './assets/mirrored-chunk-urls.js';
 import { createSourceFileIndex } from './assets/source-file-index.js';
 import { stableWatchOutputPlugin } from './assets/stable-watch-output.js';
 import { svgSpriteFilePlugin } from './assets/svg-sprite.js';
 import { developReporterPlugin } from './reporter/index.js';
 import { requireContextCompatPlugin } from './require-context.js';
+import { sassGlobImports } from './sass-glob-import.js';
 import { virtualTwigExtensionInstallersPlugin } from './twig/extension-installers.js';
 import {
   emulsifyTwigModulePlugin,
@@ -58,6 +62,7 @@ export function makePlugins(env) {
       platformAdapter,
     });
   const envWithStructure = { ...env, projectStructure: structure };
+  const isMirrored = (fileName) => isMirroredComponentPath(fileName, structure);
   const twigOptions = makeTwigPluginOptions(env);
   const sourceFileIndex =
     env.sourceFileIndex || createSourceFileIndex(structure);
@@ -72,7 +77,7 @@ export function makePlugins(env) {
   /** @type {Set<string>} */
   const removablePublishedAssets = new Set();
 
-  // Filled by the stable-output plugin, read by the reporter: emitted files it
+  // Shared with the reporter and mirror: files the output and copy plugins
   // dropped this cycle because the bytes on disk already match. The reporter
   // diffs one cycle's bundle against the last, so without this a skipped file
   // would be listed as a deleted one.
@@ -110,6 +115,9 @@ export function makePlugins(env) {
         'src/**/icons/**/*.svg',
       ],
       symbolId: '[name]',
+      filter: (file) =>
+        env.isStorybookBuild ||
+        !isStorybookSource(resolve(projectDir, file), structure),
     }),
 
     // Sass glob imports preserve existing component stylesheet patterns.
@@ -149,23 +157,13 @@ export function makePlugins(env) {
     // This must run after URL rewriting and before stable-output comparison.
     developmentCssMaps.emit,
 
-    // Capture built CSS before stable watch output removes unchanged entries.
-    ...(structure.copyStructuredSdc
-      ? [
-          copyStructuredSdcComponents({
-            projectDir,
-            structure,
-            sourceFileIndex,
-          }),
-        ]
-      : []),
-
     // Last of the CSS chain: once the text is final, an unchanged stylesheet is
     // dropped rather than rewritten, so a watch rebuild does not send HMR
     // updates for stylesheets the edit never touched.
     stableWatchOutputPlugin({
       projectDir,
       mirrorComponentOutput: structure.mirrorComponentOutput,
+      isMirrored,
       unchangedOutputs,
     }),
   ];
@@ -176,6 +174,7 @@ export function makePlugins(env) {
     // Copy Twig templates and component metadata beside compiled assets.
     copyTwigFilesPlugin({
       structure,
+      unchangedOutputs,
       sourceFileIndex,
       diagnostics: env.diagnostics,
       outputChanges: copiedOutputChanges,
@@ -184,15 +183,27 @@ export function makePlugins(env) {
     // Copy every non-code asset under src with the same routing.
     copyAllSrcAssetsPlugin({
       structure,
+      unchangedOutputs,
+      publishedAssetSources,
       sourceFileIndex,
       diagnostics: env.diagnostics,
       outputChanges: copiedOutputChanges,
     }),
 
-    // Drupal projects with src mirror dist/components back to ./components.
+    ...(structure.mirrorComponentOutput
+      ? [mirroredChunkUrls({ projectDir, isMirrored })]
+      : []),
+
+    // Move Drupal SDC output from staging to the project component directory.
     mirrorComponentsToRoot({
       enabled: structure.mirrorComponentOutput,
       projectDir,
+      isMirrored,
+      structure,
+      unchangedOutputs,
+      overlappingSourceRoot: structure.SDC
+        ? structure.overlappingComponentRoot
+        : undefined,
       developmentBuild: env.developmentBuild,
       diagnostics: env.diagnostics,
     }),

@@ -10,6 +10,7 @@ import { reportProjectConfigError } from '../config/vite/plugins/reporter/index.
 import { createDevServerLogger } from '../config/vite/plugins/reporter/vite-logger.js';
 import { STORYBOOK_VITE_ASSETS_DIR } from '../config/vite/plugins/assets/storybook-output.js';
 import { makeGeneratedDistFilesPlugin } from './main-static-assets.js';
+import { makeStorybookSkinsPlugin, SKINS_MODULE_ID } from './skins.js';
 import { makeTwigBrowserModulesPlugin } from './twig-browser-modules.js';
 
 const axeRulesModuleId = 'virtual:emulsify-axe-rules';
@@ -24,6 +25,7 @@ const twigVirtualModuleIds = [
 
 const storybookRuntimeOptimizeDepsExclude = [
   axeRulesModuleId,
+  SKINS_MODULE_ID,
   ...twigVirtualModuleIds,
   '@emulsify/core/storybook/twig/source-function',
   '@emulsify/core/storybook/twig/source',
@@ -120,6 +122,7 @@ function makeStorybookVirtualModuleOptimizerPlugin() {
     resolveId(source) {
       if (
         source !== axeRulesModuleId &&
+        source !== SKINS_MODULE_ID &&
         !TWIG_VIRTUAL_MODULE_PATTERN.test(source)
       ) {
         return null;
@@ -138,25 +141,8 @@ function makeStorybookVirtualModuleOptimizerPlugin() {
  * @returns {import('vite').Plugin} Plugin providing the serialized rules.
  */
 function makeAxeRulesPlugin() {
-  // Resolve from the old preview import's location, including nested installs.
-  const requireFromPreview = createRequire(
-    new URL('./preview.js', import.meta.url),
-  );
-  const { getRules } = requireFromPreview('axe-core');
-  const tags = [
-    'wcag2a',
-    'wcag2aa',
-    'wcag21a',
-    'wcag21aa',
-    'wcag22aa',
-    'best-practice',
-  ];
-  const rules = getRules().map((rule) => ({
-    id: rule.ruleId,
-    enabled: tags.some((tag) => rule.tags.includes(tag)),
-  }));
   const resolvedId = `\0${axeRulesModuleId}`;
-  const source = `export const axeRules = ${JSON.stringify(rules)};`;
+  let source;
 
   return {
     name: 'emulsify-axe-rules',
@@ -164,7 +150,28 @@ function makeAxeRulesPlugin() {
       return id === axeRulesModuleId ? resolvedId : null;
     },
     load(id) {
-      return id === resolvedId ? source : null;
+      if (id !== resolvedId) return null;
+      if (source !== undefined) return source;
+
+      // Resolve from the preview's location, including nested installs.
+      const requireFromPreview = createRequire(
+        new URL('./preview.js', import.meta.url),
+      );
+      const { getRules } = requireFromPreview('axe-core');
+      const tags = [
+        'wcag2a',
+        'wcag2aa',
+        'wcag21a',
+        'wcag21aa',
+        'wcag22aa',
+        'best-practice',
+      ];
+      const rules = getRules().map((rule) => ({
+        id: rule.ruleId,
+        enabled: tags.some((tag) => rule.tags.includes(tag)),
+      }));
+      source = `export const axeRules = ${JSON.stringify(rules)};`;
+      return source;
     },
   };
 }
@@ -265,6 +272,7 @@ export function createViteFinal(resolvedStorybookEnv) {
         ...(baseViteConfig?.plugins || []),
         makeGeneratedDistFilesPlugin(),
         makeTwigBrowserModulesPlugin(),
+        makeStorybookSkinsPlugin(env),
         makeAxeRulesPlugin(),
       ],
       esbuild: {

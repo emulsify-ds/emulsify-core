@@ -109,6 +109,29 @@ describe('release analysis verification', () => {
     );
   });
 
+  it('accepts a breaking pull request title for a major release', () => {
+    rmSync(cwd, { recursive: true, force: true });
+    cwd = createReleaseRepository({
+      nextMessage:
+        'feat(runtime): require Node.js 26\n\nBREAKING CHANGE: Node.js 26 is required',
+      nextVersion: '2.0.0',
+    });
+
+    const result = runVerifier(cwd, [
+      '--squash-title',
+      'feat(release)!: prepare 2.0.0',
+    ]);
+
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe('');
+    expect(result.stdout).toContain(
+      'semantic-release predicts major: v1.0.0 -> v2.0.0 from 1 commits.',
+    );
+    expect(result.stdout).toContain(
+      'Squash title preserves the major release.',
+    );
+  });
+
   it('records the validated prediction and resolved refs without changing stdout', () => {
     const eventsPath = join(cwd, 'events.jsonl');
     const args = ['--squash-title', 'feat(core): add public API'];
@@ -309,4 +332,32 @@ describe('release analysis helpers', () => {
       squashTitle: 'fix: release from cli',
     });
   });
+});
+
+it('opens only the 5.0.0 GitHub release with upgrade links and keeps generated notes intact', () => {
+  // Use the GitHub plugin's own template engine, without contacting GitHub.
+  const output = execFileSync(
+    process.execPath,
+    [
+      '--input-type=commonjs',
+      '-e',
+      `
+    const { plugins } = require('./release.config.cjs');
+    const [, options] = plugins.find(([name]) => name === '@semantic-release/github');
+    const pluginRequire = require('node:module').createRequire(require.resolve('@semantic-release/github'));
+    const render = pluginRequire('lodash-es').template(options.releaseBodyTemplate);
+    const notes = '## Generated notes\\n\\n* one & two';
+    console.log(JSON.stringify(['5.0.0', '5.0.1'].map(version => render({nextRelease:{version, notes}}))));
+  `,
+    ],
+    { encoding: 'utf8' },
+  );
+  const [major, patch] = JSON.parse(output);
+  const notes = '## Generated notes\n\n* one & two';
+  expect(major).toMatch(
+    /^\[.*migration guide\]\(https:\/\/github\.com\/emulsify-ds\/emulsify-core\/blob\/v5\.0\.0\/docs\/migration-5x\.md\)/,
+  );
+  expect(major).toContain('/blob/v5.0.0/docs/releases/5.0.0.md)');
+  expect(major.endsWith('\n\n' + notes)).toBe(true);
+  expect(patch).toBe(notes);
 });

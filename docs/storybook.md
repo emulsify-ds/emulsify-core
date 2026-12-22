@@ -1,9 +1,71 @@
 # Storybook
 
-Emulsify Core uses `@storybook/react-vite`. React components render directly
+Emulsify Core uses Storybook 11 with `@storybook/react-vite`. React components render directly
 through Storybook's React framework, Twig templates render through Emulsify's
 Twig story helper, and autonomous custom elements render through a focused
 custom-element adapter.
+
+The Storybook manager requires Chrome 147+, Edge 150+, Firefox 152+, or
+Safari 26.5+. [Storybook browser support](https://github.com/storybookjs/storybook/blob/v11.1.0/MIGRATION.md#raised-browser-support-floors).
+
+## Manager Theme And Branding
+
+The Emulsify manager uses different shades of blue for the sidebar, toolbar
+and addon panel. A lighter tint marks hover. An orange bar, a tinted
+background and a heavier label mark the selection. A 2px ring shows keyboard
+focus even when an item is selected. Core serves the variable Mona Sans font
+locally and preloads it for the manager, with a system font fallback.
+
+With the [optional Docs addon](extension-points.md#storybook-main-overrides-and-addons),
+pages use a separate light theme with more space after the title, shorter
+lines of text and light table rules. The styles stop at the boundaries of
+stories embedded in Docs. Stories on the canvas also keep their own styles.
+
+### Use Your Project Brand
+
+To keep the shared theme and customize the sidebar header, export the result
+of `createEmulsifyTheme()` directly from the project's
+`config/emulsify-core/storybook/theme.js`.
+
+```js
+import { createEmulsifyTheme } from '@emulsify/core/storybook';
+
+export default createEmulsifyTheme({
+  brandTitle: 'Design library',
+  brandImage: './assets/images/logo.svg',
+  brandUrl: './',
+  brandTarget: '_self',
+});
+```
+
+All four settings are optional. The helper accepts only these branding
+settings. Omit `brandImage` to display the title as text. For the example
+above, put the logo in `assets/images/logo.svg` and check that it stands out
+against the blue header. The relative URLs keep the image and link working
+when Storybook is hosted under a subdirectory. Here `_self` opens the link
+in the same tab.
+
+### Supply A Complete Manager Theme
+
+Projects that set their own palette and typography can continue to export
+a complete Storybook theme from the same file.
+
+```js
+import { create } from 'storybook/theming/create';
+
+export default create({
+  base: 'light',
+  brandTitle: 'Design library',
+  colorPrimary: '#005f89',
+});
+```
+
+See [Storybook 11.1.0 theming](https://github.com/storybookjs/storybook/blob/v11.1.0/docs/configure/user-interface/theming.mdx) for the full set of theme options.
+Core uses that theme as supplied and keeps the shared color variables
+available to project styles. A missing file or an empty default export
+falls back to the Emulsify theme.
+To customize Docs independently, set `parameters.docs.theme` in the
+[preview override](#preview-overrides).
 
 ## Twig Stories
 
@@ -325,6 +387,23 @@ wins while it is present. Renderer options such as `argsAs`, `events`, and
   every shadow root in every setup; configure axe traversal when accessible UI
   lives inside a shadow tree.
 
+## Storybook-Only Output
+
+Set `"storybook": true` on a [structure root](project-structure.md#variantstructureimplementations)
+or give it an array of root-relative globs to select individual files.
+Core also treats `sb-*` and `cl-*` files as Storybook-only in every root.
+Eligible scripts and styles build under `dist/storybook/<root>/` with their
+paths inside the root intact. For example, `src/components/button/sb-demo.scss`
+builds to `dist/storybook/components/button/sb-demo.css`.
+
+The preview imports `dist/**/*.css`, including these stylesheets. Both the
+development server and the static Storybook build read stories, Twig
+namespaces and configured static directories from source. Projects using
+[the Docs addon](extension-points.md#storybook-main-overrides-and-addons)
+also load configured MDX docs from source. Core skips copying Storybook-only
+templates, data and other static files into application output and always
+excludes `.mdx` files from copying.
+
 ## Storybook Vite Config
 
 Core's Storybook Vite config resolves `fs` and `path` to an empty module
@@ -546,24 +625,24 @@ Both stories appear in the same Storybook instance and can be organized by the s
 
 ## Preview Overrides
 
-Projects can provide `config/emulsify-core/storybook/preview.js` to override or extend Storybook preview parameters. Missing override files are ignored. Default a11y parameters remain in place unless explicitly overridden.
+Projects can provide `config/emulsify-core/storybook/preview.js` to override or extend Storybook preview parameters. Missing override files are ignored. Storybook passes `a11y.config` to `axe.configure`. The example changes the application name in axe help URLs and keeps Core's enabled rules.
 
 ```js
 export const parameters = {
   layout: 'centered',
   a11y: {
     config: {
-      detailedReport: false,
+      branding: 'design-system',
     },
   },
 };
 ```
 
 Use `initialGlobals` in the project preview override to set starting toolbar
-and viewport values. For Storybook 11 compatibility, move starting values out
-of `globalTypes.<name>.defaultValue` and `parameters.viewport.defaultViewport`.
-Keep toolbar options in `globalTypes`. For the viewport tooling, set the initial
-viewport under `initialGlobals.viewport.value`.
+and viewport values. Define custom toolbars in `globalTypes` and set the
+starting viewport under `initialGlobals.viewport.value`. To customize the
+available viewports, set `parameters.viewport.options` and import presets from
+`storybook/viewport`. [Storybook viewport settings](https://storybook.js.org/docs/essentials/viewport).
 
 If Storybook's compiled CSS import fails, the preview logs one `[emulsify]`
 error in the browser console with the loader (`components` or `dist`) and the
@@ -576,6 +655,12 @@ Preview head and manager head HTML remain separate extension points through:
 - `config/emulsify-core/storybook/preview-head.html`
 - `config/emulsify-core/storybook/manager-head.html`
 
+## Skin Stylesheets
+
+Projects with Sass skin slots can use `virtual:emulsify-skins` to load each
+installed skin as CSS text. See [Skins](skins.md#switch-skins-in-storybook)
+for an example preview override that adds a Skin toolbar.
+
 ## Preparing for Storybook 11
 
 Core 4.6 supports `initialGlobals` in project preview overrides on Storybook 10,
@@ -587,4 +672,4 @@ npx --no-install emulsify-audit --storybook-11
 ```
 
 See the [readiness findings and fixes](audit.md#storybook-11-readiness) and the
-[Storybook 11 migration guide](https://github.com/storybookjs/storybook/blob/v11.0.3/MIGRATION.md#from-version-10x-to-1100).
+[Storybook 11 migration guide](https://github.com/storybookjs/storybook/blob/v11.1.0/MIGRATION.md#from-version-10x-to-1100).

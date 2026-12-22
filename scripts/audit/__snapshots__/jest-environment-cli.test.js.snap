@@ -1,0 +1,31 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`audit CLI Jest environment migration reports and fixes the exact Whisk-style Jest option: JSON finding 1`] = `
+[
+  {
+    "details": [
+      "Set testEnvironment to "@emulsify/core/jest-environment-jsdom" or run emulsify-audit --fix.",
+    ],
+    "docs": "https://github.com/emulsify-ds/emulsify-core/blob/main/docs/migration-5x.md#update-your-jest-environment",
+    "id": "legacy-jest-jsdom-environment",
+    "line": 3,
+    "message": "The Jest environment "jsdom" uses jest-environment-jsdom, which Core 5 no longer installs.",
+    "path": "config/jest.config.js",
+    "severity": "warn",
+  },
+]
+`;
+
+exports[`audit CLI Jest environment migration reports and fixes the exact Whisk-style Jest option: human report 1`] = `
+"Emulsify project audit
+Project: <projectDir>
+Scanned 0 story file(s), 0 Twig file(s), 1 code file(s), and 0 style file(s).
+Findings: 0 error(s), 1 warning(s), 0 info item(s).
+
+[warn] legacy-jest-jsdom-environment
+  config/jest.config.js:3
+  The Jest environment "jsdom" uses jest-environment-jsdom, which Core 5 no longer installs.
+  Set testEnvironment to "@emulsify/core/jest-environment-jsdom" or run emulsify-audit --fix.
+  Docs: https://github.com/emulsify-ds/emulsify-core/blob/main/docs/migration-5x.md#update-your-jest-environment
+"
+`;

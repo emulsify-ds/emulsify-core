@@ -28,7 +28,7 @@ import { resolveProjectConfig } from './project-config.js';
  *   SDC: boolean,
  *   structureOverrides: boolean,
  *   structureRoots: string[],
- *   structureImplementations: Array<{name: string, directory: string}>,
+ *   structureImplementations: Array<{name: string, directory: string, storybook?: boolean|string[]}>,
  *   assetRoots: string[],
  *   assetRebase: boolean,
  *   selfContainedOutput: boolean,

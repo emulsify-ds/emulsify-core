@@ -64,6 +64,83 @@ navigation, scanning, and reporting, not Storybook application rendering.
 Older runners that do not support a cap are labeled `unbounded` and run once per
 sample, rather than being presented as supporting caps they ignore.
 
+## Measure Storybook startup
+
+Use an isolated project with real installed `node_modules`. Run `nvm use` in
+Core first and use its pinned npm. The runner resolves Storybook and, by
+default, Core's `.storybook` directory from that installed project.
+
+```sh
+node scripts/benchmarks/storybook-startup.mjs \
+  --project-root /tmp/core5-fixture \
+  --label mixed-storybook/core5 \
+  --output /tmp/storybook-startup.json
+```
+
+For a plain Storybook project, pass `--config-dir .storybook`. Use unique
+labels in the same report to retain each case. Without `--output`, the
+runner prints its JSON report to stdout.
+
+One unrecorded start populates the caches. The runner then records five
+warm starts and three cold starts. Before each cold start it removes
+`node_modules/.cache/storybook` and `node_modules/.cache/vite` in the
+isolated project. OS filesystem caches stay warm. The runner listens on
+loopback, captures Storybook's manager and preview durations, and stops
+the dev server. It records wall time from process launch to that timing
+line. Both tested Storybook versions omit the timing line in
+`--smoke-test` mode, so these runs use ordinary dev startup without
+opening a browser. Wall time measures the reported readiness point.
+
+Use a separate profiled launch to keep profiler overhead out of the
+timing samples.
+
+```sh
+node scripts/benchmarks/storybook-startup.mjs \
+  --project-root /tmp/core5-fixture \
+  --profile-dir /tmp/storybook-startup-cpu --profile-only
+```
+
+[The Core 5.0.0 results](results/5.0.0.json) cover 24 cases. To repeat
+the comparison, run `npm pack --ignore-scripts` in clean source trees of
+`v4.6.1` and `7a8aa5b`. Install each archive in isolated copies of the
+`mixed-storybook` and `large-twig-storybook` fixtures from `7a8aa5b`.
+Run the [large fixture setup](../release-fixtures.js) to generate all 80
+components before timing. Use Node 26.15.1, npm 12.2.3, React and React DOM
+19.3.1 and TypeScript 6.0.3 throughout. Pin Vite to 8.4.1 for Core 4 and
+8.4.5 for Core 5. The archives resolve Storybook 10.6.10 and 11.1.0,
+respectively.
+
+Use a separate scratch project for each case. The `core4` and `core5`
+labels use the packages as shipped. The remaining labels isolate changes
+to the same fixtures.
+
+- For `core4-sb11`, override `storybook`, `@storybook/react`,
+  `@storybook/react-vite` and the a11y, links and themes addons to 11.1.0.
+  Keep Vite at 8.4.1. For `mixed-storybook/core4-vite845`, change only
+  Vite to 8.4.5.
+- For `core5-no-skins`, skip the `makeStorybookSkinsPlugin(env)` call
+  in the installed `.storybook/main-vite.js`.
+- For `core5-docgen-off` and `core5-docgen-react`, set
+  `typescript.reactDocgen` to `false` and `'react-docgen'`, respectively,
+  in the project's `config/emulsify-core/storybook/main.js` default export.
+  Storybook's default docgen server bypasses that builder option. Repeat
+  the mixed pair with `features.docgenServer: false` and
+  `react-docgen@8.0.4` installed for the two `core5-docgen-legacy-*` cases.
+- The plain React-Vite controls use the same typed button story, Vite
+  8.4.1, and the same Storybook packages and addons as `core4-sb11`. Pin
+  the Storybook packages uniformly to 10.6.10 or 11.1.0 and omit Core.
+- The additional NASWA cases require access to that theme. Copy the
+  tracked theme into scratch projects, then add the same snapshot of
+  `components/` and `dist/` to the `naswa-generated` copies only.
+  Pin Vite to 8.4.5 on both sides. Match the project's Storybook CLI
+  and Docs addon to each archive's Storybook version.
+- The current `core5` baseline already defers axe rule creation. To
+  measure eager initialization in both fixtures and the generated
+  theme, replace only the scratch installation's
+  `.storybook/main-vite.js` with the one from `19d6662`. Its only
+  difference from `7a8aa5b` is the axe rules plugin. Those runs are
+  labeled `core5-eager-axe`.
+
 ## Interpret the results
 
 - Compare medians and variation across all samples, retaining failed samples.

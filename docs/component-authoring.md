@@ -84,8 +84,8 @@ Everything else matching `*.js` or `*.jsx` under a component or global source
 root is compiled as an entry, so a helper module that should ship to the browser
 must not use one of the suffixes above. `*.doc.js`, `*.docs.js`, and their JSX
 equivalents stay available to Storybook when imported by a story, but are not
-compiled as standalone browser entries. This supports projects using
-`@storybook/addon-docs` without making Core depend on that addon.
+compiled as standalone browser entries. Projects can use these modules with
+the [optional Storybook Docs addon](dependency-contract.md#optional-storybook-docs).
 
 ## React Component Libraries
 
@@ -447,3 +447,87 @@ Twig and React components can share class naming conventions and styles, but the
 ```
 
 Sass files in supported component roots are included in the Vite build. Files beginning with `_` are treated as partials and are excluded from direct build entry generation. Storybook-specific styles using `cl-*` or `sb-*` naming are routed to Storybook output paths.
+
+## Structure And Skin Partials
+
+Ask whether a wholly different brand would keep the declaration. Keep shared
+layout, such as display, grid and positioning, in a `*-structure.scss`
+partial. Put the typography, colors and other design choices that would
+change in a `*-skin.scss` partial. Use a [skin slot](skins.md#write-a-slot)
+when a project provides multiple designs for a component.
+
+Core's Stylelint configuration runs `emulsify/structure-skin` in `structure`
+mode on `*-structure.scss` and in `skin` mode on `*-skin.scss` and all SCSS
+in `src/skins/` or `skins/`. A file in those directories uses `skin` even
+if its name ends in `-structure.scss`. Both modes require reasons for disables.
+
+- `structure` flags design declarations. It allows neutral resets, system
+  colors, structural border widths and styles, and forced-colors adjustments.
+- `skin` flags layout declarations. It allows design spacing and positioning
+  or layout on decorative `::before` and `::after` pseudo-elements when every
+  selector in the list targets one of those pseudo-elements.
+
+The rule accepts four optional settings. Each defaults to an empty array.
+
+| Option                     | What it controls                                                                                                                                                                                                |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `palettePatterns`          | Case-insensitive regular expression strings for palette names. Both modes reject matching custom-property declarations, registrations and `var()` references.                                                   |
+| `rolePatterns`             | Case-sensitive regular expression strings for role names. Skin declarations of matching properties can use `var()` of other roles, `color-mix()` with role references and neutral colors, or CSS-wide keywords. |
+| `structureColorProperties` | Case-sensitive regular expression strings for color custom properties allowed in structure, such as a focus role.                                                                                               |
+| `importantExceptions`      | Exceptions to the `!important` check. Each object has a forward-slash `file` glob, a CSS `property`, a `selector` regular expression, and an optional exact declaration `value`.                                |
+
+For a role remap, `color-mix()` can combine role references with
+`transparent`, `currentColor` or system colors. For an `!important` exception,
+the selector pattern must match a top-level token in every selector in the
+list.
+
+Put your options in matching overrides in your theme's Stylelint config.
+The following root `.stylelintrc.mjs` extends Core and configures a palette
+prefix, a focus role and a narrowly scoped exception.
+
+```js
+const palettePatterns = ['^--pal-'];
+
+const structureOptions = {
+  palettePatterns,
+  structureColorProperties: ['^--role-focus$'],
+  importantExceptions: [
+    {
+      file: '**/src/base/_base-structure.scss',
+      property: 'outline',
+      selector: '^:focus-visible$',
+    },
+  ],
+};
+
+const skinOptions = { palettePatterns, rolePatterns: ['^--role-'] };
+
+export default {
+  extends: ['./node_modules/@emulsify/core/config/.stylelintrc.json'],
+  overrides: [
+    {
+      files: ['**/*-structure.scss'],
+      rules: { 'emulsify/structure-skin': ['structure', structureOptions] },
+    },
+    {
+      files: ['**/*-skin.scss', 'src/skins/**/*.scss', 'skins/**/*.scss'],
+      rules: { 'emulsify/structure-skin': ['skin', skinOptions] },
+    },
+  ],
+};
+```
+
+Stylelint resolves override globs from the theme config directory. Core
+covers the theme root, `config/`, and `config/emulsify-core/`. If your
+config lives in another directory, use paths relative to that config
+for its skin-directory overrides.
+
+For a local exception, add the reason after `--` in a Stylelint disable
+comment. Scope the disable to the declaration that needs it.
+
+```scss
+.legacy-caret {
+  // stylelint-disable-next-line emulsify/structure-skin -- CMS markup requires a local containing block.
+  position: relative;
+}
+```

@@ -2,11 +2,25 @@
  * @file ESLint flat configuration for Emulsify Core.
  */
 
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import js from '@eslint/js';
-import babelParser from '@babel/eslint-parser';
-import importPlugin from 'eslint-plugin-import';
+import importPlugin from 'eslint-plugin-import-x';
 import pluginSecurity from 'eslint-plugin-security';
 import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended';
+
+// Find the project's manifest when ESLint is run from a subdirectory.
+function projectPackageDirectory(cwd) {
+  let directory = cwd;
+  while (!existsSync(join(directory, 'package.json'))) {
+    const parent = dirname(directory);
+    if (parent === directory) return cwd;
+    directory = parent;
+  }
+  return directory;
+}
 
 export default [
   {
@@ -15,21 +29,26 @@ export default [
   // Start with core and plugin recommendations before project overrides.
   js.configs.recommended,
 
-  importPlugin.flatConfigs.recommended,
+  {
+    plugins: { import: importPlugin },
+    // Keep the shared rule names and defaults used by project overrides.
+    rules: {
+      'import/no-unresolved': 'error',
+      'import/named': 'error',
+      'import/namespace': 'error',
+      'import/default': 'error',
+      'import/export': 'error',
+      'import/no-named-as-default': 'warn',
+      'import/no-named-as-default-member': 'warn',
+      'import/no-duplicates': 'warn',
+    },
+  },
   pluginSecurity.configs.recommended,
   eslintPluginPrettierRecommended,
 
   {
     name: 'emulsify-core-config',
     languageOptions: {
-      parser: babelParser,
-      parserOptions: {
-        requireConfigFile: false,
-        babelOptions: {
-          babelrc: false,
-          configFile: false,
-        },
-      },
       sourceType: 'module',
       ecmaVersion: 'latest',
       globals: {
@@ -57,8 +76,20 @@ export default [
       'max-nested-callbacks': ['warn', 3],
       'import/extensions': 'off',
       'import/no-unresolved': 'off',
-      'import/no-extraneous-dependencies': 'warn',
+      'import/no-extraneous-dependencies': [
+        'warn',
+        {
+          packageDir: [
+            projectPackageDirectory(process.cwd()),
+            fileURLToPath(new URL('..', import.meta.url)),
+          ],
+        },
+      ],
       'import/no-mutable-exports': 'warn',
+      // Preserve the shared defaults used before ESLint v10.
+      'no-unassigned-vars': 'off',
+      'no-useless-assignment': 'off',
+      'preserve-caught-error': 'off',
       'no-plusplus': ['warn', { allowForLoopAfterthoughts: true }],
       'no-param-reassign': 'off',
       'no-prototype-builtins': 'off',
@@ -74,8 +105,8 @@ export default [
     },
 
     settings: {
-      'import/ignore': ['\\.(scss|less|css)$'],
-      'import/resolver': {
+      'import-x/ignore': ['\\.(scss|less|css)$'],
+      'import-x/resolver': {
         node: {
           extensions: ['.js', '.jsx'],
           moduleDirectory: ['src', 'node_modules'],

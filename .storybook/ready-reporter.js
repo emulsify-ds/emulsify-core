@@ -33,6 +33,8 @@
  * untouched, which means the worst outcome is the box that prints today.
  */
 
+import { stripVTControlCharacters as stripAnsi } from 'node:util';
+
 import {
   createStyler,
   supportsColor,
@@ -40,56 +42,85 @@ import {
 } from '../config/vite/plugins/reporter/format.js';
 import { renderReady } from '../config/vite/plugins/reporter/render.js';
 
-/**
- * Matches the URL rows inside Storybook's startup box.
- *
- * The box lists `- Local:`, `- On your network:`, and optionally
- * `- Other allowed hosts:`, each followed by whitespace and a URL. Matching the
- * label rather than the position keeps the parse working if a row is added or
- * reordered.
- *
- * @type {RegExp}
- */
-const URL_ROW_PATTERN = /^\s*-\s*(Local|On your network):\s*(\S+)/gim;
+const LOCAL_ROW_PATTERN = /^[ \t]*-[ \t]*Local:[ \t]*(.*)$/im;
+// Storybook indents additional network addresses below the first, without labels.
+const NETWORK_ROW_PATTERN =
+  /^[ \t]*-[ \t]*On your network:[ \t]*(.*(?:\r?\n[ \t]+https?:\/\/\S+[ \t]*)*)$/im;
+const HTTP_URL_PATTERN = /^https?:\/\/\S+$/i;
+const NETWORK_UNEXPOSED = 'run with --host <ip> to expose to local network';
 
 /**
  * Identifies the startup box among every other boxed message Storybook draws.
  *
  * @type {RegExp}
  */
-const READY_PATTERN = /Storybook\s+ready/i;
+const READY_PATTERN = /^Storybook ready![ \t]*(?:\r?\n|$)/i;
 
-/**
- * Remove ANSI escape sequences so pattern matching sees plain text.
- *
- * @param {string} value - Possibly styled text.
- * @returns {string} Plain text.
- */
-const stripAnsi = (value) =>
-  // eslint-disable-next-line no-control-regex
-  String(value).replace(/\[[0-9;]*m/g, '');
+const UNIT_MILLISECONDS = {
+  h: 3_600_000,
+  min: 60_000,
+  s: 1_000,
+  ms: 1,
+  μs: 0.001,
+  µs: 0.001,
+  ns: 0.000_001,
+};
+const DURATION_PART = String.raw`\d+(?:\.\d+)? (?:h|min|ms|s|[μµ]s|ns)`;
+const PRETTY_DURATION = `(?:${DURATION_PART})(?: ${DURATION_PART})*`;
+const STARTUP_TIMING_PATTERN = new RegExp(
+  `^(${PRETTY_DURATION}) for manager and (${PRETTY_DURATION}) for preview$`,
+);
+
+function durationMilliseconds(duration) {
+  const parts = duration.split(' ');
+  let milliseconds = 0;
+  for (let index = 0; index < parts.length; index += 2) {
+    milliseconds += Number(parts[index]) * UNIT_MILLISECONDS[parts[index + 1]];
+  }
+  return milliseconds;
+}
+
+function parseStartupTimings(message) {
+  if (typeof message !== 'string') return undefined;
+
+  const match = STARTUP_TIMING_PATTERN.exec(stripAnsi(message).trim());
+  if (!match) return undefined;
+
+  const managerMs = durationMilliseconds(match[1]);
+  const previewMs = durationMilliseconds(match[2]);
+  if (Number.isFinite(managerMs) && Number.isFinite(previewMs)) {
+    return { managerMs, previewMs };
+  }
+  return undefined;
+}
 
 /**
  * Extract the local and network URLs from a startup box payload.
  *
  * @param {string} message - Box contents.
- * @returns {{local?: string, network?: string}} Parsed URLs.
+ * @returns {{local?: string, network?: string[], networkUnexposed?: boolean}} Parsed URLs and network state.
  */
 export function parseReadyUrls(message) {
   const urls = {};
   if (typeof message !== 'string') return urls;
 
   const plain = stripAnsi(message);
-  URL_ROW_PATTERN.lastIndex = 0;
+  const local = LOCAL_ROW_PATTERN.exec(plain)?.[1].trim();
+  if (isHttpUrl(local)) urls.local = local;
 
-  let match = URL_ROW_PATTERN.exec(plain);
-  while (match) {
-    const [, label, url] = match;
-    urls[label.toLowerCase() === 'local' ? 'local' : 'network'] = url;
-    match = URL_ROW_PATTERN.exec(plain);
+  const network = NETWORK_ROW_PATTERN.exec(plain)?.[1].trim();
+  if (network === NETWORK_UNEXPOSED) {
+    urls.networkUnexposed = true;
+  } else if (network) {
+    const [first, ...rest] = network.split(/\r?\n/).map((line) => line.trim());
+    if (isHttpUrl(first)) urls.network = [first, ...rest.filter(isHttpUrl)];
   }
 
   return urls;
+}
+
+function isHttpUrl(value) {
+  return HTTP_URL_PATTERN.test(value) && URL.canParse(value);
 }
 
 /**
@@ -122,13 +153,13 @@ export function isReadyBox(message) {
 /**
  * Replace Storybook's startup box with the Emulsify ready panel.
  *
- * Only the ready box is intercepted. Every other boxed message — and there are
- * several, including migration notices and error summaries — passes through to
- * Storybook untouched, because this exists to unify one visual element rather
- * than to take over Storybook's output.
+ * Storybook logs manager and preview timings immediately after its ready box.
+ * Hold that box for the accompanying info message. Other boxed messages and
+ * info messages pass through to Storybook, including migration notices and
+ * error summaries.
  *
  * @param {{
- *   logger?: {logBox?: Function, log?: Function},
+ *   logger?: {logBox?: Function, info?: Function},
  *   requestedPort?: string|number,
  *   write?: (line: string) => void,
  *   colorEnabled?: boolean,
@@ -152,17 +183,22 @@ export function interceptReadyBox({
     unicodeEnabled === undefined ? supportsUnicode() : unicodeEnabled;
 
   const originalLogBox = logger.logBox.bind(logger);
+  const originalInfo =
+    typeof logger.info === 'function' && logger.info.bind(logger);
+  let pendingReady;
 
-  logger.logBox = (message, boxOptions) => {
-    if (!isReadyBox(message)) return originalLogBox(message, boxOptions);
+  function renderPendingReady(timings) {
+    if (!pendingReady) return false;
+
+    const { message, boxOptions, urls } = pendingReady;
+    pendingReady = undefined;
 
     try {
-      const urls = parseReadyUrls(message);
       const actual = portFromUrl(urls.local);
-
       const lines = renderReady({
         service: 'storybook',
         urls,
+        timings,
         portDrift:
           requestedPort && actual
             ? { requested: requestedPort, actual }
@@ -170,13 +206,38 @@ export function interceptReadyBox({
         unicode,
         styler,
       });
-
       lines.forEach((line) => write(line));
-      return undefined;
+      return true;
     } catch {
-      // A parse failure must not cost the developer the URLs they need.
-      return originalLogBox(message, boxOptions);
+      // A rendering failure must not cost the developer the URLs they need.
+      originalLogBox(message, boxOptions);
+      return false;
     }
+  }
+
+  if (originalInfo) {
+    logger.info = (...args) => {
+      if (pendingReady && args.length === 1) {
+        const timings = parseStartupTimings(args[0]);
+        if (timings && renderPendingReady(timings)) return undefined;
+      }
+      return originalInfo(...args);
+    };
+  }
+
+  logger.logBox = (message, boxOptions) => {
+    if (!isReadyBox(message)) return originalLogBox(message, boxOptions);
+
+    const urls = parseReadyUrls(message);
+    if (!urls.local) return originalLogBox(message, boxOptions);
+
+    renderPendingReady();
+    const ready = { message, boxOptions, urls };
+    pendingReady = ready;
+    queueMicrotask(() => {
+      if (pendingReady === ready) renderPendingReady();
+    });
+    return undefined;
   };
 
   return true;

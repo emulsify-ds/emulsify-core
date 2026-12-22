@@ -23,7 +23,7 @@ A Vite build opens with the wordmark and the installed Core version:
   █▀▀ █ ▀ █ █ █ █   ▀▀█ █ █▀▀ ▀▄▀
   ▀▀▀ ▀   ▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀ ▀    ▀
 
-  core 4.5.2
+  core 5.0.0
 ```
 
 Then, once the first build finishes, the project facts and the build result, each
@@ -37,10 +37,13 @@ under its own heading:
                   src/foundation/    5 entries
                   src/base/          3 entries
                   src/js/            2 entries
-      output      dist/         9 files · 400 kB · largest global/style.css 388 kB
-                  components/  32 files · 1.9 MB · largest forms/inputs/select/select.js 77 kB
+      output      dist/         9 files · 400 kB
+                  largest  global/style.css  388 kB
+                  components/  32 files · 1.9 MB
+                  largest  forms/inputs/select/select.js  77 kB
                   total        41 files · 2.3 MB
-      packages    3 packages · 96 kB · largest tom-select/dist/js/tom-select.complete.js 48 kB
+      packages    3 packages · 96 kB
+                  largest  tom-select/dist/js/tom-select.complete.js  48 kB
 
   ── build ────────────────────────────────────────────
 
@@ -78,7 +81,7 @@ the root's own row. Past eight directories the remainder collapses into a
 reconcile against the total.
 
 This is a reporting distinction only. The build already treats every directory
-under a global root the same way, emitting each to `dist/global/<name>/`, and
+under a global root the same way, emitting each to `dist/<name>/`, and
 these rows just make that visible. See
 [Project Structure And Output](project-structure.md) for how roots resolve.
 
@@ -90,11 +93,11 @@ this — 39 entries looks healthy whether or not a root was found at all.
 ### Reading The Output Row
 
 Each final output destination gets its own row. The file count and combined size
-include all reportable files written to that destination. The `largest` value
-names the project's largest output file relative to the directory. This includes
-global styles and component bundles with inlined dependency code. Non-entry
-chunks and assets made entirely of package files are represented in the
-`packages` row and excluded when choosing `largest`.
+include all reportable files written to that destination. The `largest` row below
+a destination names its largest project file relative to that directory. This
+includes global styles and component bundles with inlined dependency code.
+Non-entry chunks and assets made entirely of package files are represented
+in the `packages` row and excluded when choosing `largest`.
 
 Drupal projects that mirror SDC output show separate `dist/` and `components/`
 rows followed by their combined total. Other projects show only their Vite
@@ -103,9 +106,14 @@ output directory.
 ### Reading The Packages Row
 
 The `packages` row appears in the first build summary when installed packages
-contribute code or assets to the bundle. It shows how many packages contributed,
-their combined attributed size, and the largest contributing file. The file
-name starts with the owning package's name, including its scope if it has one.
+contribute code or assets to the bundle. It shows how many packages contributed
+and their combined attributed size. The `largest` row below it shows the
+largest contributing file, starting with the owning package's name and scope.
+
+In either `largest` row, paths longer than 48 characters collapse intermediate
+directories to `/…/` when the result is shorter. The row keeps the first path segment (both the scope and
+package for a scoped dependency) and the file name. With Unicode off the
+marker is `/.../`. Verbose file listings show full paths.
 
 The reporter uses the innermost `node_modules` directory in the resolved path to
 identify the owner. This covers direct and transitive dependencies as well as
@@ -195,26 +203,33 @@ reported in full.
 
 ## Storybook
 
-Storybook's `Storybook ready!` box is replaced with the same panel treatment, so
-both halves of `develop` speak in one voice:
+The ready panel shows the local URL and combines Storybook's manager and
+preview startup times into one headline. Storybook's opening lines and npm's
+script echoes still appear separately.
 
 ```text
-  ✓ storybook ready
+  ✓ storybook ready · manager 1.04s · preview 340ms
 
-  ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
-    local     http://localhost:6007/
-    network   http://192.168.1.25:6007/
-  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+    local     http://localhost:6006/
+    network   add --host to share on your network
+  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
 ```
+
+Without an exposed host, the network row shows the dim hint above. With
+`--host`, the panel lists each HTTP or HTTPS network URL Storybook provides.
+An unrecognized network value leaves the row out. When the timing line is
+absent, the panel appears without durations on the next tick. If Storybook
+changes the box format so Core cannot read the local URL, its original box
+comes through.
 
 ### Port Drift
 
-Consumers run `storybook dev --ci`, and under `--ci` Storybook takes the next
-free port without prompting when the requested one is busy. The reporter compares
-the port it asked for against the port it got and says so:
+When Storybook announces a different port from the one requested by the
+command, the reporter shows both ports in the ready headline.
 
 ```text
-  ! storybook ready · port 6006 in use, using 6007
+  ! storybook ready · manager 1.04s · preview 340ms · port 6006 in use, using 6007
 ```
 
 That line almost always means a previous session is still running. Without it, a
@@ -234,7 +249,7 @@ browser, and one saved stylesheet produces several:
 │  Vite hmr update
 │  /@id/__x00__virtual:/@storybook/builder-vite/project-annotations.js,
 │  /@id/__x00__virtual:/@storybook/builder-vite/vite-app.js
-│  Vite hmr update /dist/global/layout/layout.css
+│  Vite hmr update /dist/layout/layout.css
 ```
 
 These are suppressed at the default level and restored in either verbose mode.
@@ -257,6 +272,13 @@ from a component deleted or renamed mid-session is not pruned. Destinations
 inside `outDir` are removed when the watcher restarts or a one-shot build empties
 that directory. Drupal SDC component output mirrored outside `outDir` is not
 reconciled automatically and may require manual cleanup after a delete or rename.
+
+### Dependency Optimization
+
+Quiet mode hides Vite's routine `[optimizer] scanning dependencies...` and
+`[optimizer] bundling dependencies...` messages. `EMULSIFY_VERBOSE=2` shows
+both. The `optimized dependencies changed. reloading` notice stays visible
+because it explains a browser reload.
 
 ### Sass Deprecations From Storybook
 
@@ -332,7 +354,7 @@ maps are omitted because their generated metadata obscures the actionable files.
       file                                    size      gzip
       assets/images/nav-sprite.jpg        226.36 kB         —
       assets/icons.svg                     85.83 kB  31.73 kB
-      global/layout/layout.css             12.11 kB   2.05 kB
+      layout/layout.css             12.11 kB   2.05 kB
 ```
 
 Sizes here are kilobytes to two decimals rather than the rounded figures used
@@ -347,7 +369,7 @@ Rebuilds gain a tail naming what the cycle did:
       40 modules transformed · 2 outputs changed
 
       file                                                  size     gzip
-      global/layout/layout.css                          12.50 kB  2.11 kB
+      layout/layout.css                          12.50 kB  2.11 kB
       storybook/components/atoms/textures/cl-textures.css 0.44 kB  0.26 kB
 ```
 

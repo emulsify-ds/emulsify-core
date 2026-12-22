@@ -94,7 +94,7 @@ describe('inspect-components', () => {
           name: 'grid',
           namespaces: ['@layout/grid/grid.html.twig'],
           namespaceCollisionCount: 0,
-          location: './dist/global/layout/grid',
+          location: './dist/layout/grid',
           source: './src/layout/grid',
         },
       ],

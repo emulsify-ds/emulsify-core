@@ -5,7 +5,6 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
-  chmodSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -13,7 +12,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   finalize,
@@ -46,13 +45,11 @@ const posixIt = process.platform === 'win32' ? it.skip : it;
 
 describe('internal release evidence', () => {
   let cwd;
-  let originalPath;
   let originalEvents;
   let originalActions;
 
   beforeEach(() => {
     cwd = mkdtempSync(join(tmpdir(), 'emulsify-evidence-test-'));
-    originalPath = process.env.PATH;
     originalEvents = process.env.EMULSIFY_RELEASE_EVIDENCE_EVENTS;
     originalActions = process.env.GITHUB_ACTIONS;
     delete process.env.EMULSIFY_RELEASE_EVIDENCE_EVENTS;
@@ -74,7 +71,6 @@ describe('internal release evidence', () => {
   });
 
   afterEach(() => {
-    process.env.PATH = originalPath;
     if (originalEvents === undefined)
       delete process.env.EMULSIFY_RELEASE_EVIDENCE_EVENTS;
     else process.env.EMULSIFY_RELEASE_EVIDENCE_EVENTS = originalEvents;
@@ -170,7 +166,10 @@ describe('internal release evidence', () => {
   });
 
   it('records unavailable executables and interrupted child processes honestly', async () => {
-    initialize(['missing', 'signal'], cwd, {});
+    initialize(['missing', 'signal', 'forwarded'], cwd, {});
+    // Windows terminates a child that signals itself with status 1. Node
+    // reports a null signal there, so preserve the observed exit status.
+    const selfExit = process.platform === 'win32' ? 1 : 143;
     expect(
       await runCheck('missing', ['nonexistent-evidence-command-unique'], {
         cwd,
@@ -182,7 +181,17 @@ describe('internal release evidence', () => {
         nodeCommand('process.kill(process.pid, "SIGTERM")'),
         { cwd },
       ),
-    ).toBe(143);
+    ).toBe(selfExit);
+
+    // A signal received by the verifier is known even on Windows. Send the
+    // event to its handler without terminating the Jest worker itself.
+    const interrupted = runCheck(
+      'forwarded',
+      nodeCommand('setTimeout(() => process.exit(42), 5000)'),
+      { cwd },
+    );
+    process.emit('SIGTERM');
+    expect(await interrupted).toBe(143);
     finalize(cwd);
     expect(readJson(evidencePath(cwd)).checks).toEqual(
       expect.arrayContaining([
@@ -193,6 +202,12 @@ describe('internal release evidence', () => {
         }),
         expect.objectContaining({
           id: 'signal',
+          status: 'failed',
+          signal: process.platform === 'win32' ? null : 'SIGTERM',
+          exitCode: selfExit,
+        }),
+        expect.objectContaining({
+          id: 'forwarded',
           status: 'failed',
           signal: 'SIGTERM',
           exitCode: 143,
@@ -589,26 +604,25 @@ descendant.once('exit', (code, signal) => {
   it('keeps the existing aggregate sequence and stops immediately at the first failure', async () => {
     const bin = join(cwd, '.release-evidence/bin');
     mkdirSync(bin, { recursive: true });
-    const npm = join(bin, 'npm');
+    const npm = join(bin, 'fixture npm.cjs');
     const log = join(cwd, '.release-evidence/calls.jsonl');
     writeFileSync(
       npm,
-      `#!${process.execPath}\nconst fs=require('node:fs'); const args=process.argv.slice(2); if(args[0]==='--version'){console.log('11.17.0');process.exit(0);} fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify(args)+'\\n'); process.exit(args[1]==='lint'?9:0);\n`,
+      `const fs=require('node:fs'); const args=process.argv.slice(2); fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify(args)+'\\n'); process.exit(args[1]==='lint'?9:0);\n`,
     );
-    chmodSync(npm, 0o755);
-    process.env.PATH = `${bin}${delimiter}${originalPath}`;
     expect(releaseChecks.map(([id]) => id)).toEqual([
       'check-node-version',
       'lint',
       'test',
       'storybook-build',
+      'storybook-manager',
       'fixtures-release',
       'fixtures-consumer',
       'pack-dry-run',
       'smoke-pack',
       'release-analysis',
     ]);
-    expect(await verify(cwd, process.env)).toBe(9);
+    expect(await verify(cwd, { ...process.env, npm_execpath: npm })).toBe(9);
     expect(
       readFileSync(log, 'utf8').trim().split('\n').map(JSON.parse),
     ).toEqual([

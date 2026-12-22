@@ -895,7 +895,10 @@ describe('applyAuditFixes', () => {
       original,
     );
     const findings = auditStyles(styleFile);
-    const concurrentMode = 0o600;
+    // Windows chmod only changes writability. Removing all write bits also
+    // guarantees a transition on POSIX even when the original umask was 077.
+    const concurrentMode = 0o444;
+    expect(statSync(styleFile).mode & 0o200).toBe(0o200);
     const originalWrite = fs.writeFileSync;
     jest.spyOn(fs, 'writeFileSync').mockImplementation((...args) => {
       const result = originalWrite(...args);

@@ -20,13 +20,53 @@ records why the package is intentionally kept, and its `fixtures` and
 The separate `providedBinaries` object records compatibility executables that
 Core installs without falsely attributing them to a generated Whisk script.
 
-Core 4.x keeps `@emulsify/cli` as a direct dependency so installing Core
+Core keeps `@emulsify/cli` as a direct dependency so installing Core
 provides the project-local `node_modules/.bin/emulsify` command, matching the
 installed behavior of Core 4.2. The packed smoke test installs only Core's
 tarball, rejects source-checkout resolution, and proves that
 `npx --no-install emulsify --help` runs the CLI supplied by that dependency.
 Core's own `emulsify-audit` and `emulsify-audit-twig-stories` package
 executables remain separate commands with separate responsibilities.
+
+Core pins `@vituum/vite-plugin-twig` to **2.0.1**. The
+[Twig adapter](../config/vite/plugins/twig/vituum-patch.js) depends on
+Vituum's plugin names and build hooks. It removes the bundle plugin and
+page-entry hooks while keeping Twig rendering, middleware and reload behavior.
+Verify that contract against a new version before changing the exact pin
+and its [regression test](../config/consumer-contract.test.js).
+
+## What To Declare In A Project
+
+A project using Core's shared tooling under npm needs these entries in its
+`package.json`:
+
+- `@emulsify/core`.
+- `react` and `react-dom` when the project's own code imports React. Keep both
+  on the same supported major, 18 or 19.
+- The [optional Storybook Docs pair](#optional-storybook-docs) when the project
+  enables the Docs addon.
+- Packages the project's own code uses that Core does not provide.
+
+The `dependencies` in [Core's package.json](../package.json) list the tooling
+Core provides. For your installed version, check
+`node_modules/@emulsify/core/package.json`. npm exposes the shared tooling to
+project scripts through its [flat install layout](#installer-assumption).
+
+### Optional Storybook Docs
+
+To enable Docs, install both `@storybook/addon-docs` and `storybook` as
+project development dependencies. Pin both to the exact `storybook` version
+listed by the installed Core package. The Docs addon's Storybook peer range
+can otherwise lead npm to install a second Storybook version.
+
+Run this in the project after installing Core:
+
+```sh
+storybook_version=$(node -p "require('@emulsify/core/package.json').dependencies.storybook")
+npm install --save-dev --save-exact "storybook@$storybook_version" "@storybook/addon-docs@$storybook_version"
+```
+
+Enable Docs in the project's [Storybook main override](extension-points.md#storybook-main-overrides-and-addons).
 
 ## Executable Consumer Fixtures
 
@@ -48,13 +88,13 @@ child-process output is printed when a fixture fails.
 The checked-in fixtures intentionally contain only the project structure and
 scripts needed to preserve the dependency contract:
 
-| Fixture                | Consumer model                                              | Finite checks executed automatically                                                                                                  |
-| ---------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `whisk-drupal`         | `emulsify-ds/emulsify-drupal/whisk`                         | `lint-js`, `lint-styles`, `test`, `a11y`, `a11y-wcag22`, `audit`, and `audit:twig-stories`                                            |
-| `none`                 | A generated `none` platform theme                           | `build`                                                                                                                               |
-| `wordpress-twig`       | `emulsify-ds/emulsify-wordpress/whisk`                      | `build`                                                                                                                               |
-| `mixed-storybook`      | A mixed Twig, React, and custom-element Storybook           | `storybook-build` with each supported React version                                                                                   |
-| `twig-browser-modules` | A Twig Storybook consumer with `path@0.12.7` hoisted by npm | `storybook-build` and the [Twig browser-module regression](#twig-browser-module-regression) in `scripts/test-twig-browser-modules.js` |
+| Fixture                | Consumer model                                              | Finite checks executed automatically                                                                                                                        |
+| ---------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `whisk-drupal`         | `emulsify-ds/emulsify-drupal/whisk`                         | `lint-js`, `test-core-provided-imports`, `lint-styles`, `test`, `test-skins`, `a11y`, `a11y-wcag22`, `audit`, `audit:twig-stories` and `test-audit-upgrade` |
+| `none`                 | A generated `none` platform theme                           | `build`                                                                                                                                                     |
+| `wordpress-twig`       | `emulsify-ds/emulsify-wordpress/whisk`                      | `build`                                                                                                                                                     |
+| `mixed-storybook`      | A mixed Twig, React, and custom-element Storybook           | `storybook-build` with each supported React version                                                                                                         |
+| `twig-browser-modules` | A Twig Storybook consumer with `path@0.12.7` hoisted by npm | `storybook-build` and the [Twig browser-module regression](#twig-browser-module-regression) in `scripts/test-twig-browser-modules.js`                       |
 
 The runner reads [`config/consumer-contract.json`](../config/consumer-contract.json).
 Update this table when the configuration changes a consumer model or its
@@ -64,7 +104,12 @@ The Drupal fixture's `a11y` command first performs its Vite and Storybook builds
 serves the built Storybook on a loopback HTTP origin, and runs Pa11y with axe
 against the configured Twig story in a browser. This is an executable
 accessibility check, not only a dependency-resolution assertion. Its Jest test
-also proves the generated consumer can use Core's hoisted Jest and jsdom stack.
+runs on jsdom 31 through `@emulsify/core/jest-environment-jsdom` and guards against
+reintroducing `whatwg-encoding` into the installed dependency tree.
+
+The `test-audit-upgrade` script verifies that the packed audit rejects a
+4.6.1 split stylesheet path, rewrites it to the built Drupal component and
+passes a fresh scan.
 
 Long-running or side-effecting scripts such as `develop`, `vite`, `storybook`,
 `coverage`, and `twatch` remain present in the representative Whisk manifest so
@@ -76,7 +121,7 @@ The `emulsify` binary is deliberately absent from the Whisk script table:
 current representative Whisk scripts do not invoke it. Global or direct
 installation of `@emulsify/cli` remains the supported path for running
 `emulsify init` before a Core-backed project exists. The transitive local binary
-is maintained as a Core 4.x compatibility bridge for installed projects.
+preserves compatibility with Core 4.x projects.
 
 ### Twig Browser Module Regression
 
@@ -115,33 +160,43 @@ npm run fixtures:consumer -- --fixture mixed-storybook --react 19
 
 ## Whisk Evidence
 
-Whisk's `package.json` declares only:
+[Whisk in Emulsify Drupal 7.3.1](https://github.com/emulsify-ds/emulsify-drupal/blob/0f46a16372f98f5a3073094209973dc54ec9a3d8/whisk/package.json)
+generates a theme with a single dependency and no npm overrides.
 
 ```json
 {
   "dependencies": {
-    "@emulsify/core": "^4.0.0"
+    "@emulsify/core": "^4.5.1"
   }
 }
 ```
 
-The same manifest invokes hoisted tooling from scripts:
+The fixture substitutes the packed Core 5 tarball and uses
+`@emulsify/core/jest-environment-jsdom` in place of `jsdom`. Whisk runs Jest
+with native ES modules and V8 coverage. The generated theme declares Node 24
+or later. Use [Node 26.13.0 or later for Core 5](migration-5x.md).
 
-| Whisk script                   | Hoisted command or Core config                                               | Contract packages                                                                                                                                   |
-| ------------------------------ | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `develop`                      | `concurrently --raw --no-shell npm:vite npm:storybook`                       | `concurrently`, plus the `vite` and `storybook` contract packages below.                                                                            |
-| `build`, `vite`                | `vite build --config node_modules/@emulsify/core/config/vite/vite.config.js` | `vite`, `sass`, `postcss`, `autoprefixer`, `babel-preset-minify`, and the build-time CSS packages compiled by Core.                                 |
-| `storybook`, `storybook-build` | `storybook ... -c node_modules/@emulsify/core/.storybook`                    | `storybook`, `@storybook/react`, `@storybook/react-vite`, `@storybook/addon-a11y`, `@storybook/addon-links`, `@storybook/addon-themes`, `axe-core`. |
-| `lint-js`                      | `eslint --config config/emulsify-core/eslint.config.js ...`                  | `eslint`, `@eslint/js`, `@babel/core`, `@babel/eslint-parser`, and the ESLint config/plugin packages listed in the contract manifest.               |
-| `lint-styles`                  | `stylelint --config config/emulsify-core/stylelintrc.config.json ...`        | `stylelint`, `stylelint-config-standard-scss`, `stylelint-prettier`, `stylelint-selector-bem-pattern`, `postcss-scss`.                              |
-| `test`, `coverage`, `twatch`   | `jest ... --config ./config/jest.config.js`                                  | `jest`, `jest-environment-jsdom`, `@babel/core`, `@babel/preset-env`; `coverage` also invokes `open-cli`.                                           |
-| `a11y`                         | `node_modules/@emulsify/core/scripts/a11y.js -r` after `storybook-build`     | `pa11y`, `axe-core`, plus the Storybook build contract packages.                                                                                    |
+The generated scripts use these hoisted tools.
 
-`normalize.css` is also part of the consumer contract. It is not imported by
-Core source, but verified generated consumers import it from SCSS:
-Compound uses `@use "~normalize.css/normalize"` and Emulsify UI Kit uses
-`@use "../../../node_modules/normalize.css/normalize.css"`. Those styles are
-compiled by the same Core Vite and Storybook scripts.
+| Whisk script                   | Hoisted command or Core config                                               | Contract packages                                                                                                                                                 |
+| ------------------------------ | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `develop`                      | `concurrently --raw --no-shell npm:vite npm:storybook`                       | `concurrently`, plus the `vite` and `storybook` contract packages below.                                                                                          |
+| `build`, `vite`                | `vite build --config node_modules/@emulsify/core/config/vite/vite.config.js` | `vite`, `sass`, `postcss`, `autoprefixer`, `babel-preset-minify`, and the build-time CSS packages compiled by Core.                                               |
+| `storybook`, `storybook-build` | `storybook ... -c node_modules/@emulsify/core/.storybook`                    | `storybook`, `@storybook/react`, `@storybook/react-vite`, `@storybook/addon-a11y`, `@storybook/addon-links`, `@storybook/addon-themes`, `typescript`, `axe-core`. |
+| `lint-js`                      | `eslint --config config/emulsify-core/eslint.config.js ...`                  | `eslint`, `@eslint/js`, and the ESLint config/plugin packages listed in the contract manifest.                                                                    |
+| `lint-styles`                  | `stylelint --config config/emulsify-core/stylelintrc.config.json ...`        | `stylelint`, `stylelint-config-standard-scss`, `stylelint-prettier`, `postcss-bem-linter` for the optional Core BEM plugin, `postcss-scss`.                       |
+| `test`, `coverage`, `twatch`   | `node --experimental-vm-modules node_modules/jest/bin/jest.js ...`           | `jest`, `@jest/environment-jsdom-abstract`, and `jsdom`. `coverage` also invokes `open-cli`.                                                                      |
+| `a11y`                         | `node_modules/@emulsify/core/scripts/a11y.js -r` after `storybook-build`     | `pa11y`, `axe-core`, plus the Storybook build contract packages.                                                                                                  |
+
+Core also supplies `normalize.css` for generated consumers that import the
+stylesheet from Sass. The `none` fixture checks the compiled CSS.
+
+Core supplies TypeScript 6.0.3 for Storybook, including projects that write
+stories in JavaScript. Storybook 11.1 supports TypeScript 7 through an adapter.
+Core retains TypeScript 6 because `eslint-plugin-import-x` pulls in
+`@typescript-eslint/utils@8.77.0`, whose TypeScript peer range is
+`>=4.8.4 <6.1.0`. Projects that pin TypeScript should check `npm ls typescript`
+and verify inferred Controls and Docs.
 
 ## Installer Assumption
 

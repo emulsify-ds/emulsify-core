@@ -19,6 +19,73 @@ node scripts/audit.js --root /path/to/project
 Findings do not change the default exit status. Use a failure threshold when
 the audit should enforce policy in CI.
 
+The `internal-core-import` check accepts paths listed in the installed
+Core package's export map, including `@emulsify/core/skins`. Importing a
+private file such as `@emulsify/core/src/storybook/render-twig.js` still
+raises a warning. Use the public `@emulsify/core/storybook` entry instead.
+
+## Core 5 upgrade checks
+
+After installing Core 5, preview the changes in the project root. Review the
+proposed replacements before applying them. Regenerate the lockfile with
+`npm install` if the manifest changes, rebuild, then run the audit again.
+
+```sh
+npx --no-install emulsify-audit --fix --dry-run
+npx --no-install emulsify-audit --fix
+npm install
+npm run build
+npx --no-install emulsify-audit --fail-on error
+```
+
+These checks run by default and use the [schema 1 report](#json-report-contract).
+They share the [atomic writer and dry-run behavior](#fixing-css-asset-urls).
+The audit never installs packages or edits a lockfile.
+
+| Finding ID                     | Severity | What `--fix` does                                                                                                                           |
+| ------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stale-compiled-reference`     | Error    | Replaces a legacy application asset path when it maps to exactly one current output.                                                        |
+| `storybook-version-mismatch`   | Error    | Pins `storybook` and `@storybook/*` declarations to Core's exact Storybook version. Migrate the retired `@storybook/test-runner` manually.  |
+| `typescript-version-mismatch`  | Error    | Replaces a declaration outside or broader than Core's TypeScript range with that range. A compatible exact pin or narrower range can stay.  |
+| `node-engine-mismatch`         | Warning  | Raises `engines.node` to Core's range if the project allows an older Node.js version. Update CI and version managers separately.            |
+| `storybook-11-no-open`         | Warning  | Removes `--no-open` from a `storybook dev` command in a package script.                                                                     |
+| `legacy-eslint-import-setting` | Warning  | Renames flat config `settings` keys from `import/` to `import-x/` and keeps the existing rule IDs.                                          |
+| `legacy-stylelint-bem-plugin`  | Warning  | Replaces `stylelint-selector-bem-pattern` in `plugins` with `@emulsify/core/stylelint/selector-bem-pattern` and preserves the rule options. |
+
+Version checks read the installed Core manifest and inspect the project's
+dependencies, devDependencies, peerDependencies and optionalDependencies.
+They leave undeclared packages alone. The lint checks inspect static configs
+in the project root, `config/` and `config/emulsify-core/`, including the
+`stylelint` field in `package.json`. Review computed settings, shared values
+and conflicting keys manually.
+
+### Compiled file references
+
+A build can succeed while a theme still requests missing CSS or JavaScript.
+The audit checks local `dist/` and `components/` paths in the following places.
+
+- Drupal `*.libraries.yml` CSS and JS entries and `*.info.yml` values under
+  `libraries-override`, `libraries-extend` and `ckeditor5-stylesheets`.
+- WordPress PHP source arguments to `wp_enqueue_style`, `wp_enqueue_script`,
+  `wp_register_style` and `wp_register_script`. This includes string literals,
+  `get_theme_file_uri('…')` and paths appended to a theme directory URI.
+  Review dynamically constructed URLs yourself. The audit does not execute PHP.
+
+Core derives destinations from Vite entries, copy rules, source roots and
+Drupal's final mirror. It recognizes [4.6.1 paths](migration-5x.md#update-library-paths)
+even before a build or when an old file is still present. When `dist/` exists,
+it also checks for missing files. If a replacement is missing from the
+existing build, `--fix` updates the path and reports the missing file.
+Rebuild and run the audit again before deploying.
+A matching filename alone is insufficient for an automatic fix.
+
+For example, an SDC stylesheet can move from `dist/css/card/card.css` to
+`components/card/card.css`. Only the path changes. Quotes, YAML layout,
+comments, query strings and fragments stay intact. Review ambiguous matches,
+duplicate YAML keys, shared anchors and source-only files manually. If the
+proposed path is under `dist/storybook/`, decide whether to remove the
+application reference or [make the source an application entry](migration-5x.md#separate-storybook-files).
+
 ## JSON Report Contract
 
 Use `--json` to write exactly one JSON document to stdout:
@@ -174,8 +241,9 @@ The checks inspect stories, project Storybook overrides and the
 `package.json` at the selected project root. The Testing Library check also
 inspects imports under the configured source roots. Every readiness finding is a
 warning with a file and line. The usual
-[thresholds](#failure-thresholds) apply, including `--fail-on warn`. Without
-the flag, the audit output and exit codes are unchanged.
+[thresholds](#failure-thresholds) apply, including `--fail-on warn`. Core 5 also checks
+`storybook dev --no-open` by default. Its [upgrade checks](#core-5-upgrade-checks)
+can report separate version errors with or without `--storybook-11`.
 
 | Finding ID                                | What to review                                                                                                                                                                   |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -196,7 +264,7 @@ the flag, the audit output and exit codes are unchanged.
 | `storybook-11-test-runner`                | Migrate off `@storybook/test-runner` before upgrading. Vite projects can use the Storybook Vitest addon.                                                                         |
 | `storybook-11-no-open`                    | Remove `--no-open` from `storybook dev` scripts after upgrading. Storybook 11 leaves the browser closed by default.                                                              |
 
-The audit offers Storybook 10-compatible fixes for single, unambiguous
+The audit offers Storybook 10-compatible story fixes for single, unambiguous
 occurrences of `argTypes.<name>.defaultValue` and
 `parameters.componentSubtitle`. Review the proposed removal of the deprecated
 default or move to `parameters.docs.subtitle` before applying it.
@@ -206,7 +274,7 @@ npx --no-install emulsify-audit --storybook-11 --fix --dry-run
 npx --no-install emulsify-audit --storybook-11 --fix
 ```
 
-See the [Storybook 11 migration guide](https://github.com/storybookjs/storybook/blob/v11.0.3/MIGRATION.md#from-version-10x-to-1100).
+See the [Storybook 11 migration guide](https://github.com/storybookjs/storybook/blob/v11.1.0/MIGRATION.md#from-version-10x-to-1100).
 
 ## Fixing CSS Asset URLs
 

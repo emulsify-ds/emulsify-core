@@ -8,6 +8,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { constants, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
+import { clearTimeout, setTimeout } from 'node:timers';
 import { isCliEntrypoint } from './lib/cli.js';
 import {
   collectDetails,
@@ -27,6 +28,7 @@ export const releaseChecks = [
   ['lint', ['npm', 'run', 'lint']],
   ['test', ['npm', 'test'], true],
   ['storybook-build', ['npm', 'run', 'storybook-build']],
+  ['storybook-manager', ['node', 'scripts/test-storybook-manager.js']],
   ['fixtures-release', ['npm', 'run', 'fixtures:release']],
   ['fixtures-consumer', ['npm', 'run', 'fixtures:consumer']],
   ['pack-dry-run', ['npm', 'run', 'pack:dry-run']],
@@ -196,7 +198,13 @@ export async function runCheck(
   }
   const events = temporary ? join(temporary, 'events.jsonl') : null;
   const jestPath = temporary ? join(temporary, 'jest.json') : null;
-  const [executable, ...originalArgs] = command;
+  // npm supplies its JS entry point to scripts. Run it with Node directly so
+  // Windows needs neither an executable shebang nor a shell for npm.cmd.
+  // CI can call this script directly before npm ci, outside an npm script.
+  const [executable, ...originalArgs] =
+    command[0] === 'npm' && env.npm_execpath
+      ? [process.execPath, env.npm_execpath, ...command.slice(1)]
+      : command;
   const args =
     jest && jestPath
       ? [...originalArgs, '--', '--json', '--outputFile', jestPath]

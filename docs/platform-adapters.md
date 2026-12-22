@@ -73,7 +73,7 @@ The Drupal adapter owns Drupal-specific behavior:
 - The shim initializes `window.Drupal`, `window.Drupal.behaviors`, `Drupal.t()`, `Drupal.formatString()`, and neutral `window.drupalSettings` defaults for browser-authored JavaScript.
 - Storybook calls `Drupal.attachBehaviors()` after story render and args updates.
 - Drupal Twig filters are registered by default.
-- Drupal SDC builds can provide complete component directories under root `./components/`.
+- Drupal SDC component output can mirror from `dist/components` to root `./components`.
 
 ```json
 {
@@ -105,21 +105,24 @@ Emulsify Core merges those project settings with its defaults when the Drupal ad
 
 Drupal SDC compatibility is controlled by `project.singleDirectoryComponents` and the Drupal platform adapter.
 
-When a Drupal project uses `src/components` and `singleDirectoryComponents` is `true`, component output is built through `dist/components` and mirrored back to root `./components` for Drupal SDC compatibility. The mirrored root files are the files Drupal consumes.
+When `singleDirectoryComponents` is `true` and the source roots are separate
+from root `./components/`, Drupal consumes the built files under that root
+directory. Core stages those files under `dist/components/` and moves them to
+the root destination. This applies to the default `src/components/` source
+and to directories with a `*.component.yml` in any declared structure root.
+Outside those directories, global styles and scripts build under
+`dist/<root>/`. Storybook-only styles and scripts use `dist/storybook/<root>/`.
 
-SDC projects that declare `variant.structureImplementations` keep their split
-output under `dist/` and also receive a root copy of each SDC component.
-Core groups files by the `*.component.yml` in a component root and resolves
-asset URLs and JavaScript imports from the root copies. Keep the existing
-`dist/` output in deployments because root components can reference those
-shared chunks and assets.
+Root `./components/` can also be an authored source directory. If a declared
+source root is the same as the mirror destination, contains it, or sits
+inside it, Core warns once and keeps split output for the whole project.
+Move the authored components to `src/components/` and keep all source
+roots separate from `./components/` to enable mirroring. A symlink at
+`./components/` stops the build before cleanup. See the
+[mirror safeguards](project-structure.md#root-components) and the
+[output path matrix](project-structure.md#output-path-matrix).
 
-A declared source root that overlaps `./components/` produces one
-warning and keeps the split layout for the whole build. If the eligible
-mirror destination is a symlink, the build stops with an error and leaves
-the link in place. See the [output path matrix](project-structure.md#output-path-matrix).
-
-`none`, `wordpress`, React-only, and other non-Drupal projects do not mirror component output to root `./components` by default. Root `./components` can still be a source directory for older projects; that is separate from Drupal SDC mirroring.
+The `none` and `wordpress` adapters keep their output in `dist/`.
 
 ## Future Platforms
 

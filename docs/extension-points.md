@@ -89,7 +89,7 @@ export default ({ env }: ProjectContext): Plugin => ({
 });
 ```
 
-Node 24 loads these files with native type stripping. Use erasable syntax
+Node.js loads these files with native type stripping. Use erasable syntax
 such as annotations and interfaces. Enums, namespaces with runtime code, and
 constructor parameter properties require transpilation. Use `import type` for
 type-only imports and explicit file extensions for relative imports. Node
@@ -97,7 +97,7 @@ ignores `tsconfig.json` path aliases.
 
 A `.mts` file is always an ES module. A `.ts` file follows the same module
 rules as a `.js` file. Choose `.mts` for an ES module extension in a CommonJS
-package or a package without a declared module type. [Node.js TypeScript documentation](https://nodejs.org/download/release/v24.18.0/docs/api/typescript.html#type-stripping)
+package or a package without a declared module type. [Node.js TypeScript documentation](https://nodejs.org/download/release/latest-lithium/docs/api/typescript.html#type-stripping)
 
 ### Async extensions
 
@@ -199,16 +199,21 @@ If your file exports the legacy `configOverrides` name, review those settings
 before exporting them as the default. The default export makes the settings
 take effect.
 
-Project addons are appended to the Emulsify Core defaults, so a project can add one addon without repeating `@storybook/addon-a11y`, `@storybook/addon-links`, or `@storybook/addon-themes`.
+Project addons are appended to the Emulsify Core defaults, so a project can add
+one addon without repeating `@storybook/addon-a11y`, `@storybook/addon-links`,
+or `@storybook/addon-themes`. Choose additional addons that support Core's
+Storybook version.
 
-```sh
-npm install @storybook/addon-viewport
-```
+For Docs, list both `@storybook/addon-docs` and `storybook` at Core's exact
+Storybook version in the project. The direct Storybook pin prevents npm from
+installing a second copy to satisfy the addon's peer range. Follow the
+[Docs installation steps](dependency-contract.md#optional-storybook-docs),
+then add the addon to the main override.
 
 ```js
 // config/emulsify-core/storybook/main.js
 export default {
-  addons: ['@storybook/addon-viewport'],
+  addons: ['@storybook/addon-docs'],
 };
 ```
 
@@ -220,9 +225,7 @@ export default {
   addons: [
     {
       name: '@storybook/addon-a11y',
-      options: {
-        manual: true,
-      },
+      options: {},
     },
   ],
 };
@@ -235,7 +238,7 @@ When a project intentionally wants to replace the full addon list, export `repla
 export const replaceAddons = true;
 
 export default {
-  addons: ['@storybook/addon-viewport'],
+  addons: ['@storybook/addon-docs'],
 };
 ```
 
@@ -256,16 +259,25 @@ export function extendConfig(config, { env }) {
 }
 ```
 
+## Storybook Manager Theme
+
+The default export of `config/emulsify-core/storybook/theme.js` sets the
+manager theme. Export the result of `createEmulsifyTheme()` from
+`@emulsify/core/storybook` to change the brand title, image, link or link
+target while keeping Core's theme. To control the whole manager theme,
+export a complete Storybook theme instead. See the
+[branding examples](storybook.md#manager-theme-and-branding).
+
 ## Storybook Preview Overrides
 
-Projects can provide `config/emulsify-core/storybook/preview.js` to override or extend Storybook preview parameters. Missing override files are ignored. Default a11y parameters remain in place unless explicitly overridden.
+Projects can provide `config/emulsify-core/storybook/preview.js` to override or extend Storybook preview parameters. Missing override files are ignored. Storybook passes `a11y.config` to `axe.configure`. The example changes the application name in axe help URLs and keeps Core's enabled rules.
 
 ```js
 export const parameters = {
   layout: 'centered',
   a11y: {
     config: {
-      detailedReport: false,
+      branding: 'design-system',
     },
   },
 };

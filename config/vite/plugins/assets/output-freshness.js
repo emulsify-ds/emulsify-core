@@ -18,6 +18,7 @@ import {
   unlinkSync,
 } from 'fs';
 import { join } from 'path';
+import { safeSdcPath } from './sdc-copy-state.js';
 
 const FILE_COMPARE_CHUNK_SIZE = 64 * 1024;
 
@@ -228,7 +229,9 @@ export function bytesAlreadyOnDisk(filePath, source) {
  */
 export function resolveFinalPath(relPath, { outDir, projectDir, mirrored }) {
   if (mirrored && relPath.startsWith('components/')) {
-    return join(projectDir, relPath);
+    // A freshness comparison can unlink a symlink. Leave blocked mirror
+    // destinations alone and let the mirror handle them after staging.
+    return safeSdcPath(projectDir, relPath) ?? join(outDir, relPath);
   }
 
   return join(outDir, relPath);

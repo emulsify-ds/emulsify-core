@@ -21,8 +21,10 @@ it('refreshes Twig references on Vite create, update, and delete events in each 
     import { createServer } from ${JSON.stringify(viteUrl)};
     import { emulsifyTwigModulePlugin } from ${JSON.stringify(pluginUrl)};
 
-    const root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'emulsify-twig-hmr-')));
-    const externalRoot = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'emulsify-twig-shared-')));
+    // Match Vite's native realpath expansion of Windows short temp paths.
+    const temp = fs.realpathSync.native(tmpdir());
+    const root = fs.mkdtempSync(join(temp, 'emulsify-twig-hmr-'));
+    const externalRoot = fs.mkdtempSync(join(temp, 'emulsify-twig-shared-'));
     const componentRoot = join(root, 'src/components');
     const parent = join(componentRoot, 'card/card.twig');
     const original = join(componentRoot, 'beta/text/heading/heading.twig');
@@ -69,7 +71,7 @@ it('refreshes Twig references on Vite create, update, and delete events in each 
       const parents = await Promise.all(environments.map(environment =>
         environment.moduleGraph.ensureEntryFromUrl('/src/components/card/card.twig'),
       ));
-      const compile = () => plugin.transform.call({ addWatchFile() {} }, '', parent);
+      const compile = () => plugin.transform.call({ addWatchFile() {} }, '', parents[0].id);
       const dependencyId = file => 'virtual:emulsify-twig-dep:' + encodeURIComponent(file);
       const initial = await compile();
       assert.ok(!initial.code.includes('from "virtual:emulsify-twig-dep:'));

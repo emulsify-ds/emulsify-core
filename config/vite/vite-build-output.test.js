@@ -159,7 +159,7 @@ describe('Vite development output', () => {
     const globalAsset = 'Frontend asset beside PHP source.\n';
     writeFileSync(join(projectDir, 'src/Custom/asset.txt'), globalAsset);
 
-    const stalePhp = join(projectDir, 'dist/global/Hook/PageTitleHooks.php');
+    const stalePhp = join(projectDir, 'dist/Hook/PageTitleHooks.php');
     mkdirSync(dirname(stalePhp), { recursive: true });
     writeFileSync(stalePhp, phpSource);
 
@@ -171,18 +171,18 @@ describe('Vite development output', () => {
       );
       const outputPath = relativePath.startsWith('components/')
         ? relativePath
-        : join('dist/global', relativePath);
+        : join('dist', relativePath);
       expect(existsSync(join(projectDir, outputPath))).toBe(false);
     }
     for (const directory of [
-      'dist/global/Hook',
-      'dist/global/Custom/Nested',
+      'dist/Hook',
+      'dist/Custom/Nested',
       'components/card/Hook',
     ]) {
       expect(existsSync(join(projectDir, directory))).toBe(false);
     }
     expect(
-      readFileSync(join(projectDir, 'dist/global/Custom/asset.txt'), 'utf8'),
+      readFileSync(join(projectDir, 'dist/Custom/asset.txt'), 'utf8'),
     ).toBe(globalAsset);
     for (const file of ['card.asset.txt', 'card.twig', 'card.component.yml']) {
       expect(

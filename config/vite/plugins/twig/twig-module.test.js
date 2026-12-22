@@ -330,25 +330,27 @@ describe('Twig module plugin', () => {
 
   it('emits deterministic module source after async compilation', async () => {
     projectDir = makeTempProject();
-    const parentFile = join(projectDir, 'src/components/parent/parent.twig');
-    const sharedFile = join(projectDir, 'src/components/shared/shared.twig');
-    fs.mkdirSync(join(projectDir, 'src/components/parent'), {
-      recursive: true,
-    });
-    fs.mkdirSync(join(projectDir, 'src/components/shared'), {
-      recursive: true,
-    });
-    fs.writeFileSync(parentFile, twigInclude(sharedFile));
+    const components = join(projectDir, 'src/components');
+    const parentFile = join(components, 'parent/parent.twig');
+    const sharedFile = join(components, 'shared/shared.twig');
+    fs.mkdirSync(dirname(parentFile), { recursive: true });
+    fs.mkdirSync(dirname(sharedFile), { recursive: true });
+    fs.writeFileSync(parentFile, twigInclude(toPosixPath(sharedFile)));
     fs.writeFileSync(sharedFile, '<span>{{ label }}</span>');
 
     const twigPlugin = makeTwigModulePlugin(makeEnv(projectDir));
     const transformed = await transformTwigModule(twigPlugin, parentFile);
+    // Native paths appear as JSON in namespaces and as URI components in imports.
     const normalizedCode = transformed.code
-      .replaceAll(projectDir, '<projectDir>')
       .replaceAll(
-        encodeURIComponent(projectDir),
-        encodeURIComponent('<projectDir>'),
+        JSON.stringify(components),
+        JSON.stringify('<projectDir>/src/components'),
       )
+      .replaceAll(
+        encodeURIComponent(sharedFile),
+        encodeURIComponent('<projectDir>/src/components/shared/shared.twig'),
+      )
+      .replaceAll(toPosixPath(projectDir), '<projectDir>')
       .replaceAll(
         /"position":\{"start":\d+,"end":\d+\}/g,
         '"position":{"start":0,"end":0}',
