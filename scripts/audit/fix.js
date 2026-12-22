@@ -30,6 +30,7 @@ import {
   normalizeAuditRoots,
   resetFileReadCache,
 } from './lib/files.js';
+import { LINT_CONFIG_PATHS } from './lib/lint-config-paths.js';
 
 // Allow only these authored project configs outside the configured source roots.
 export const STORYBOOK_OVERRIDE_PATHS = Object.freeze({
@@ -169,6 +170,7 @@ function auditFixTargetStatus(filePath, scope) {
   const isExplicitConfig =
     Object.values(STORYBOOK_OVERRIDE_PATHS).includes(posixPath) ||
     JEST_CONFIG_PATHS.includes(posixPath) ||
+    LINT_CONFIG_PATHS.includes(posixPath) ||
     (isContained(sourcePath, scope.projectPath) &&
       /\.(?:libraries\.yml|info\.yml|php)$/u.test(posixPath));
 
