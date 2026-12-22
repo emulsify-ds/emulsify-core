@@ -28,6 +28,15 @@ module.exports = {
       },
     ],
     ['@semantic-release/npm', { npmPublish: true }],
-    '@semantic-release/github',
+    [
+      '@semantic-release/github',
+      {
+        releaseBodyTemplate:
+          '<% if (nextRelease.version === "5.0.0") { %>' +
+          '[5.x migration guide](https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/docs/migration-5x.md) · ' +
+          '[5.0.0 release notes](https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/docs/releases/5.0.0.md)\n\n' +
+          '<% } %><%= nextRelease.notes %>',
+      },
+    ],
   ],
 };
