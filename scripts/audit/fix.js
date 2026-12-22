@@ -168,7 +168,9 @@ function auditFixTargetStatus(filePath, scope) {
   const posixPath = relativePath.split(sep).join('/');
   const isExplicitConfig =
     Object.values(STORYBOOK_OVERRIDE_PATHS).includes(posixPath) ||
-    JEST_CONFIG_PATHS.includes(posixPath);
+    JEST_CONFIG_PATHS.includes(posixPath) ||
+    (isContained(sourcePath, scope.projectPath) &&
+      /\.(?:libraries\.yml|info\.yml|php)$/u.test(posixPath));
 
   if (
     !isExplicitConfig &&

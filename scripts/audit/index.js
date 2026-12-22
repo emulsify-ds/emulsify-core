@@ -5,6 +5,7 @@
 import { resolve } from 'node:path';
 import { resolveProjectConfig } from '../../config/vite/project-config.js';
 import { safeExists } from '../../config/vite/utils/fs-safe.js';
+import { auditCompiledReferences } from './checks/compiled-references.js';
 import { auditCoreImports } from './checks/core-imports.js';
 import { auditCssAssetReferences } from './checks/css-asset-references.js';
 import { auditDrupalAssumptions } from './checks/drupal-assumptions.js';
@@ -41,6 +42,7 @@ export const auditChecks = [
   auditLegacyTwigStories,
   auditTwigReferences,
   auditCssAssetReferences,
+  auditCompiledReferences,
   auditWebpackPatterns,
   auditCoreImports,
   auditDrupalAssumptions,
