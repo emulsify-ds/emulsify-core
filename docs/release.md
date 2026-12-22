@@ -154,15 +154,23 @@ matrix.
 
 ### Checks Required By Branch Protection
 
-The GitHub branch-protection API reported the same 19 required check contexts
-for `main` and `develop` on December 22, 2026. For Core 5, replace the two Node 24
-contexts on both branches with `release-readiness (26.13.0)` and
-`release-readiness (26.15.1)` before merging the Node 26 matrix. The structured
-Drupal SDC and Storybook-only root fixtures, Twig browser-module consumer
-and advisory Windows checks run outside this required set.
+As of December 22, 2026, each branch requires 19 checks. Two are the
+`release-readiness` jobs for its Node.js matrix.
 
-- `release-readiness (24.13.0)`
-- `release-readiness (24.18.0)`
+| Target branch | Required checks                                                 |
+| ------------- | --------------------------------------------------------------- |
+| `develop`     | `release-readiness (26.13.0)` and `release-readiness (26.15.1)` |
+| `main`        | `release-readiness (24.13.0)` and `release-readiness (24.18.0)` |
+
+Before merging Core 5 into `main`, replace its two Node 24 requirements
+with the Node 26 names above. GitHub matches the complete job name,
+including the version. When the matrix changes, a requirement for the old
+name stays pending even after the new jobs pass.
+
+The structured Drupal SDC and Storybook-only root fixtures, Twig
+browser-module consumer and advisory Windows job run outside this
+required set. Both branches share the following 17 required checks.
+
 - `Packed package`
 - `Fixture / drupal-sdc-src-components`
 - `Fixture / no-platform-src-components`
