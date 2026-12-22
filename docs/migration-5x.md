@@ -4,7 +4,15 @@ Use these steps when evaluating the 5.0 draft in a generated theme or an existin
 
 ## Upgrade the runtime
 
-Core 5 requires Node.js 26.13.0 or later. Use a patched Node 26 LTS release for local development and update the runtime in your containers, CI, and Storybook hosting. Core contributors use the exact Node and npm versions in `.nvmrc` and `package.json`.
+**Projects on Node.js 22 or 24 must upgrade to Node.js 26.13.0 or later.**
+Core 5 uses the [same minimum](release-5.0.0-plan.md#node-26-floor) for
+projects, development and release tooling because the release tools require
+26.13.0. A default npm install may only warn on older versions, but an
+engine-strict install rejects them.
+
+Use a patched Node 26 LTS release locally, in containers, in CI and wherever
+you build Storybook. Core contributors use the exact Node and npm versions
+in `.nvmrc` and `package.json`.
 
 Update Core and regenerate the consuming project's npm lockfile. Match any
 Storybook packages the project manages directly to Core's exact Storybook

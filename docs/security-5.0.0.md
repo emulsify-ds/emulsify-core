@@ -1,6 +1,37 @@
 # 5.0.0 Dependency Security Review
 
-Reviewed December 16, 2026 with Node.js 26.15.0 and npm 12.2.3. A fresh
+## December 22, 2026 recheck
+
+With Node.js 26.15.0 and npm 12.2.3, `npm audit --omit=dev` exited 1 in
+both installs of [Core 5.0.0](https://github.com/emulsify-ds/emulsify-core/commit/c7958f4c6bf0170559fae27b5c4e3a4de0e49eb7).
+Counts include affected parent packages.
+
+| Install                                    | Moderate | High | Distinct advisories |
+| ------------------------------------------ | -------: | ---: | ------------------: |
+| Core lockfile after `npm ci`               |       21 |    2 |                   5 |
+| Fresh project with only the packed tarball |       22 |    0 |                   4 |
+
+The two high entries trace to [one parse5 advisory](https://github.com/advisories/GHSA-wp8c-jm64-5g84).
+Core locks `@jest/environment-jsdom-abstract` → `@types/jsdom@21.1.7` →
+`parse5@7.3.0`. The fresh project resolved `@types/jsdom@30.0.0` and
+`parse5@8.1.1`. Refreshing `@types/jsdom` in an isolated copy of the lockfile
+cleared both high entries. The committed lockfile still needs this update.
+
+Both installs report four moderate advisories through the [Jest, Istanbul
+and Twig paths](#remaining-dependency-paths) below. The fifth advisory in
+the December 16 reports, [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g),
+now covers only `glob` versions from 14.0.0 through 14.0.5. Neither install
+uses that range.
+
+The existing consumer exceptions cover the reviewed build and test usage.
+They do not cover the high findings or meet the goal of a clean audit.
+The current upstream ranges still exclude the patched `glob` and
+`minimatch` versions on the affected paths. Recheck both installs when
+compatible releases are available.
+
+## December 16, 2026 archived review
+
+Reviewed with Node.js 26.15.0 and npm 12.2.3. A fresh
 consumer of packed Core 5.0.0 reported **22 moderate package entries from
 five advisories**. Neither audit reported any low, high or critical entries.
 npm counts affected parents, including Core itself, alongside the packages
@@ -71,11 +102,11 @@ These exceptions cover the consumer check only.
 | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) · `glob`      | A cancelled walk can keep doing filesystem work. Istanbul's 10.5.0 is affected. The reviewed path does not use an AbortSignal to limit traversal.                                                                                             | Istanbul needs a patched `glob`, such as 13.0.7 or 14.0.2. Jest's 13.0.7 already contains this fix. |
 | [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c) · `glob`      | Excessive brace expansion in an attacker-controlled ignore pattern can consume CPU. Jest's 13.0.7 is affected, but the inspected Jest calls do not pass ignore patterns.                                                                      | Jest needs `glob` 14.0.6 or later.                                                                  |
-| [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g) · `glob`      | Braces in the working directory or root can cause an absolute ignore pattern to miss files. This can happen in a trusted checkout. Neither the Jest nor Istanbul path uses such exclusions as an access control.                              | Both paths need `glob` 14.0.6 or later.                                                             |
+| [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g) · `glob`      | Braces in the working directory or root can cause an absolute ignore pattern to miss files. This can happen in a trusted checkout. Neither the Jest nor Istanbul path uses such exclusions as an access control.                              | The revised range excludes both paths. Avoid 14.0.0 through 14.0.5 when upgrading.                  |
 | [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) · `minimatch` | A crafted pattern can exhaust resources at optimization level 2 or higher. The risk concerns test and coverage patterns supplied through the checkout. Twig's CLI matcher is outside the default build.                                       | Update affected Jest, Istanbul and Twig paths to `minimatch` 11.0.1 or later, or drop it.           |
 | [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4) · `minimatch` | `escape()` can produce a pattern that matches more or fewer files than intended, even for a trusted literal. Core does not use escaped user input to authorize file access. The same Jest, Istanbul and Twig paths install affected versions. | Update all copies on those paths to `minimatch` 11.0.8 or later, or drop it.                        |
 
-To clear all five, watch [Jest](https://github.com/jestjs/jest/releases)
+To clear the remaining moderate advisories, watch [Jest](https://github.com/jestjs/jest/releases)
 and [Istanbul's test-exclude](https://github.com/istanbuljs/test-exclude/releases)
 for compatible releases that resolve `glob` 14.0.6+ and `minimatch` 11.0.8+
 throughout their trees. [Twig.js commit d40e17f](https://github.com/twigjs/twig.js/commit/d40e17f8ed7fd2037096855148797be12e5153a1)
