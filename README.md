@@ -10,6 +10,19 @@ development.
 and a [Storybook](https://storybook.js.org/) workspace for component-driven
 development with Twig, React, and autonomous custom elements.
 
+## Upgrading to 5.x
+
+Follow the [5.x migration guide](docs/migration-5x.md) for the Node.js and
+Storybook requirements. After installing Core 5, run this command from your
+project root to preview the suggested edits without changing any files.
+
+```sh
+npx --no-install emulsify-audit --fix --dry-run
+```
+
+See the [5.0.0 release notes](docs/releases/5.0.0.md) for breaking changes
+and [Skins](docs/skins.md) for switching designs in Storybook.
+
 ## How Emulsify Core Works
 
 Emulsify Core is the shared frontend layer for Emulsify projects. It gives teams
@@ -137,13 +150,10 @@ Then initialize a project from a starter:
 emulsify init "My Project" ./path/to/projects --platform none
 ```
 
-Global or direct CLI installation is still the supported way to run
-`emulsify init` before a project exists. For Core 4.x compatibility, projects
-that install `@emulsify/core` also receive a project-local `emulsify` binary
-through Core's `@emulsify/cli` dependency. That local binary can be invoked with
-`npx --no-install emulsify --help`; it is a compatibility bridge for existing
-Core consumers, not a replacement for choosing an explicit CLI installation
-when scaffolding a new project.
+Install `@emulsify/cli` globally or directly to run `emulsify init` before
+a project exists. Once you install Core 5 with npm, Core's `@emulsify/cli`
+dependency also provides a project-local `emulsify` command. Run
+`npx --no-install emulsify --help` from the project root to see its commands.
 
 The CLI supports built-in `drupal`, `wordpress`, and `none` platforms. It can
 create starter projects, install component systems, list available components,
@@ -158,18 +168,22 @@ The documentation is split by task:
 | Topic                                                     | Use This When                                                                                                     |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | [Version Evolution](docs/version-evolution.md)            | Understanding how Emulsify Core has evolved across major releases.                                                |
+| [5.x Migration](docs/migration-5x.md)                     | Updating project dependencies, configuration, stories, and build paths for Core 5.                                |
 | [Component Authoring](docs/component-authoring.md)        | Choosing Twig, React, custom element, or mixed Storybook authoring and comparing component examples.              |
+| [Skins](docs/skins.md)                                    | Authoring skin slots, selecting a skin for a build, and switching skins in Storybook.                             |
 | [Storybook](docs/storybook.md)                            | Rendering Twig and custom element stories, using Storybook helpers, and mixing authoring models.                  |
+| [Accessibility](docs/accessibility.md)                    | Running Pa11y checks, choosing a WCAG preset, and interpreting reports.                                           |
 | [Project Structure And Output](docs/project-structure.md) | Configuring `src/components`, root `./components`, `variant.structureImplementations`, and expected output paths. |
 | [Platform Adapters](docs/platform-adapters.md)            | Understanding `none`, `wordpress`, `drupal`, platform resolution order, and Drupal SDC behavior.                  |
 | [Extension Points](docs/extension-points.md)              | Adding Vite plugins, Tailwind CSS, Storybook preview overrides, and other framework tooling.                      |
 | [Dependency Contract](docs/dependency-contract.md)        | Understanding why generated themes rely on Core runtime dependencies and npm hoisting.                            |
+| [5.0.0 Security Review](docs/security-5.0.0.md)           | Reviewing consumer advisories, temporary exceptions, and automated npm audit checks.                              |
 | [Performance](docs/performance.md)                        | Understanding sourcemaps, eager Twig imports, Tailwind scanning, copied files, and fixture validation.            |
 | [Native Twig Extensions](docs/native-twig-extensions.md)  | Using `bem()`, `add_attributes()`, and `switch/case/default/endswitch` in Twig.js.                                |
 | [Working With Coding Agents](docs/coding-agents.md)       | Inspecting an Emulsify project, capturing build logs, and giving agents project-specific guidance.                |
 | [Component Inspector](docs/component-inspector.md)        | Listing recognized Twig component templates, exact references, shorthand collisions, and expected output paths.   |
 | [Project Audit](docs/audit.md)                            | Running human or versioned JSON project audits and configuring CI failure thresholds.                             |
-| [Release Verification](docs/release.md)                   | Running 4.x release checks, tarball smoke tests, and semantic-release dry runs before publishing.                 |
+| [Release Verification](docs/release.md)                   | Running release checks, tarball smoke tests, and semantic-release dry runs before publishing.                     |
 | [Release Pull Request Review](docs/release-review.md)     | Reviewing large release pull requests by independent API, runtime, consumer, accessibility, and release risks.    |
 | [Migration To 4.x](docs/migration-4x.md)                  | Upgrading a pre-4.x/Webpack project while preserving existing structures.                                         |
 | [4.3.0 Release Notes](docs/releases/4.3.0.md)             | Reviewing the 4.3.0 scope, compatibility changes, public APIs, limitations, and verification evidence.            |
