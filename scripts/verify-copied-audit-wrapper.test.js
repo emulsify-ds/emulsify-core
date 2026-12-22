@@ -62,7 +62,11 @@ describe.each(scriptCases)(
 
       expect(spawnSync).toHaveBeenCalledTimes(2);
       const root = spawnSync.mock.calls[0][1][5];
-      expect(root).toContain('emulsify audit "wrapper" root-');
+      expect(root).toMatch(
+        process.platform === 'win32'
+          ? /emulsify audit 'wrapper' root-/
+          : /emulsify audit "wrapper" root-/,
+      );
       expect(checkedSource).toContain('export const Card');
       for (const [index, flags] of [[], failArgs].entries()) {
         expect(spawnSync).toHaveBeenNthCalledWith(
