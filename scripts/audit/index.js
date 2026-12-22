@@ -13,6 +13,7 @@ import { auditFilesOutsideRoots } from './checks/files-outside-roots.js';
 import { auditGeneratedPackageScripts } from './checks/generated-package-scripts.js';
 import { auditJestEnvironment } from './checks/jest-environment.js';
 import { auditLegacyTwigStories } from './checks/legacy-twig-stories.js';
+import { auditPackageVersions } from './checks/package-versions.js';
 import { auditProjectConfig } from './checks/project-config.js';
 import { auditStoryDiscovery } from './checks/story-discovery.js';
 import { auditStorybook11 } from './checks/storybook-11.js';
@@ -38,6 +39,7 @@ export const auditChecks = [
   auditStorybookOverrides,
   auditGeneratedPackageScripts,
   auditJestEnvironment,
+  auditPackageVersions,
   auditStoryDiscovery,
   auditLegacyTwigStories,
   auditTwigReferences,

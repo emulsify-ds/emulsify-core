@@ -86,10 +86,15 @@ function formatFixSection(fixes, projectDir) {
     lines.push(`${verb} 0 fix(es).`);
   } else {
     lines.push(`${verb} ${fixes.applied.length} fix(es):`);
+    const followUps = new Set();
     for (const { finding, from, to } of fixes.applied) {
       const where = `${displayPath(projectDir, finding.filePath)}:${finding.line}`;
       lines.push(`  ${where}  ${from} -> ${to}`);
+      if (!fixes.dryRun && finding.fix?.followUp) {
+        followUps.add(finding.fix.followUp);
+      }
     }
+    lines.push(...followUps);
   }
 
   if (fixes.skipped.length) {

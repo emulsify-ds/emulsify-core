@@ -2,25 +2,17 @@
  * @file Check a project's package manifest for Storybook 11 readiness.
  */
 
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { makeFinding } from '../lib/findings.js';
 import {
-  moduleBody,
-  parseStoryModule,
-  staticPropertyName,
-} from '../lib/story-ast.js';
+  dependencySections,
+  readPackageManifest,
+} from '../lib/package-json.js';
+import { staticPropertyName } from '../lib/story-ast.js';
 
 const migrationDocs =
   'https://github.com/storybookjs/storybook/blob/v11.0.3/MIGRATION.md';
-const dependencySections = [
-  'dependencies',
-  'devDependencies',
-  'peerDependencies',
-  'optionalDependencies',
-];
 const shellQuotes = '"\u0027';
-const testRunner = '@storybook/test-runner';
+export const testRunner = '@storybook/test-runner';
 const launchPrefixes = new Set([
   'env',
   'cross-env',
@@ -40,12 +32,13 @@ const launchPrefixes = new Set([
 /**
  * Split simple package scripts into command words, preserving quoted arguments.
  * @param {string} script - Package script text.
- * @returns {string[][]} Words for each command segment.
+ * @returns {{value:string,end:number}[][]} Command words with their original end offsets.
  */
 function commandWords(script) {
   const commands = [[]];
   let quote = '';
   let word = '';
+  let quoted = false;
 
   for (let index = 0; index < script.length; index += 1) {
     const character = script[index];
@@ -65,8 +58,10 @@ function commandWords(script) {
       }
     } else if (shellQuotes.includes(character)) {
       quote = character;
+      quoted = true;
     } else if (';&|\n'.includes(character) || !character.trim()) {
-      if (word) commands.at(-1).push(word);
+      if (word || quoted) commands.at(-1).push({ value: word, end: index });
+      quoted = false;
       word = '';
       if (';&|\n'.includes(character)) commands.push([]);
     } else {
@@ -74,32 +69,64 @@ function commandWords(script) {
     }
   }
 
-  if (word) commands.at(-1).push(word);
+  if ((word || quoted) && !quote)
+    commands.at(-1).push({ value: word, end: script.length });
   return commands;
 }
 
-/**
- * Find flags on Storybook dev itself within a package script.
- * @param {string} script - Package script text.
- * @returns {boolean} Whether a Storybook dev command uses --no-open.
- */
-function usesNoOpen(script) {
-  return commandWords(script).some((words) => {
+/** Remove only --no-open arguments on Storybook dev, keeping unrelated shell text intact. */
+function withoutNoOpen(script) {
+  const edits = [];
+  for (const words of commandWords(script)) {
     const start = words.findIndex(
-      (word) => !launchPrefixes.has(word) && !word.includes('='),
+      ({ value }) => !launchPrefixes.has(value) && !value.includes('='),
     );
-    if (start === -1) return false;
-    const [bin, subcommand, ...args] = words.slice(start);
-    const name = bin.replaceAll('\\', '/').split('/').at(-1);
-    const end = args.indexOf('--');
-    return (
-      subcommand === 'dev' &&
-      (name === 'storybook' ||
-        name === 'storybook.cmd' ||
-        name.startsWith('storybook@')) &&
-      args.slice(0, end === -1 ? args.length : end).includes('--no-open')
+    if (start === -1 || words[start + 1]?.value !== 'dev') continue;
+    const name = words[start].value.replaceAll('\\', '/').split('/').at(-1);
+    if (
+      name !== 'storybook' &&
+      name !== 'storybook.cmd' &&
+      !name.startsWith('storybook@')
+    )
+      continue;
+
+    for (
+      let i = start + 2;
+      i < words.length && words[i].value !== '--';
+      i += 1
+    ) {
+      if (words[i].value === '--no-open') {
+        edits.push([words[i - 1].end, words[i].end]);
+      }
+    }
+  }
+  return edits.reduceRight(
+    (text, [start, end]) => text.slice(0, start) + text.slice(end),
+    script,
+  );
+}
+
+/** Check Storybook dev scripts in both the default and Storybook 11 audits. */
+export function auditNoOpenScripts({ sections, filePath, replaceValue }) {
+  const findings = [];
+  for (const script of sections.get('scripts')?.properties || []) {
+    if (script.value?.type !== 'StringLiteral') continue;
+    const command = script.value.value;
+    const replacement = withoutNoOpen(command);
+    if (replacement === command) continue;
+    findings.push(
+      makeFinding({
+        id: 'storybook-11-no-open',
+        filePath,
+        line: script.loc.start.line,
+        message: `Remove --no-open from the Storybook dev command in scripts.${staticPropertyName(script)}. Browser launch is opt-in in Storybook 11.`,
+        ...replaceValue(script.value, replacement),
+        docs: `${migrationDocs}#storybook-dev-no-longer-opens-a-browser-by-default`,
+      }),
     );
-  });
+  }
+
+  return findings;
 }
 
 /**
@@ -108,29 +135,10 @@ function usesNoOpen(script) {
  * @returns {{packageNames?: Set<string>, findings: object[]}} Package names and findings.
  */
 export function readStorybook11Package(projectDir) {
-  const filePath = resolve(projectDir, 'package.json');
+  const manifest = readPackageManifest({ projectDir });
   const findings = [];
-  let source;
-
-  try {
-    source = readFileSync(filePath, 'utf8');
-    JSON.parse(source);
-  } catch (error) {
-    return error.code === 'ENOENT'
-      ? { packageNames: new Set(), findings }
-      : { findings };
-  }
-
-  const parsed = parseStoryModule(`(${source})`, filePath);
-  const manifest = moduleBody(parsed?.ast)[0]?.expression;
-  if (manifest?.type !== 'ObjectExpression') return { findings };
-
-  const sections = new Map(
-    manifest.properties.map((property) => [
-      staticPropertyName(property),
-      property.value,
-    ]),
-  );
+  if (!manifest) return { findings };
+  const { sections, filePath } = manifest;
   const packageNames = new Set();
 
   for (const section of dependencySections) {
@@ -151,22 +159,6 @@ export function readStorybook11Package(projectDir) {
     }
   }
 
-  for (const script of sections.get('scripts')?.properties || []) {
-    if (
-      script.value?.type !== 'StringLiteral' ||
-      !usesNoOpen(script.value.value)
-    )
-      continue;
-    findings.push(
-      makeFinding({
-        id: 'storybook-11-no-open',
-        filePath,
-        line: script.loc.start.line,
-        message: `Remove --no-open from the Storybook dev command in scripts.${staticPropertyName(script)}. Browser launch is opt-in in Storybook 11.`,
-        docs: `${migrationDocs}#storybook-dev-no-longer-opens-a-browser-by-default`,
-      }),
-    );
-  }
-
+  findings.push(...auditNoOpenScripts(manifest));
   return { packageNames, findings };
 }

@@ -274,6 +274,7 @@
     "postcss-selector-parser": "^7.2.1",
     "postcss-value-parser": "^4.2.0",
     "sass": "^1.109.0",
+    "semver": "^7.8.6",
     "storybook": "11.1.0",
     "stylelint": "^18.2.0",
     "stylelint-config-standard-scss": "^18.0.0",
