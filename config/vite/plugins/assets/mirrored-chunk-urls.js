@@ -154,7 +154,13 @@ export function mirroredChunkUrls({ projectDir, isMirrored }) {
 
           const edit = new MagicString(chunk.code);
           for (const specifier of moduleSpecifiers(this.parse(chunk.code))) {
-            const replacement = rewrites.get(specifier.value);
+            // Minification can emit a literal dynamic import with backticks.
+            let path = specifier.value;
+            if (specifier.type === 'TemplateLiteral') {
+              if (specifier.expressions.length) continue;
+              path = specifier.quasis[0].value.cooked;
+            }
+            const replacement = rewrites.get(path);
             if (replacement) {
               edit.overwrite(
                 specifier.start,
