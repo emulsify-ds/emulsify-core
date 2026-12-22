@@ -28,6 +28,13 @@ tarball, rejects source-checkout resolution, and proves that
 Core's own `emulsify-audit` and `emulsify-audit-twig-stories` package
 executables remain separate commands with separate responsibilities.
 
+Core pins `@vituum/vite-plugin-twig` to **2.0.1**. The
+[Twig adapter](../config/vite/plugins/twig/vituum-patch.js) depends on
+Vituum's plugin names and build hooks. It removes the bundle plugin and
+page-entry hooks while keeping Twig rendering, middleware and reload behavior.
+Verify that contract against a new version before changing the exact pin
+and its [regression test](../config/consumer-contract.test.js).
+
 ## What To Declare In A Project
 
 A project using Core's shared tooling under npm needs these entries in its

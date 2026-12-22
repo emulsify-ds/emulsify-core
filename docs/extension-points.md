@@ -270,14 +270,14 @@ export a complete Storybook theme instead. See the
 
 ## Storybook Preview Overrides
 
-Projects can provide `config/emulsify-core/storybook/preview.js` to override or extend Storybook preview parameters. Missing override files are ignored. Default a11y parameters remain in place unless explicitly overridden.
+Projects can provide `config/emulsify-core/storybook/preview.js` to override or extend Storybook preview parameters. Missing override files are ignored. Storybook passes `a11y.config` to `axe.configure`. The example changes the application name in axe help URLs and keeps Core's enabled rules.
 
 ```js
 export const parameters = {
   layout: 'centered',
   a11y: {
     config: {
-      detailedReport: false,
+      branding: 'design-system',
     },
   },
 };

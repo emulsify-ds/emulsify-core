@@ -112,7 +112,7 @@ downloaded. (source: [release-fixtures.js:756–782, 844–872](../../scripts/re
 - Ordinary `feat` commits select a minor version. `fix` and `perf` select a
   patch. A recognized incompatibility note selects a major. The analyzer
   matches the custom rules first, then the defaults. The note keywords
-  include `BREAKING`, so a line starting with that word in a prospective
+  are case-sensitive. An uppercase `BREAKING:` line in a prospective
   merge message can trigger a major. (source:
   [release-analysis.cjs:5–17, 57–65](../../config/release-analysis.cjs),
   `node_modules/@semantic-release/commit-analyzer/lib/default-release-rules.js`)

@@ -230,7 +230,6 @@
     "version:develop": "npm run check-node-version && node scripts/bump-version-from-commits.js",
     "storybook": "npm run check-node-version && NODE_OPTIONS=--no-deprecation storybook dev -p 6006 --exact-port",
     "storybook-build": "npm run check-node-version && storybook build -o .out",
-    "storybook-deploy": "npm run check-node-version && storybook-to-ghpages -o .out",
     "test": "npm run check-node-version && jest --coverage  --config ./config/jest.config.js",
     "twatch": "npm run check-node-version && jest --no-coverage --watch --verbose"
   },
@@ -248,7 +247,7 @@
     "@storybook/addon-themes": "11.1.0",
     "@storybook/react": "11.1.0",
     "@storybook/react-vite": "11.1.0",
-    "@vituum/vite-plugin-twig": "^2.0.1",
+    "@vituum/vite-plugin-twig": "2.0.1",
     "autoprefixer": "^10.7.1",
     "axe-core": "^4.14.1",
     "babel-preset-minify": "^0.5.2",

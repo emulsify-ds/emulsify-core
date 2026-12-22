@@ -26,7 +26,8 @@ export function createEmulsifyTheme({
     textMutedColor: '#ccecfa',
     textInverseColor: '#00202e',
     colorPrimary: '#ffa705',
-    colorSecondary: '#009fe4',
+    // Storybook uses this behind white action labels. Manager CSS separates link ink.
+    colorSecondary: '#005f89',
     barBg: '#00202e',
     barTextColor: '#ccecfa',
     barHoverColor: '#ffffff',

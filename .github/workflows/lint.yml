@@ -4,7 +4,7 @@ on:
   push:
     branches: [develop, main]
   pull_request:
-    branches: [4.x, develop, main]
+    branches: [4.x, develop, main, codex/release-5.0.0]
 
 # Supersede runs for the same PR; each integration push has its own group.
 # Unique push groups also prevent replacement of pending integration runs.
@@ -38,7 +38,7 @@ jobs:
         run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - name: Plan release evidence
         continue-on-error: true
-        run: node scripts/release-evidence.js init install lint test storybook-build
+        run: node scripts/release-evidence.js init install lint test storybook-build storybook-manager
       - name: Install
         # npm ci keeps release-readiness checks locked to package-lock.json.
         run: node scripts/release-evidence.js run install -- npm ci
@@ -48,6 +48,8 @@ jobs:
         run: node scripts/release-evidence.js run test --jest -- npm test
       - name: Storybook build
         run: node scripts/release-evidence.js run storybook-build -- npm run storybook-build
+      - name: Check Storybook manager accessibility
+        run: node scripts/release-evidence.js run storybook-manager -- node scripts/test-storybook-manager.js
       - name: Finalize release evidence
         id: evidence-finalize
         if: always()

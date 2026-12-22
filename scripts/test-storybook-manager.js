@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import axe from 'axe-core';
 import { launch } from 'puppeteer';
 import { preview } from 'vite';
+import theme from '../.storybook/emulsifyTheme.js';
 import { recordBrowserEvidence } from './lib/release-evidence.js';
 
 const managerCss = readFileSync('.storybook/manager-head.css', 'utf8').trim();
@@ -119,7 +120,7 @@ async function checkRules(page) {
   }
 }
 
-async function inspect(page) {
+async function settle(page) {
   // Let the manager finish focus, hover, and mobile drawer transitions.
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -130,20 +131,77 @@ async function inspect(page) {
     await Promise.allSettled(finite.map((a) => a.finished));
   });
   await checkRules(page);
+}
+
+async function inspect(page) {
+  await settle(page);
   for (const problem of await page.evaluate(smallTargets))
     failures.add(problem);
-  const violations = await page.evaluate(async () => {
+  await checkAxe(page, ['color-contrast', 'target-size']);
+}
+
+async function checkAxe(page, checks) {
+  const violations = await page.evaluate(async (values) => {
     const { violations: results } = await window.axe.run(document, {
       iframes: false,
-      runOnly: { type: 'rule', values: ['color-contrast', 'target-size'] },
+      runOnly: { type: 'rule', values },
     });
     return results.flatMap(({ id, nodes }) =>
       nodes.map(
         ({ target, failureSummary }) => `${id} ${target}: ${failureSummary}`,
       ),
     );
-  });
+  }, checks);
   for (const problem of violations) failures.add(problem);
+}
+
+async function checkManagerContrast(page) {
+  await page.click('[aria-label="Settings"]');
+  await page.waitForSelector('#list-item-S', { visible: true });
+  await settle(page);
+  // axe can miss the Settings popover. Check its enabled toggles directly
+  // and the white-on-secondary action in Controls' optional JSON editor.
+  const pairs = await page.evaluate(({ appBg, colorSecondary }) => {
+    const { Color, getContrast } = window.axe.commons.color;
+    const contrast = (fg, bg) =>
+      getContrast(new Color().parseString(bg), new Color().parseString(fg));
+    const results = { 'Controls Save': contrast('#fff', colorSecondary) };
+    for (const id of ['list-item-S', 'list-item-T', 'list-item-A']) {
+      const toggle = document.getElementById(id);
+      results[toggle.innerText.split('\n')[0]] = contrast(
+        getComputedStyle(toggle).color,
+        appBg,
+      );
+    }
+    return results;
+  }, theme);
+  for (const [label, ratio] of Object.entries(pairs)) {
+    if (ratio < 4.5)
+      failures.add(`${label} contrast ${ratio.toFixed(2)}:1 is below 4.5:1`);
+  }
+  await page.keyboard.press('Escape');
+
+  await page.click('[data-key="storybook/interactions/panel"]');
+  const docs = '[role="tabpanel"] a[href*="play-function"]';
+  await page.waitForSelector(docs, { visible: true });
+  await settle(page);
+  await checkAxe(page, ['color-contrast']);
+  await page.hover(docs);
+  await settle(page);
+  await checkAxe(page, ['color-contrast']);
+
+  await page.click('[data-key="storybook/a11y/panel"]');
+  // Expand a passing rule so this check never depends on a story failing axe.
+  await page.waitForSelector('[data-key="passes"]', { visible: true });
+  await page.click('[data-key="passes"]');
+  const details = 'button[aria-controls^="details:passes."]';
+  await page.waitForSelector(details, { visible: true });
+  await page.click(details);
+  await page.waitForSelector('[id^="details:"] a[href]', { visible: true });
+  await page.hover('[aria-expanded="true"][aria-controls^="details:"]');
+  await settle(page);
+  await checkAxe(page, ['color-contrast']);
+  await page.click(controls);
 }
 
 function appearance(row) {
@@ -250,6 +308,7 @@ async function checkViewport(browser, url, width, height) {
     await page.hover('[aria-label="Reload story"]');
     await inspect(page);
     await page.click(grid);
+    await checkManagerContrast(page);
   }
   await checkSidebar(page);
   await page.close();

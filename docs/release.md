@@ -133,13 +133,15 @@ publish are never pull-request checks.
 
 ### Jobs CI Runs
 
-The read-only [`lint.yml` workflow](../.github/workflows/lint.yml) defines the
-six groups below. Update this list when that workflow changes its jobs or
-matrix.
+The read-only [`lint.yml` workflow](../.github/workflows/lint.yml) runs on
+pull requests into `4.x`, `develop`, `main` and `codex/release-5.0.0`, and
+on pushes to `develop` and `main`. Update this list when the workflow
+changes its jobs or matrix.
 
 - `release-readiness` runs lint, unit tests including the package export and
-  content assertions, and the repository Storybook build at both supported CI
-  Node versions.
+  content assertions, the repository Storybook build and its
+  [manager accessibility check](accessibility.md#storybook-manager-check)
+  in Chrome at both supported CI Node versions.
 - `fixture-builds` runs each release fixture in its own matrix job.
 - `package-readiness` computes the dry-run package manifest and tests the
   tarball in a clean temporary consumer. On pull requests into `main`, this
@@ -371,8 +373,12 @@ feat(release): prepare 4.3.0
 
 Use `fix(release): ...` for a patch and `feat(release)!: prepare 5.0.0` for a
 major. Breaking releases must retain an explicit `BREAKING CHANGE:` footer in
-the commit history through the established merge-commit strategy. CI rejects
-a `main` pull request when its title produces no release or when the
+the commit history through the established merge-commit strategy. The shared
+parser recognizes `BREAKING CHANGE:`, `BREAKING CHANGES:` and `BREAKING:` only
+in uppercase, optionally preceded by `* `. A sentence such as
+`Breaking changes: none` in a commit body does not raise the release type.
+
+CI rejects a `main` pull request when its title produces no release or when the
 prospective squash history changes the full range's calculated release type.
 
 ## Validated Main Publication
