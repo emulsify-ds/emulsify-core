@@ -251,6 +251,16 @@ export function mirrorComponentsToRoot({
   let outDir = 'dist';
   let watching = Boolean(developmentBuild);
   let ownsOutput = true;
+
+  // A link to dist/components makes the staged file its own destination.
+  function checkMirrorRoot() {
+    const root = join(projectDir, 'components');
+    if (!lstatSync(root, { throwIfNoEntry: false })?.isSymbolicLink()) return;
+    throw new Error(
+      'Drupal SDC output needs a real ./components directory. Replace the ./components symlink before building.',
+    );
+  }
+
   return {
     name: 'emulsify-mirror-components-to-root',
     apply: 'build',
@@ -261,7 +271,9 @@ export function mirrorComponentsToRoot({
       ownsOutput = !isStorybookOutput(cfg);
     },
     buildStart() {
-      if (!ownsOutput || !overlappingSourceRoot) return;
+      if (!ownsOutput) return;
+      if (enabled) checkMirrorRoot();
+      if (!overlappingSourceRoot) return;
       const root = toPosixPath(relative(projectDir, overlappingSourceRoot));
       this.warn(
         `Source root "./${root}" overlaps ./components. Keeping split output. Complete Drupal SDC directories need component sources outside ./components, for example in src/components.`,
@@ -269,6 +281,8 @@ export function mirrorComponentsToRoot({
     },
     writeBundle() {
       if (!enabled || !ownsOutput) return;
+      // The destination can change while Vite builds, especially in watch mode.
+      checkMirrorRoot();
       const markerFile = join(outDir, MIRROR_STATE_FILE);
       warnOnInterruptedMirror(markerFile);
 

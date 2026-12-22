@@ -16,10 +16,10 @@ export default {
       },
     ],
   },
-  // The audit imports Babel's parser. The public Storybook entry imports the
-  // theme factory and its browser chunks. Both ship ESM to these CommonJS tests.
+  // Transform ESM from the audit parser, mirrored chunk rewriter and public
+  // Storybook theme entry for this CommonJS test environment.
   transformIgnorePatterns: [
-    '[/\\\\]node_modules[/\\\\](?!@babel[/\\\\]parser[/\\\\]|storybook[/\\\\]dist[/\\\\])',
+    '[/\\\\]node_modules[/\\\\](?!magic-string[/\\\\]|@babel[/\\\\]parser[/\\\\]|storybook[/\\\\]dist[/\\\\])',
   ],
   moduleNameMapper: {
     // Keep Jest mappings limited to virtual modules still used by Storybook.

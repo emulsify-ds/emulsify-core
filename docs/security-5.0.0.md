@@ -1,6 +1,16 @@
 # 5.0.0 Dependency Security Review
 
-## December 22, 2026 audit
+## Release candidate on December 22, 2026
+
+After the dependency refresh and compatibility fixes, the clean candidate
+`4848506` used Node.js 26.15.1 and npm 12.2.3. The Core lockfile had 21
+moderate entries with dev dependencies omitted. The full audit had 32
+moderate and four high entries. Both fresh consumer audits reported 22
+moderate entries, zero high and zero critical. The four existing exceptions
+still apply. The [verification record](releases/5.0.0-verification.md)
+identifies the package and the remaining release decisions.
+
+## Earlier December 22 lockfile review
 
 With Node.js 26.15.0 and npm 12.2.3, the lockfile update cleared both high
 entries in Core. **Four moderate advisories remain** in Core and the packed
@@ -39,9 +49,8 @@ dependencies. Both the [full audit](security/5.0.0/consumer-audit.json) and
 
 The [assessment](security/5.0.0/assessment.json) records the clean source
 commit, runtime versions, tarball integrity and SHA-256 of the
-[consumer lockfile](security/5.0.0/consumer-package-lock.json). The tarball
-from that commit and the one packed after the lockfile update have identical
-bytes. [npm only applies overrides from the root project](https://docs.npmjs.com/cli/v12/configuring-npm/package-json/#overrides),
+[consumer lockfile](security/5.0.0/consumer-package-lock.json). The current evidence supersedes the
+[earlier lockfile-only assessment](https://github.com/emulsify-ds/emulsify-core/blob/903a23fc82a531ad0d59ba4436e4285e502009c2/docs/security/5.0.0/assessment.json). [npm only applies overrides from the root project](https://docs.npmjs.com/cli/v12/configuring-npm/package-json/#overrides),
 so an override in Core would leave consumer installs unchanged.
 
 This review covers the default toolchain in a project that controls its
@@ -53,8 +62,9 @@ theme lockfiles can also produce different audit results.
 
 ## Contributor tooling
 
-Including dev dependencies, `npm audit` reported 33 moderate and four high
-package entries. All four high entries belong to `npm@12.2.3` and its
+Including dev dependencies, `npm audit` reported 33 moderate entries
+before the dependency refresh and 32 afterwards. The four high entries
+remained. All four high entries belong to `npm@12.2.3` and its
 bundled dependencies, including `init-package-json` →
 [`promzard@4.0.0`](https://github.com/advisories/GHSA-fc4x-77cm-c82f)
 and [`tar@7.5.22`](https://github.com/advisories/GHSA-9239-v992-p74f).

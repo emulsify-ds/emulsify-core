@@ -155,7 +155,7 @@
     "@jest/environment-jsdom-abstract": "Supplies the Jest base environment used by Core's exported jsdom environment for Whisk test, coverage, and twatch.",
     "jsdom": "Supplies jsdom 31 to Core's exported Jest environment for Whisk test, coverage, and twatch.",
     "@babel/core": "Kept because Core's Jest and legacy Babel paths require Babel core.",
-    "@babel/preset-env": "Kept because Core's Jest transform uses the env preset for Whisk tests.",
+    "@babel/preset-env": "Kept for projects using Core's Babel Jest transform. Whisk runs Jest with native ES modules.",
     "babel-preset-minify": "Kept because Core ships a Babel minify config for generated-theme build tooling.",
     "open-cli": "Kept because Whisk coverage opens the generated coverage report through the hoisted open-cli binary.",
     "pa11y": "Kept because Whisk a11y runs Core's accessibility script, which imports Pa11y.",

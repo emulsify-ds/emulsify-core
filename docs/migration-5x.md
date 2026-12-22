@@ -1,164 +1,356 @@
 # Upgrade from Emulsify Core 4.x to 5.x
 
-Use these steps when evaluating the 5.0 draft in a generated theme or an existing project. For projects still on Core 3, follow the [4.x migration](migration-4x.md) first. The 5.0 draft still uses the existing release automation to assign the final package version.
+If you use Core 3, follow the [4.x migration](migration-4x.md) first. The
+examples below compare Core 4.6.1 with 5.0. Keep a copy of the last successful
+build's file list and Storybook `index.json` so you can check deployed paths
+and story IDs after the upgrade.
+
+## Before you upgrade
+
+While the project still uses Core 4.6 and Storybook 10, run the
+[Storybook 11 readiness checks](audit.md#storybook-11-readiness) from the
+project root. Save the findings and review the proposed edits.
+
+```sh
+npx --no-install emulsify-audit --storybook-11 --json
+npx --no-install emulsify-audit --storybook-11 --fix --dry-run
+```
+
+Set any starting argument values you want to keep in `args` before removing
+deprecated defaults. Apply the Storybook 11 configuration changes below when
+you upgrade Core.
 
 ## Upgrade the runtime
 
-**Projects on Node.js 22 or 24 must upgrade to Node.js 26.13.0 or later.**
-Core 5 uses the [same minimum](release-5.0.0-plan.md#node-26-floor) for
-projects, development and release tooling because the release tools require
-26.13.0. A default npm install may only warn on older versions, but an
-engine-strict install rejects them.
+**Projects on Node.js 22 or 24 must move to Node.js 26.13.0 or later.**
+Core uses the [same minimum](release-5.0.0-plan.md#node-26-floor) for projects,
+development and releases because its release tools require 26.13.0. An npm
+engine warning on an older runtime becomes an install error with `engine-strict`.
 
-Use a patched Node 26 LTS release locally, in containers, in CI and wherever
-you build Storybook. Core contributors use the exact Node and npm versions
-in `.nvmrc` and `package.json`.
+Update your project's `package.json` and select a patched Node 26 LTS release
+in local version managers, containers, CI and Storybook hosting. Core
+contributors use the pins in Core's `.nvmrc` and `packageManager`.
 
-Update Core and regenerate the consuming project's npm lockfile. Match any
-Storybook packages the project manages directly to Core's exact Storybook
-patch. The React/Vite framework needs TypeScript in JavaScript projects too.
-Core supplies TypeScript 6.0 for the supported Storybook lint and server docgen
-paths. Align any directly managed TypeScript dependency when using those tools.
+```diff
+-  "engines": { "node": ">=24.13.0" },
++  "engines": { "node": ">=26.13.0" },
+```
 
-If you use npm 12, the consuming project's install-script approvals govern its dependencies. Core's own approvals apply to the Core checkout. For Pa11y and browser checks, provision Chrome and set `PUPPETEER_EXECUTABLE_PATH`, or approve the relevant browser installer in the consuming project. [npm install-script configuration](https://docs.npmjs.com/using-npm/config/#allow-scripts)
+For a prerelease check, install the candidate tarball in a scratch project.
+After publication, update Core and any directly managed Storybook
+packages together, then run `npm install` to regenerate the project's lockfile.
+
+```diff
+-    "@emulsify/core": "^4.6.1"
++    "@emulsify/core": "^5.0.0"
+```
+
+With npm 12, the consuming project's [install-script approvals](https://docs.npmjs.com/using-npm/config/#allow-scripts)
+govern its dependencies. Core's own approvals apply only to its checkout.
+For Pa11y and browser checks, provision Chrome and set
+`PUPPETEER_EXECUTABLE_PATH` or approve the browser installer in your project.
 
 ## Drop duplicate tooling dependencies
 
-Projects using Core's shared tooling can remove direct declarations for the
-packages Core provides. Review [what to declare in a project](dependency-contract.md#what-to-declare-in-a-project)
-for the packages your project needs to keep, including the optional Docs pair.
-Regenerate the npm lockfile and rerun your build, Storybook, and test scripts
-after editing `package.json`.
+Core's shared ESLint configuration now counts both the project and Core
+when checking imports. For example, a project can remove a duplicate
+`js-yaml` declaration and keep `import { load } from 'js-yaml'`. Check
+[what to declare in a project](dependency-contract.md#what-to-declare-in-a-project)
+before pruning. Keep packages your code uses that Core does not supply.
+Projects importing React should declare `react` and `react-dom` together on
+major 18 or 19.
+
+Core supplies TypeScript 6.0 for React/Vite, including JavaScript projects.
+[Storybook 11.1](https://github.com/storybookjs/storybook/releases/tag/v11.1.0)
+supports React docgen on TypeScript 7.1, but Core's ESLint stack still
+requires a version below 6.1. Align any direct TypeScript dependency with
+Core's `~6.0.3` range.
+
+Core handles Sass glob imports itself. Existing stylesheet globs keep working.
+If you import `@mlnop/vite-plugin-sass-glob-import` in a custom Vite config,
+remove the redundant plugin or declare it in your own project.
 
 ## Reading npm audit in an Emulsify project
 
-Run `npm audit` to include development dependencies. Compare it with
-`npm audit --omit=dev` to see what remains in the production dependency tree.
-When you list Core in `dependencies`, npm counts its build and test tools there
-even if your site serves only compiled CSS and JavaScript. Use
-`npm explain <package>` (for example, `npm explain glob`) to trace each
-installed version to the package that requested it.
+Compare `npm audit` with `npm audit --omit=dev`. If you list Core in
+`dependencies`, npm counts its build and test tools in the production tree
+even when your site serves only compiled assets. Use `npm explain glob` or
+`npm explain <package>` to trace the installed version to its parent.
 
 Review proposed changes before running [`npm audit fix --force`](https://docs.npmjs.com/cli/v12/commands/npm-audit/).
-It can go outside your declared ranges and downgrade a tool to an older
-release with a different dependency tree. A project-wide [npm override](https://docs.npmjs.com/cli/v12/configuring-npm/package-json/#overrides)
-such as `"glob": "^13.0.6"` also replaces Core's own `glob` 15 dependency
-with an unsupported major. Check the [Core 5 consumer review](security-5.0.0.md)
-and update the packages that introduce affected versions when compatible
-releases are available.
+It can downgrade a tool outside its declared range. A project-wide
+[npm override](https://docs.npmjs.com/cli/v12/configuring-npm/package-json/#overrides)
+such as `"glob": "^13.0.6"` would also replace Core's `glob` 15 with an
+unsupported major. Check the [Core 5 consumer review](security-5.0.0.md)
+and update the affected parent packages when compatible releases are available.
 
 ## Update your Jest environment
 
-Core now provides a Jest environment backed by jsdom 31 and drops its
-dependency on `jest-environment-jsdom`. If your Jest configuration sets `testEnvironment` to `jsdom` or `jest-environment-jsdom`,
-point it to Core's new environment. For Whisk themes, edit
-`config/jest.config.js` and keep your other Jest settings.
+Core replaces `jest-environment-jsdom` and its jsdom 26 dependency with a
+Core environment backed by jsdom 31. Change either `'jsdom'` or
+`'jest-environment-jsdom'` in your Jest config. In Whisk themes, edit
+`config/jest.config.js`.
 
 ```diff
 -  testEnvironment: 'jsdom',
 +  testEnvironment: '@emulsify/core/jest-environment-jsdom',
 ```
 
-After installing Core 5, preview the audit's changes from your project root,
-then apply them.
+After installing Core 5, preview **all** proposed audit fixes before applying
+them. The audit can rewrite either old string literal. Update computed values
+manually.
 
 ```sh
 npx --no-install emulsify-audit --fix --dry-run
 npx --no-install emulsify-audit --fix
 ```
 
-The audit rewrites either old value when it appears as a literal in the Jest
-configuration. Update computed settings manually. If your project declared
-`jest-environment-jsdom` solely for this setting, remove that dependency and
-regenerate the lockfile. Rerun your Jest suite to verify the updated
-configuration and DOM behavior.
+Remove `jest-environment-jsdom` if you declared it solely for this setting.
+Rerun your tests, including assertions that rely on DOM behavior.
 
 ## Prepare Storybook projects
 
-Run the readiness audit with Core 4.6 before upgrading. See the [readiness findings](audit.md#storybook-11-readiness) for what the scan checks.
+Match directly managed Storybook packages to Core's exact Storybook 11
+version. If you use [Docs](dependency-contract.md#optional-storybook-docs),
+replace a standalone `@storybook/addon-docs` dependency with this pair to
+avoid installing a second copy of Storybook.
 
 ```sh
-npx --no-install emulsify-audit --storybook-11 --json
+storybook_version=$(node -p "require('@emulsify/core/package.json').dependencies.storybook")
+npm install --save-dev --save-exact "storybook@$storybook_version" "@storybook/addon-docs@$storybook_version"
 ```
 
-- Remove `--no-open` from `storybook dev` scripts. Storybook 11 leaves the browser closed by default.
-- Move toolbar defaults from `globalTypes.<name>.defaultValue` to `initialGlobals` in the project preview override. Put the starting viewport in `initialGlobals.viewport.value` and use Storybook's built-in viewport.
-- Move `parameters.options.storySort` to main's `storySorts` and `parameters.componentSubtitle` to `parameters.docs.subtitle` where used. Set story argument defaults in `args` and migrate CSF2 story annotations to CSF3.
-- Check third-party addons for Storybook 11 support. Exercise custom manager CSS and controls in a current supported browser. Check docgen, links, themes, and accessibility rules in the actual stories that use them. [Upstream migration guide](https://github.com/storybookjs/storybook/blob/v11.0.5/MIGRATION.md#from-version-10x-to-1100)
+### Scripts and project overrides
 
-For example, keep toolbar choices in `globalTypes` and export their initial values separately from `config/emulsify-core/storybook/preview.js`.
+Storybook 11 leaves the browser closed by default. Keep the existing config
+directory and port when updating the script in `package.json`.
+
+```diff
+-  "storybook": "storybook dev -c node_modules/@emulsify/core/.storybook -p 6006 --no-open"
++  "storybook": "storybook dev -c node_modules/@emulsify/core/.storybook -p 6006"
+```
+
+Use Storybook's built-in viewport. Remove `@storybook/addon-viewport` from
+the addon list and use `storybook/viewport` for viewport presets. In
+`config/emulsify-core/storybook/preview.js`, keep the toolbar choices and move
+the starting values into `initialGlobals`. Use named exports so Core recognizes
+the preview annotations.
+
+```diff
+ export const globalTypes = {
+-  theme: { defaultValue: 'light', toolbar: { items: ['light', 'dark'] } },
++  theme: { toolbar: { items: ['light', 'dark'] } },
+ };
+-export const parameters = {
+-  viewport: { defaultViewport: 'mobile1' },
+-  options: { storySort: { order: ['Intro', 'Components'] } },
++export const initialGlobals = {
++  theme: 'light',
++  viewport: { value: 'mobile1', isRotated: false },
+ };
+```
+
+Move the removed sort order into the default export of
+[`config/emulsify-core/storybook/main.js`](extension-points.md#storybook-main-overrides-and-addons).
+Keep any other parameters and addon registrations in their original files.
 
 ```js
-export const globalTypes = {
-  theme: { toolbar: { items: ['light', 'dark'] } },
-};
-
-export const initialGlobals = {
-  theme: 'light',
-  viewport: { value: 'mobile1', isRotated: false },
+export default {
+  storySorts: [{ order: ['Intro', 'Components'] }],
 };
 ```
 
-Run your normal build and Storybook scripts, verify existing story IDs and controls, and repeat the audit. See [Storybook overrides](extension-points.md#storybook-main-overrides-and-addons) and [skins](skins.md) for the project-provided skin toolbar.
+### Stories, controls and addons
+
+Keep controls in `argTypes` and starting values in `args`. Convert CSF2
+annotations to CSF3 objects and put the Docs subtitle under `docs`.
+
+```diff
+ export default {
+   title: 'Components/Card',
+-  argTypes: { label: { control: 'text', defaultValue: 'Read more' } },
+-  parameters: { componentSubtitle: 'Content teaser' },
++  argTypes: { label: { control: 'text' } },
++  args: { label: 'Read more' },
++  parameters: { docs: { subtitle: 'Content teaser' } },
+ };
+-export const Basic = Template.bind({});
+-Basic.story = { name: 'Simple card' };
++export const Basic = { render: Template, name: 'Simple card' };
+```
+
+Import `LinkTo` as the default export of `@storybook/addon-links/react`
+and `linkTo` as a named export of `@storybook/addon-links`. Review custom
+decorators and addons against the [Storybook 11 migration guide](https://github.com/storybookjs/storybook/blob/v11.1.0/MIGRATION.md#from-version-10x-to-1100).
+
+| Before                                                | After                                                                                                                                 |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `context.kind` and `context.story`                    | `context.title` and `context.name`                                                                                                    |
+| `context.argTypes`                                    | Read the component or story's declared `argTypes`.                                                                                    |
+| `<LinkTo kind="Card" story="Basic">Open</LinkTo>`     | `<LinkTo title="Card" name="Basic">Open</LinkTo>`                                                                                     |
+| `linkTo({ kind: 'Card', story: 'Basic' })`            | `linkTo('Card', 'Basic')`                                                                                                             |
+| `useThemeParameters()`                                | `context.parameters.themes`                                                                                                           |
+| `import { global } from '@storybook/global'`          | Use `globalThis` directly.                                                                                                            |
+| React props described only by `propTypes`             | Add JSDoc or TypeScript prop types for server docgen, or set `features.docgenServer` to `false` in main to retain builder extraction. |
+| Imports from undeclared `@testing-library/*` packages | Declare the packages you import in the project.                                                                                       |
+| `@storybook/test-runner`                              | Migrate interaction checks to a supported runner such as the Storybook Vitest addon for Vite.                                         |
+| `// @flow` and Flow types                             | Convert to JavaScript or TypeScript and remove the pragma.                                                                            |
+
+Review removed feature flags and vision simulations in the
+[readiness findings](audit.md#storybook-11-readiness). For example, remove
+`features.legacyDecoratorFileOrder` and check decorator order. Remove
+`globals: { vision: 'protanomaly' }` or choose a supported simulation such as
+`'protanopia'` if that fits the test. These simulate different conditions.
 
 ## Simplify Storybook branding
 
-If you copied the manager palette to change the project title, logo or
-link, replace it with [`createEmulsifyTheme()`](storybook.md#use-your-project-brand)
-in `config/emulsify-core/storybook/theme.js`. Remove any duplicated manager
-styles from `manager-head.html`. Existing complete themes still work without
-changes.
+Existing complete themes still work. To keep only a custom title and logo,
+replace a copied manager palette in `config/emulsify-core/storybook/theme.js`
+with [`createEmulsifyTheme()`](storybook.md#use-your-project-brand).
+Remove any duplicated manager styles from `manager-head.html`.
+
+```js
+import { createEmulsifyTheme } from '@emulsify/core/storybook';
+
+export default createEmulsifyTheme({
+  brandTitle: 'Design library',
+  brandImage: './assets/images/logo.svg',
+});
+```
 
 ## Place skin modules beside slots
 
-Existing skin packages still work. To move a module beside its slot, put it
-in `skins/<skin>/` under the slot's directory and update the module's
-relative Sass imports. Keep the skin's `skin.json`, shared Sass, tokens
-and assets in the package. Keep one copy of each module for a given skin
-and slot. See [where skin modules live](skins.md#where-skin-modules-live).
+Existing skin packages still work. Optionally move a module such as
+`src/skins/dawn/components/card/_card-skin.scss` to
+`src/components/card/skins/dawn/_card-skin.scss` and update its relative Sass
+imports. Keep `skin.json`, shared Sass, tokens and assets in the package.
+For each skin in the inheritance chain, Core checks beside the slot and
+then in the package. Two copies for the same skin and slot fail the build.
+Core skips installed skin directories during ordinary entry and copy
+discovery. Move standalone entry points out of these directories or load
+their styles through a slot.
+See [where skin modules live](skins.md#where-skin-modules-live).
 
 ## Update library paths
 
-For non-component structure roots, change library references from
-`dist/css/<path>/` and `dist/js/<path>/` to `dist/<root>/` plus the path
-inside the root. With fallback discovery, `src/foundation/type.scss` now
-builds to `dist/foundation/type.css` instead of `dist/global/foundation/css/type.css`.
+Update application libraries, deploy scripts and any links to compiled files.
+Each global root now emits scripts and styles beside its copied files under
+`dist/<root>/`. The name comes from `variant.structureImplementations` or
+the discovered directory. For a root at `src/foundation/` named `foundation`,
+check the following references.
 
-Storybook styles and scripts now build under `dist/storybook/<root>/`. Mark
-Storybook-only roots with `"storybook": true` or select files with an array
-of [root-relative globs](project-structure.md#variantstructureimplementations).
-Remove any steps that copy MDX into the application. Core no longer copies
-`.mdx` files from any root.
+| File and configuration                   | Core 4.6.1                                  | Core 5                                  |
+| ---------------------------------------- | ------------------------------------------- | --------------------------------------- |
+| `type.scss`, declared root               | `dist/css/src/foundation/type.css`          | `dist/foundation/type.css`              |
+| `type.js`, declared root                 | `dist/js/src/foundation/type.js`            | `dist/foundation/type.js`               |
+| `type.scss`, discovered root without SDC | `dist/global/foundation/css/type.css`       | `dist/foundation/type.css`              |
+| `type.twig`, discovered root             | `dist/global/foundation/type.twig`          | `dist/foundation/type.twig`             |
+| `sb-type.scss`, declared root            | `dist/storybook/src/foundation/sb-type.css` | `dist/storybook/foundation/sb-type.css` |
+| `sb-type.js`, declared root              | `dist/js/src/foundation/sb-type.js`         | `dist/storybook/foundation/sb-type.js`  |
+| `guide.mdx`, declared root               | `dist/foundation/guide.mdx`                 | Read from source only                   |
+
+For split output, a declared `components` root keeps `dist/css/<path>/`
+and `dist/js/<path>/`. Discovered components keep their `css/` and `js/`
+directories under `dist/components/<path>/`. See the
+[output path matrix](project-structure.md#output-path-matrix).
+
+### Separate Storybook files
+
+Files with `sb-` or `cl-` names belong to Storybook. Rename any prefixed file
+that your application needs. Remove steps that copy `.mdx` into the application.
+Core skips MDX in every root.
+
+To exclude additional files, add `storybook` to the corresponding entries
+under [`variant.structureImplementations`](project-structure.md#variantstructureimplementations)
+in `project.emulsify.json`. Use `true` for a whole root or globs relative to
+that root for selected files.
+
+```diff
+-  { "name": "components", "directory": "./src/components/" },
+-  { "name": "gallery", "directory": "./src/gallery/" }
++  { "name": "components", "directory": "./src/components/", "storybook": ["inventory.json", "**/demos/**"] },
++  { "name": "gallery", "directory": "./src/gallery/", "storybook": true }
+```
+
+Here `src/gallery/grid.js` builds to `dist/storybook/gallery/grid.js`.
+Core skips copying the inventory, demo templates and other Storybook-only
+static files. [Storybook reads them from source](storybook.md#storybook-only-output).
+Check application Twig includes yourself. The build does not flag references
+to templates excluded from application output.
 
 ## Check Drupal SDC output
 
-Drupal SDC builds stage component files under `dist/components/` and finish
-with the component files under root `./components/`. This applies to
-directories with `*.component.yml` in projects with declared structure
-roots. Remove deployment copy steps that assembled those component
-directories from split output.
+With `project.singleDirectoryComponents` enabled and declared roots,
+Core 4.6.1 added complete single-directory components alongside split output.
+Core 5 stages each directory containing a `*.component.yml` in
+`dist/components/` and leaves one complete copy in `./components/`.
 
-If a declared source root is `./components/`, contains it, or sits inside it,
-Core emits one warning and keeps the previous split layout for the whole
-project. To enable mirroring, move authored components to `src/components/`
-and update their structure declaration. Move any other overlapping source
-roots to separate directories. Run the build and update any project-owned
-Drupal libraries that point to the old split component CSS or JS paths. See
-the [output path matrix](project-structure.md#output-path-matrix).
+| References in a project with a declared `components` root | Core 4.6.1 split copy            | Core 5 final location       |
+| --------------------------------------------------------- | -------------------------------- | --------------------------- |
+| Stylesheet                                                | `dist/css/card/card.css`         | `components/card/card.css`  |
+| Script                                                    | `dist/js/card/card.js`           | `components/card/card.js`   |
+| Template                                                  | `dist/components/card/card.twig` | `components/card/card.twig` |
+
+The Drupal mirror requires a real output directory. If `./components`
+is a symlink, for example to `dist/components`, the build stops before
+cleaning the staging area. Back up any authored files, remove the link
+without deleting its target and let Core create a real output directory.
+When renaming or deleting components, check the deployed directory for
+stale files from previous builds.
+
+Point project-owned libraries at the final paths and remove any steps that
+assemble those directories. Deploy `dist/` alongside `components/` for shared
+chunks and assets. Check each component's YAML, Twig, partials and owned
+assets beside its compiled files. Core removes an empty `dist/components/`
+and warns about files left there.
+
+If any declared source or asset root is `./components/`, contains it or sits
+inside it, Core warns once and keeps split output for the whole project.
+To enable mirroring, move the authored files first, then change the root
+from `"directory": "./components/"` to `"directory": "./src/components/"`
+and move any other overlapping roots outside `./components/`.
 
 ## Migrate lint extensions
 
-The shared ESLint 10 config keeps the `import/*` rule IDs. Projects that set `import/ignore` or `import/resolver` in their own flat config should migrate those settings to `import-x/ignore` and `import-x/resolver`. The shared lint configuration uses ESLint's JavaScript parser. If a project overrides it or imports `@babel/eslint-parser` directly, declare a parser that supports the project's own syntax and ESLint version.
+ESLint 10 uses `eslint-plugin-import-x` under the shared `import/*` rule IDs.
+Rename project settings in flat configs and keep your existing rule names.
 
-Stylelint 18 projects using `stylelint-selector-bem-pattern` can replace that plugin entry with `@emulsify/core/stylelint/selector-bem-pattern`. Remove the old plugin dependency if the project declared it directly. Keep your existing `plugin/selector-bem-pattern` rule options.
-
-```json
-{
-  "plugins": ["@emulsify/core/stylelint/selector-bem-pattern"],
-  "rules": {
-    "plugin/selector-bem-pattern": { "preset": "bem" }
-  }
-}
+```diff
+ settings: {
+-  'import/ignore': ['[.]scss$'],
+-  'import/resolver': { node: { extensions: ['.js', '.jsx'] } },
++  'import-x/ignore': ['[.]scss$'],
++  'import-x/resolver': { node: { extensions: ['.js', '.jsx'] } },
+ },
 ```
 
-The BEM rule remains opt-in. The shared `emulsify/structure-skin` rule checks a separate concern and applies to the paths described in the [skins guide](skins.md).
+Core uses ESLint's JavaScript parser. Remove `parser: babelParser` and the
+`@babel/eslint-parser` import for standard JavaScript. If your project uses
+additional syntax, declare and configure a parser that supports it and ESLint 10.
+
+For an opt-in Stylelint 18 BEM check, change the plugin path and remove the
+old dependency. Keep the existing `plugin/selector-bem-pattern` options.
+
+```diff
+-  "plugins": ["stylelint-selector-bem-pattern"],
++  "plugins": ["@emulsify/core/stylelint/selector-bem-pattern"],
+   "rules": {
+     "plugin/selector-bem-pattern": { "preset": "bem" }
+   }
+```
+
+The shared [`emulsify/structure-skin` rule](component-authoring.md#structure-and-skin-partials)
+checks structure and skin partials separately. For example, if
+`_card-structure.scss` sets both `display: grid` and `color: navy`, keep
+`display` there and move `color` to `_card-skin.scss`. Include a reason for
+each rule disable.
+
+## Verify the upgrade
+
+Regenerate the lockfile after your final manifest edits. Test a clean
+`npm ci` and run the project's lint, test, build and Storybook
+scripts. Repeat `npx --no-install emulsify-audit --storybook-11 --json`.
+Compare deployed paths and story IDs with the saved baseline. Check controls,
+links, themes, accessibility, Docs source snippets and keyboard navigation
+in development and the static build using a
+[supported browser](storybook.md) such as Chrome 147 or later.

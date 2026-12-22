@@ -31,7 +31,7 @@ questions, evidence, and next actions; its options are not support commitments.
 | [Working With Coding Agents](coding-agents.md)           | Using installed Emulsify tools safely and adding guidance to a theme or design system.                                         |
 | [Component Inspector](component-inspector.md)            | Listing recognized Twig component templates, exact references, shorthand collisions, and expected output paths.                |
 | [Project Audit](audit.md)                                | Running human or versioned JSON project audits and configuring CI failure thresholds.                                          |
-| [Release Verification](release.md)                       | Running 4.x release checks, tarball smoke tests, and semantic-release dry runs before publishing.                              |
+| [Release Verification](release.md)                       | Running release checks, tarball smoke tests, and semantic-release dry runs before publishing.                                  |
 | [Release Pull Request Review](release-review.md)         | Reviewing large release pull requests by independent API, runtime, consumer, accessibility, and release risks.                 |
 | [Migration To 4.x](migration-4x.md)                      | Upgrading a pre-4.x/Webpack project while preserving existing structures.                                                      |
 | [4.3.0 Release Notes](releases/4.3.0.md)                 | Reviewing the 4.3.0 scope, compatibility changes, public APIs, limitations, and verification evidence.                         |
@@ -40,4 +40,6 @@ questions, evidence, and next actions; its options are not support commitments.
 | [4.5.0 Release Notes](releases/4.5.0.md)                 | Reviewing the optional WCAG preset, completed accessibility reports, corrected Twig audits, and measured resolver improvement. |
 | [4.5.0 Release Assessment](releases/4.5.0-assessment.md) | Checking the exact release boundary, automated evidence, sibling starter availability, and outstanding human decisions.        |
 | [4.5.2 Release Notes](releases/4.5.2.md)                 | Reviewing the production-build banner and compiled-file summary correction.                                                    |
+| [5.0.0 Release Notes](releases/5.0.0.md)                 | Reviewing breaking changes, public imports, upgrades and security in Core 5.                                                   |
+| [5.0.0 Verification](releases/5.0.0-verification.md)     | Checking the two Node targets, package decisions, downstream snapshots and outstanding release work.                           |
 | [4.6.0 Release Notes](releases/4.6.0.md)                 | Reviewing new extension points, Storybook and audit improvements, dependency updates, and upgrade guidance.                    |

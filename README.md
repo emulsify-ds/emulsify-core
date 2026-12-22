@@ -34,9 +34,9 @@ implementation details where they belong.
 
 - Emulsify Core 5 requires Node.js 26.13.0 or later. The release toolchain
   requires this minimum.
-- Contributors use Node.js 26.15.0 from `.nvmrc` and npm 12.2.3 from
+- Contributors use Node.js 26.15.1 from `.nvmrc` and npm 12.2.3 from
   `package.json#packageManager`.
-- Release-readiness CI runs on Node.js 26.13.0 and 26.15.0. Other Core CI and
+- Release-readiness CI runs on Node.js 26.13.0 and 26.15.1. Other Core CI and
   release jobs read `.nvmrc`.
 
 ## Project Evolution

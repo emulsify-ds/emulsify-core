@@ -7,7 +7,7 @@ executable. The timings are elapsed samples, without a time budget. (source: `sw
 
 ## Toolchain
 
-- For Core 5, contributors use Node 26.15.0 from `.nvmrc` and npm 12.2.3 from
+- For Core 5, contributors use Node 26.15.1 from `.nvmrc` and npm 12.2.3 from
   `package.json#packageManager`. CI tests both Node 26.13.0 and the contributor
   pin. npm enforces engines during install. The release verifier invokes the
   script version check as its first step. (source: [`.nvmrc`](../../.nvmrc),
