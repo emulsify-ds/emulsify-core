@@ -34,9 +34,14 @@ Core checks its built manager in both Node jobs of the
 The check exercises the sidebar, search, toolbar and Controls at 1280×800
 and 390×844. It checks that the manager CSS rules match, hover differs from
 selection, keyboard focus is visible and targets are large enough. It runs
-axe's color contrast and target size rules on the manager. The story iframe
-is outside this check. Continue to test project stories and optional Docs
-pages separately, including manual keyboard and visual review.
+axe's color contrast and target size rules on the manager.
+
+At desktop width the check also opens Settings, hovers the Interactions
+help link and expands a passing Accessibility result. It checks the active
+toggle labels and the theme's white-on-blue color pair for the optional
+Controls JSON editor's Save button against a 4.5:1 minimum. The story
+iframe is outside this check. Continue to test project stories and
+optional Docs pages separately, including manual keyboard and visual review.
 
 ## Browser Lifecycle
 

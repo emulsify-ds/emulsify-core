@@ -232,6 +232,33 @@
     border-radius: 4px;
   }
 
+  /* Active menu labels need a light foreground on the blue Settings popover. */
+  :scope li:has(> [id^='list-item-']) {
+    --listbox-item-active-color: var(--colors-emulsify-blue-300);
+  }
+
+  /* Storybook reuses its solid button fill for links, expanded checks and Controls values. */
+  #storybook-panel-root
+    :is(a[href], [data-active] strong, .rejt-name, summary, option:checked) {
+    color: var(--colors-emulsify-blue-300);
+  }
+
+  /* Prevent the default darkened hover text on empty-state and help links. */
+  #storybook-panel-root a[href]:is(:hover, :focus) {
+    color: white;
+    text-decoration: underline;
+  }
+
+  /* The Interactions pass badge has a bright green background. */
+  #storybook-panel-root [aria-label='Story status: Pass'] {
+    color: var(--colors-emulsify-blue-1000);
+  }
+
+  /* Keep comments and attribute values legible in Accessibility code samples. */
+  #storybook-panel-root [id^='details:'] pre {
+    background: var(--colors-emulsify-blue-1000);
+  }
+
   /* Save room for the reset action and all four headings on narrow panels. */
   @media (max-width: 36rem) {
     #storybook-panel-region .docblock-argstable tr:not([title]) > :is(th, td) {
