@@ -6,7 +6,7 @@ Twig story helper, and autonomous custom elements render through a focused
 custom-element adapter.
 
 The Storybook manager requires Chrome 147+, Edge 150+, Firefox 152+, or
-Safari 26.5+. [Storybook browser support](https://github.com/storybookjs/storybook/blob/v11.0.5/MIGRATION.md#raised-browser-support-floors).
+Safari 26.5+. [Storybook browser support](https://github.com/storybookjs/storybook/blob/v11.1.0/MIGRATION.md#raised-browser-support-floors).
 
 ## Manager Theme And Branding
 
@@ -60,7 +60,7 @@ export default create({
 });
 ```
 
-See [Storybook 11.0.5 theming](https://github.com/storybookjs/storybook/blob/v11.0.5/docs/configure/user-interface/theming.mdx) for the full set of theme options.
+See [Storybook 11.1.0 theming](https://github.com/storybookjs/storybook/blob/v11.1.0/docs/configure/user-interface/theming.mdx) for the full set of theme options.
 Core uses that theme as supplied and keeps the shared color variables
 available to project styles. A missing file or an empty default export
 falls back to the Emulsify theme.
@@ -672,4 +672,4 @@ npx --no-install emulsify-audit --storybook-11
 ```
 
 See the [readiness findings and fixes](audit.md#storybook-11-readiness) and the
-[Storybook 11 migration guide](https://github.com/storybookjs/storybook/blob/v11.0.5/MIGRATION.md#from-version-10x-to-1100).
+[Storybook 11 migration guide](https://github.com/storybookjs/storybook/blob/v11.1.0/MIGRATION.md#from-version-10x-to-1100).

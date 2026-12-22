@@ -242,11 +242,11 @@
     "@forumone/twig-drupal-filters": "^4.0.7",
     "@jest/environment-jsdom-abstract": "^30.5.2",
     "@jridgewell/remapping": "^2.3.5",
-    "@storybook/addon-a11y": "11.0.5",
-    "@storybook/addon-links": "11.0.5",
-    "@storybook/addon-themes": "11.0.5",
-    "@storybook/react": "11.0.5",
-    "@storybook/react-vite": "11.0.5",
+    "@storybook/addon-a11y": "11.1.0",
+    "@storybook/addon-links": "11.1.0",
+    "@storybook/addon-themes": "11.1.0",
+    "@storybook/react": "11.1.0",
+    "@storybook/react-vite": "11.1.0",
     "@vituum/vite-plugin-twig": "^2.0.1",
     "autoprefixer": "^10.7.1",
     "axe-core": "^4.14.1",
@@ -258,7 +258,7 @@
     "eslint-plugin-jest": "^29.18.3",
     "eslint-plugin-prettier": "^5.5.7",
     "eslint-plugin-security": "^4.2.1",
-    "eslint-plugin-storybook": "11.0.5",
+    "eslint-plugin-storybook": "11.1.0",
     "glob": "^15.0.9",
     "jest": "^30.5.2",
     "js-yaml": "^5.6.1",
@@ -273,7 +273,7 @@
     "postcss-selector-parser": "^7.2.1",
     "postcss-value-parser": "^4.2.0",
     "sass": "^1.109.0",
-    "storybook": "11.0.5",
+    "storybook": "11.1.0",
     "stylelint": "^18.2.0",
     "stylelint-config-standard-scss": "^18.0.0",
     "stylelint-prettier": "^5.1.0",
@@ -291,7 +291,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",
     "npm": "12.2.3",
-    "puppeteer": "^26.1.0",
+    "puppeteer": "^26.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "semantic-release": "^26.0.3"
@@ -305,6 +305,6 @@
     "esbuild@0.28.2": true,
     "fsevents@2.3.3": true,
     "puppeteer@25.19.0": true,
-    "puppeteer@26.1.0": true
+    "puppeteer@26.3.0": true
   }
 }
