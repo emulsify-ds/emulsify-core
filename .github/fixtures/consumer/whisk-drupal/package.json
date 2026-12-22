@@ -14,24 +14,19 @@
     "audit:twig-stories": "sh -c 'node_modules/@emulsify/core/scripts/audit-twig-stories.js \"$@\"; status=$?; printf \"\\nMigration docs: https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/storybook.md#legacy-twig-story-compatibility\\n\" >&2; exit $status' --",
     "build": "npm run ensure-dist && vite build --config node_modules/@emulsify/core/config/vite/vite.config.js",
     "coverage": "npm run test && open-cli .coverage/lcov-report/index.html",
-    "develop": "npm run --silent ensure-dist && concurrently --raw --no-shell \"npm run --silent vite\" \"npm run --silent storybook\"",
+    "develop": "npm run ensure-dist && concurrently --raw --no-shell npm:vite npm:storybook",
     "ensure-dist": "mkdir -p dist",
-    "lint-js": "eslint --config config/emulsify-core/eslint.config.js --no-error-on-unmatched-pattern ./config ./src ./components",
-    "lint-styles": "stylelint --config config/emulsify-core/stylelintrc.config.json --allow-empty-input './src/**/*.scss' './components/**/*.scss'",
+    "lint-js": "eslint --config config/emulsify-core/eslint.config.js --no-error-on-unmatched-pattern .",
+    "lint-styles": "stylelint --config config/emulsify-core/stylelintrc.config.json --allow-empty-input --ignore-pattern 'node_modules/**' '**/*.scss'",
     "storybook": "NODE_OPTIONS=--no-deprecation storybook dev -c node_modules/@emulsify/core/.storybook --ci -p 6006",
     "storybook-build": "npm run build && storybook build -c node_modules/@emulsify/core/.storybook -o .out",
-    "test": "jest --coverage --passWithNoTests --config ./config/jest.config.js",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage --config ./config/jest.config.js",
     "test-core-provided-imports": "node scripts/check-core-provided-imports.js",
     "test-skins": "node scripts/check-skin-builds.js",
-    "twatch": "jest --no-coverage --watch --verbose --passWithNoTests --config ./config/jest.config.js",
+    "twatch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --no-coverage --watch --verbose --config ./config/jest.config.js",
     "vite": "vite build --watch --config node_modules/@emulsify/core/config/vite/vite.config.js"
   },
   "dependencies": {
     "@emulsify/core": "0.0.0-packed-fixture"
-  },
-  "overrides": {
-    "glob": "^13.0.6",
-    "locutus": "^3.0.36",
-    "minimatch@3.0.x": "^3.1.5"
   }
 }
