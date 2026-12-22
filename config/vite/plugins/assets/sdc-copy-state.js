@@ -188,6 +188,7 @@ export function syncSdcCopies(
     )
   )
     writeState(root, owned);
+  return owned;
 }
 
 /** Clean paths for authored files removed during a watch session. */

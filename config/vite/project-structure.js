@@ -151,7 +151,7 @@ export function declaredSdcDirectories(roots) {
   );
 }
 
-function sdcComponentOutputPath(filePath, structure) {
+export function sdcComponentOutputPath(filePath, structure) {
   const owner = structure.sdcDirectories?.find(({ directory }) =>
     isInsideRoot(filePath, directory),
   );

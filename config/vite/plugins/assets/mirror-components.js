@@ -19,8 +19,9 @@ import {
 import { basename, dirname, join, relative, resolve } from 'path';
 
 import {
-  copiedComponentOutputPath,
   declaredSdcDirectories,
+  isStorybookSource,
+  sdcComponentOutputPath,
 } from '../../project-structure.js';
 import { safeExists, safeReadJson } from '../../utils/fs-safe.js';
 import { resolvePackageVersion } from '../../utils/package-version.js';
@@ -313,15 +314,17 @@ export function mirrorComponentsToRoot({
         (event !== 'delete' && event !== 'create')
       )
         return;
-      const oldPath = copiedComponentOutputPath(id, structure);
-      const wasMirrored = oldPath && isMirrored(oldPath);
+      // The same relative path under another root may have split output.
+      // Only the original component owner can authorize removing its file.
+      if (isStorybookSource(id, structure)) return;
+      const oldPath = sdcComponentOutputPath(id, structure);
       const marker = id.endsWith('.component.yml');
       if (marker) {
         structure.sdcDirectories = declaredSdcDirectories(
           structure.componentRootRecords,
         );
       }
-      if (event !== 'delete' || !wasMirrored) return;
+      if (event !== 'delete' || !oldPath) return;
       // Rollup may fail to rebuild a deleted entry. Prune its owned output
       // immediately, retaining any nested components with their own metadata.
       checkMirrorRoot();
@@ -359,6 +362,7 @@ export function mirrorComponentsToRoot({
         (!structure?.sdcDirectories ||
           !safeExists(join(rootComponents, SDC_STATE_FILE)));
       const staged = new Map();
+      let owned;
       if (safeExists(distComponents) || structure?.sdcDirectories) {
         const remaining = [];
         for (const srcFile of walkFiles(distComponents)) {
@@ -400,7 +404,7 @@ export function mirrorComponentsToRoot({
         }
 
         if (structure?.sdcDirectories) {
-          syncSdcCopies(rootComponents, staged, {
+          owned = syncSdcCopies(rootComponents, staged, {
             unchangedOutputs,
             publish,
             warn: (message) => this.warn(message),
@@ -432,7 +436,14 @@ export function mirrorComponentsToRoot({
         for (const sourceMap of walkFiles(rootComponents)) {
           if (
             !isGeneratedSourceMap(sourceMap) ||
-            !isMirrored(toPosixPath(relative(projectDir, sourceMap)))
+            !isMirrored(toPosixPath(relative(projectDir, sourceMap))) ||
+            (owned &&
+              !owned.has(
+                toPosixPath(relative(rootComponents, sourceMap)).slice(
+                  0,
+                  -'.map'.length,
+                ),
+              ))
           ) {
             continue;
           }

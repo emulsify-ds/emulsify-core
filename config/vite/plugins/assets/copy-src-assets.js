@@ -71,7 +71,16 @@ export function copyAllSrcAssetsPlugin({
       if (!isStaticSourceAsset(file.absPath)) continue;
 
       const relDest = copiedComponentOutputPath(file.absPath, structure);
-      if (relDest) plan.push({ absPath: file.absPath, relDest });
+      if (!relDest) continue;
+      // Keep the declared-root SDC file set from 4.6.1. Ordinary static
+      // directories may still publish Markdown as a project asset.
+      if (
+        structure.sdcDirectories &&
+        /\.(md|markdown)$/i.test(file.absPath) &&
+        isMirroredComponentPath(relDest, structure)
+      )
+        continue;
+      plan.push({ absPath: file.absPath, relDest });
     }
 
     for (const file of sourceFileIndex.globalFiles()) {

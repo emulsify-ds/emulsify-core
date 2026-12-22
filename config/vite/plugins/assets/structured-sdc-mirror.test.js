@@ -37,6 +37,7 @@ function setup(watch = false) {
       SDC: true,
       structureImplementations: [
         { name: 'components', directory: join(projectDir, 'src/components') },
+        { name: 'layout', directory: join(projectDir, 'src/layout') },
       ],
     }),
   ).flat(Infinity);
@@ -171,4 +172,42 @@ it('keeps edited watch maps and removes only stale generated maps once ownership
   setup().build();
   expect(read(output + 'card.css.map')).toBe('edited');
   expect(existsSync(join(projectDir, output, 'card.js.map'))).toBe(false);
+});
+
+it('only cleans legacy maps beside owned outputs on the first production build', () => {
+  write(output + 'card.css.map', '{"version":3}');
+  write(output + 'vendor.js.map', 'unrelated');
+  write(output + 'local.js', 'manual script');
+  write(output + 'local.js.map', 'manual map');
+  write('dist/' + output + 'local.js', 'compiled script');
+  setup().build('.card {}');
+  expect(existsSync(join(projectDir, output, 'card.css.map'))).toBe(false);
+  expect(read(output + 'vendor.js.map')).toBe('unrelated');
+  expect(read(output + 'local.js.map')).toBe('manual map');
+});
+
+it('keeps Markdown documentation out of declared Drupal component directories as in 4.6.1', () => {
+  write(source + 'README.md', 'author notes');
+  write(source + 'usage.markdown', 'usage');
+  write('src/components/elsewhere/README.md', 'outside the mirror');
+  setup().build();
+  expect(existsSync(join(projectDir, output, 'README.md'))).toBe(false);
+  expect(existsSync(join(projectDir, output, 'usage.markdown'))).toBe(false);
+  expect(read('dist/components/elsewhere/README.md')).toBe(
+    'outside the mirror',
+  );
+});
+
+it('does not prune a different root’s mirrored script on deletion of a split entry', () => {
+  unlinkSync(join(projectDir, source, 'card.component.yml'));
+  write(source + 'card.js', 'split source');
+  write('src/layout/card/card.component.yml', 'name: Card');
+  write('src/layout/card/card.js', 'mirrored source');
+  write('dist/' + output + 'card.js', 'from layout');
+  const { build, remove } = setup(true);
+  build();
+  remove(source + 'card.js');
+  expect(read(output + 'card.js')).toBe('from layout');
+  remove('src/layout/card/card.js');
+  expect(existsSync(join(projectDir, output, 'card.js'))).toBe(false);
 });

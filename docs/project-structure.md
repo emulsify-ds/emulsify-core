@@ -111,8 +111,8 @@ With declared roots, Core tracks generated files in
 record to replace or remove files only while their contents match what
 Core wrote. The mirror leaves edited files, untracked files and nested
 symlinks alone and warns when they block a new file. On the first production
-build without a record, Core also clears old generated JavaScript and CSS
-source maps from mirrored directories.
+build without a record, Core also clears old source maps beside JavaScript
+and CSS files it generated.
 
 ### `variant.structureImplementations`
 
@@ -310,6 +310,8 @@ when present.
 - JavaScript/TypeScript source extensions are excluded from static asset copying.
 - PHP/Drupal source extensions listed above are excluded from static asset copying and its build watch list.
 - Core never copies `.mdx` documentation into application output, regardless of the root.
+  With declared roots, the Drupal mirror also excludes `.md` and `.markdown`
+  documentation from component directories.
 - Files named `sb-*` or `cl-*` are always Storybook-only, as are files selected
   by a root's `storybook` key. Core compiles eligible styles and scripts under
   `dist/storybook/<root>/` and skips copying Storybook-only Twig, YAML, JSON
