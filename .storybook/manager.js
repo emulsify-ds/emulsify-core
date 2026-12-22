@@ -33,6 +33,22 @@ function revealFocusedRow({ target }) {
   });
 }
 
+// Storybook 11 keeps React Aria's outside-press handler until the exit ends.
+// Exempt just the restored menu button for pointerdown, before document capture
+// can swallow its click. Storybook still handles the tap and opens the menu.
+function allowMenuPress({ target }) {
+  if (!document.getElementById('storybook-mobile-addon-panel')) return;
+  const menu = target.closest?.(
+    '#root:not([inert]) [aria-label="Open navigation menu"]',
+  );
+  const marker = 'data-react-aria-top-layer';
+  if (!menu || menu.hasAttribute(marker)) return;
+  menu.setAttribute(marker, '');
+  requestAnimationFrame(() => menu.removeAttribute(marker));
+}
+
+window.addEventListener('pointerdown', allowMenuPress, true);
+
 function applyTheme(customTheme) {
   const theme =
     customTheme && Object.keys(customTheme).length
