@@ -77,7 +77,7 @@ export function makePlugins(env) {
   /** @type {Set<string>} */
   const removablePublishedAssets = new Set();
 
-  // Filled by the stable-output plugin, read by the reporter: emitted files it
+  // Shared with the reporter and mirror: files the output and copy plugins
   // dropped this cycle because the bytes on disk already match. The reporter
   // diffs one cycle's bundle against the last, so without this a skipped file
   // would be listed as a deleted one.
@@ -174,6 +174,7 @@ export function makePlugins(env) {
     // Copy Twig templates and component metadata beside compiled assets.
     copyTwigFilesPlugin({
       structure,
+      unchangedOutputs,
       sourceFileIndex,
       diagnostics: env.diagnostics,
       outputChanges: copiedOutputChanges,
@@ -198,6 +199,8 @@ export function makePlugins(env) {
       enabled: structure.mirrorComponentOutput,
       projectDir,
       isMirrored,
+      structure,
+      unchangedOutputs,
       overlappingSourceRoot: structure.SDC
         ? structure.overlappingComponentRoot
         : undefined,

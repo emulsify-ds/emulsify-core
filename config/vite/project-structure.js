@@ -116,7 +116,7 @@ function storybookOnly(root, rel) {
   );
 }
 
-function declaredSdcDirectories(roots) {
+export function declaredSdcDirectories(roots) {
   const byOutput = new Map();
   for (const root of roots) {
     if (root.storybook === true) continue;

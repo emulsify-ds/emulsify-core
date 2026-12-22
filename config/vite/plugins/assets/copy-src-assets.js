@@ -122,6 +122,10 @@ export function copyAllSrcAssetsPlugin({
         )
           continue;
         const copyResult = copyToOutDir(absPath, relDest);
+        // Keep the last good mirror copy if this cycle skipped or failed a copy.
+        if (structure.sdcDirectories && copyResult.status !== 'written') {
+          unchangedOutputs?.add(relDest);
+        }
         if (watching && copyResult.status === 'written') {
           outputChanges?.set(relDest, {
             kind: 'written',

@@ -18,6 +18,10 @@ import {
 } from 'fs';
 import { basename, dirname, join, relative, resolve } from 'path';
 
+import {
+  copiedComponentOutputPath,
+  declaredSdcDirectories,
+} from '../../project-structure.js';
 import { safeExists, safeReadJson } from '../../utils/fs-safe.js';
 import { resolvePackageVersion } from '../../utils/package-version.js';
 import { toPosixPath } from '../../utils/paths.js';
@@ -26,6 +30,11 @@ import {
   rebaseSourceMapForMove,
 } from '../../utils/source-maps.js';
 import { bytesAlreadyOnDisk, filesHaveSameBytes } from './output-freshness.js';
+import {
+  pruneSdcCopies,
+  SDC_STATE_FILE,
+  syncSdcCopies,
+} from './sdc-copy-state.js';
 import { walkFiles } from './source-file-index.js';
 import { isStorybookOutput } from './storybook-output.js';
 
@@ -191,6 +200,11 @@ const writeContentsIntoPlace = (sourceFile, destinationFile, contents) => {
   }
 };
 
+function publish({ source, contents }, destination) {
+  if (contents === undefined) moveFileIntoPlace(source, destination);
+  else writeContentsIntoPlace(source, destination, contents);
+}
+
 /**
  * Safely read the previous mirror state marker.
  *
@@ -234,6 +248,8 @@ const warnOnInterruptedMirror = (markerFile) => {
  *   enabled: boolean,
  *   projectDir: string,
  *   isMirrored?: (fileName: string) => boolean,
+ *   structure?: object,
+ *   unchangedOutputs?: Set<string>,
  *   overlappingSourceRoot?: string,
  *   developmentBuild?: boolean,
  *   diagnostics?: object
@@ -244,6 +260,8 @@ export function mirrorComponentsToRoot({
   enabled,
   projectDir,
   isMirrored = () => enabled,
+  structure,
+  unchangedOutputs = new Set(),
   overlappingSourceRoot,
   developmentBuild = false,
   diagnostics,
@@ -251,14 +269,21 @@ export function mirrorComponentsToRoot({
   let outDir = 'dist';
   let watching = Boolean(developmentBuild);
   let ownsOutput = true;
+  const rootComponents = join(projectDir, 'components');
 
   // A link to dist/components makes the staged file its own destination.
   function checkMirrorRoot() {
-    const root = join(projectDir, 'components');
-    if (!lstatSync(root, { throwIfNoEntry: false })?.isSymbolicLink()) return;
-    throw new Error(
-      'Drupal SDC output needs a real ./components directory. Replace the ./components symlink before building.',
-    );
+    const stat = lstatSync(rootComponents, { throwIfNoEntry: false });
+    if (stat?.isSymbolicLink()) {
+      throw new Error(
+        'Drupal SDC output needs a real ./components directory. Replace the ./components symlink before building.',
+      );
+    }
+    if (stat && !stat.isDirectory()) {
+      throw new Error(
+        'Drupal SDC output needs ./components to be a directory.',
+      );
+    }
   }
 
   return {
@@ -279,6 +304,36 @@ export function mirrorComponentsToRoot({
         `Source root "./${root}" overlaps ./components. Keeping split output. Complete Drupal SDC directories need component sources outside ./components, for example in src/components.`,
       );
     },
+    watchChange(id, { event } = {}) {
+      if (
+        !enabled ||
+        !ownsOutput ||
+        !watching ||
+        !structure?.sdcDirectories ||
+        (event !== 'delete' && event !== 'create')
+      )
+        return;
+      const oldPath = copiedComponentOutputPath(id, structure);
+      const wasMirrored = oldPath && isMirrored(oldPath);
+      const marker = id.endsWith('.component.yml');
+      if (marker) {
+        structure.sdcDirectories = declaredSdcDirectories(
+          structure.componentRootRecords,
+        );
+      }
+      if (event !== 'delete' || !wasMirrored) return;
+      // Rollup may fail to rebuild a deleted entry. Prune its owned output
+      // immediately, retaining any nested components with their own metadata.
+      checkMirrorRoot();
+      const file = oldPath.replace(/\.scss$/, '.css').replace(/\.jsx$/, '.js');
+      pruneSdcCopies(
+        rootComponents,
+        (path) =>
+          path === file ||
+          path === file + '.map' ||
+          (marker && !isMirrored(path)),
+      );
+    },
     writeBundle() {
       if (!enabled || !ownsOutput) return;
       // The destination can change while Vite builds, especially in watch mode.
@@ -297,7 +352,14 @@ export function mirrorComponentsToRoot({
       // Vite has written files by writeBundle, while closeBundle can overlap
       // with the next watch cycle observing a partially mirrored dist tree.
       const distComponents = join(outDir, 'components');
-      if (safeExists(distComponents)) {
+      // Once the project has an ownership record, syncSdcCopies handles
+      // stale maps too. A second sweep would delete locally edited maps.
+      const cleanLegacyMaps =
+        !watching &&
+        (!structure?.sdcDirectories ||
+          !safeExists(join(rootComponents, SDC_STATE_FILE)));
+      const staged = new Map();
+      if (safeExists(distComponents) || structure?.sdcDirectories) {
         const remaining = [];
         for (const srcFile of walkFiles(distComponents)) {
           const relFromOutDir = toPosixPath(relative(outDir, srcFile));
@@ -308,18 +370,22 @@ export function mirrorComponentsToRoot({
           const destFile = join(projectDir, relFromOutDir);
 
           try {
+            const file = { source: srcFile };
             if (isGeneratedSourceMap(srcFile)) {
-              const sourceMap = readFileSync(srcFile, 'utf8');
-              writeContentsIntoPlace(
+              file.contents = rebaseSourceMapForMove(
+                readFileSync(srcFile, 'utf8'),
                 srcFile,
                 destFile,
-                rebaseSourceMapForMove(sourceMap, srcFile, destFile),
               );
-            } else {
-              moveFileIntoPlace(srcFile, destFile);
             }
+            if (structure?.sdcDirectories) {
+              staged.set(toPosixPath(relative(distComponents, srcFile)), file);
+              continue;
+            }
+            publish(file, destFile);
             pruneEmptyDirsUpTo(dirname(srcFile), distComponents);
           } catch (e) {
+            if (structure?.sdcDirectories) unchangedOutputs.add(relFromOutDir);
             const message = `Mirror copy failed for ${relFromOutDir}: ${e?.message || e}`;
             diagnostics?.recordError?.({
               message,
@@ -330,6 +396,20 @@ export function mirrorComponentsToRoot({
             // so preserve their immediate warning through Rollup's logger.
             if (typeof this.warn === 'function') this.warn(message);
             else console.warn(message);
+          }
+        }
+
+        if (structure?.sdcDirectories) {
+          syncSdcCopies(rootComponents, staged, {
+            unchangedOutputs,
+            publish,
+            warn: (message) => this.warn(message),
+          });
+          // Identical or protected files did not need a move. Discard their
+          // staging copies only after the mirror completed successfully.
+          for (const { source } of staged.values()) {
+            removeSourceFile(source);
+            pruneEmptyDirsUpTo(dirname(source), distComponents);
           }
         }
 
@@ -348,8 +428,7 @@ export function mirrorComponentsToRoot({
       // Watch builds intentionally publish source maps for browser debugging.
       // A later production build cleans dist/ but not the mirrored root, so
       // remove maps left under components/ by an earlier watch session.
-      if (!watching) {
-        const rootComponents = join(projectDir, 'components');
+      if (cleanLegacyMaps) {
         for (const sourceMap of walkFiles(rootComponents)) {
           if (
             !isGeneratedSourceMap(sourceMap) ||

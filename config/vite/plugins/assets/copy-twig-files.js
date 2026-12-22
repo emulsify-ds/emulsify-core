@@ -26,11 +26,12 @@ import {
 /**
  * Copy Twig templates and component metadata to `dist/`.
  *
- * @param {{ structure: object, sourceFileIndex?: object, diagnostics?: object, outputChanges?: Map<string, {kind: 'written'|'removed', bytes?: number}> }} opts - Plugin options.
+ * @param {{ structure: object, unchangedOutputs?: Set<string>, sourceFileIndex?: object, diagnostics?: object, outputChanges?: Map<string, {kind: 'written'|'removed', bytes?: number}> }} opts - Plugin options.
  * @returns {import('vite').PluginOption} Copy plugin.
  */
 export function copyTwigFilesPlugin({
   structure,
+  unchangedOutputs,
   sourceFileIndex = createSourceFileIndex(structure),
   diagnostics,
   outputChanges,
@@ -118,6 +119,10 @@ export function copyTwigFilesPlugin({
     writeBundle() {
       for (const { absPath, relDest } of copyPlan()) {
         const copyResult = copyToOutDir(absPath, relDest);
+        // Keep the last good mirror copy if this cycle skipped or failed a copy.
+        if (structure.sdcDirectories && copyResult.status !== 'written') {
+          unchangedOutputs?.add(relDest);
+        }
         if (watching && copyResult.status === 'written') {
           outputChanges?.set(relDest, {
             kind: 'written',

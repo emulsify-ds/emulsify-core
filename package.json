@@ -81,6 +81,7 @@
     "config/vite/plugins/assets/mirror-components.js",
     "config/vite/plugins/assets/mirrored-chunk-urls.js",
     "config/vite/plugins/assets/output-freshness.js",
+    "config/vite/plugins/assets/sdc-copy-state.js",
     "config/vite/plugins/assets/source-file-index.js",
     "config/vite/plugins/assets/stable-watch-output.js",
     "config/vite/plugins/assets/storybook-output.js",
