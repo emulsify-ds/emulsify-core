@@ -210,7 +210,12 @@ export function runCli(argv = process.argv.slice(2)) {
       // run removed the findings it fixed from the source, so the threshold
       // must be judged on what is left.
       if (!options.dryRun) {
-        result.findings = remainingFindings(findings, result.fixes.applied);
+        // A path edit can reveal another error at the new location, for
+        // example when the only build on disk still uses the old layout.
+        const { applied } = result.fixes;
+        result.findings = applied.some(({ finding }) => finding.fix?.recheck)
+          ? runAudits(options).findings
+          : remainingFindings(findings, applied);
         result.summary = summarizeFindings(result.findings);
         findings = result.findings;
       }

@@ -1,5 +1,6 @@
 /** @file Exercise the migration against Core's real discovery and fix pipeline. */
 
+import { spawnSync } from 'node:child_process';
 import { readFileSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { runAudits } from '../index.js';
@@ -235,4 +236,51 @@ it('finds Storybook-only static files and scripts previously in the Drupal mirro
   expect(findings[1].fix.replacement).toBe(
     'dist/storybook/components/card/demo.js',
   );
+});
+
+it('keeps --fail-on error red after an edit until the new output is actually built', () => {
+  configure([roots[1]], 'none', false);
+  put('src/design/type.scss');
+  put('dist/css/src/design/type.css');
+  put(
+    'theme.info.yml',
+    'ckeditor5-stylesheets: [dist/css/src/design/type.css]\n',
+  );
+  const audit = () =>
+    spawnSync(
+      process.execPath,
+      [
+        'scripts/audit.js',
+        '--root',
+        projectDir,
+        '--fix',
+        '--fail-on',
+        'error',
+        '--json',
+      ],
+      { encoding: 'utf8' },
+    );
+  const result = audit();
+  expect(result.status).toBe(1);
+  expect(JSON.parse(result.stdout)).toMatchObject({
+    schemaVersion: 1,
+    fixes: {
+      applied: [
+        {
+          from: 'dist/css/src/design/type.css',
+          to: 'dist/foundation/type.css',
+        },
+      ],
+    },
+    findings: [
+      {
+        id: 'stale-compiled-reference',
+        message: expect.stringContaining(
+          'missing from the build: dist/foundation/type.css',
+        ),
+      },
+    ],
+  });
+  put('dist/foundation/type.css');
+  expect(audit().status).toBe(0);
 });

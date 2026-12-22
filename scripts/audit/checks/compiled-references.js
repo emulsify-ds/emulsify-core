@@ -114,7 +114,14 @@ export function auditCompiledReferences(context) {
         details,
         docs,
         ...(fixable && {
-          fix: { filePath, start, end, original, replacement },
+          fix: {
+            filePath,
+            start,
+            end,
+            original,
+            replacement,
+            recheck: built && !safeExists(resolve(projectDir, replacement)),
+          },
         }),
       });
     });

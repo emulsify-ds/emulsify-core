@@ -74,7 +74,9 @@ The audit checks local `dist/` and `components/` paths in the following places.
 Core derives destinations from Vite entries, copy rules, source roots and
 Drupal's final mirror. It recognizes [4.6.1 paths](migration-5x.md#update-library-paths)
 even before a build or when an old file is still present. When `dist/` exists,
-it also checks for missing files. Rebuild if a correct path is missing.
+it also checks for missing files. If a replacement is missing from the
+existing build, `--fix` updates the path and reports the missing file.
+Rebuild and run the audit again before deploying.
 A matching filename alone is insufficient for an automatic fix.
 
 For example, an SDC stylesheet can move from `dist/css/card/card.css` to
