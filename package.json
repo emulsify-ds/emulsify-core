@@ -259,11 +259,11 @@
     "eslint-plugin-prettier": "^5.5.7",
     "eslint-plugin-security": "^4.2.1",
     "eslint-plugin-storybook": "11.0.5",
-    "glob": "^15.0.3",
+    "glob": "^15.0.9",
     "jest": "^30.5.2",
-    "js-yaml": "^5.6.0",
+    "js-yaml": "^5.6.1",
     "jsdom": "^31.3.0",
-    "magic-string": "^0.30.21",
+    "magic-string": "^1.5.2",
     "normalize.css": "^8.0.1",
     "open-cli": "^9.0.0",
     "pa11y": "^10.0.0",
@@ -279,7 +279,7 @@
     "stylelint-prettier": "^5.1.0",
     "twig": "^3.0.0",
     "typescript": "~6.0.3",
-    "vite": "^8.4.2"
+    "vite": "^8.4.5"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",

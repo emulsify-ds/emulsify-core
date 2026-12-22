@@ -4,7 +4,7 @@
 
 import { posix, relative, resolve } from 'node:path';
 import remapping from '@jridgewell/remapping';
-import MagicString from 'magic-string';
+import { MagicString } from 'magic-string';
 
 import { safeRealPath } from '../../utils/fs-safe.js';
 import { toPosixPath } from '../../utils/paths.js';
