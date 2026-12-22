@@ -18,15 +18,6 @@
     "expires": "2027-03-31"
   },
   {
-    "id": "GHSA-c6wh-w8c3-cv3g",
-    "package": "glob",
-    "reason": "Both Jest and Istanbul need glob 14.0.6 or later.",
-    "exposure": "Braces in the working directory or root can defeat absolute exclusions. Core does not use these exclusions as an access boundary.",
-    "upstream": "https://github.com/isaacs/node-glob/releases/tag/v14.0.6",
-    "owner": "Emulsify Core maintainers",
-    "expires": "2027-03-31"
-  },
-  {
     "id": "GHSA-g3hv-75wg-m249",
     "package": "minimatch",
     "reason": "Jest, Istanbul and both Twig compiler versions still pull in affected minimatch versions.",

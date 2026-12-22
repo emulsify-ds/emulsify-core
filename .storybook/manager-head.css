@@ -15,6 +15,13 @@
   --emulsify-panel: #003044;
 }
 
+/* Storybook releases the manager's inert state before the mobile panel
+   finishes sliding out. Let taps through the dialog and its preceding backdrop. */
+#root:not([inert]) ~ [role='dialog']:has(#storybook-mobile-addon-panel),
+#root:not([inert]) ~ div:has(+ [role='dialog'] #storybook-mobile-addon-panel) {
+  pointer-events: none;
+}
+
 /* Complete project themes retain the shared color variables for their own overrides. */
 @scope (:root:not([data-emulsify-custom-theme])) {
   /* Only the brand strip gets a gradient. Extend it through the sidebar gutters. */
