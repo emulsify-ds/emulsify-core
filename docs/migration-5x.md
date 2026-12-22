@@ -291,12 +291,12 @@ Core 5 stages each directory containing a `*.component.yml` in
 | Script                                                    | `dist/js/card/card.js`           | `components/card/card.js`   |
 | Template                                                  | `dist/components/card/card.twig` | `components/card/card.twig` |
 
-Before the first build, check whether `./components` is a symlink to
-`dist/components`. Back up any authored files, remove the link without
-deleting its target and let Core create a real output directory. Otherwise
-the mirror can remove the only copy of a staged file. When renaming or
-deleting components, check the deployed directory for stale files from
-previous builds.
+The Drupal mirror requires a real output directory. If `./components`
+is a symlink, for example to `dist/components`, the build stops before
+cleaning the staging area. Back up any authored files, remove the link
+without deleting its target and let Core create a real output directory.
+When renaming or deleting components, check the deployed directory for
+stale files from previous builds.
 
 Point project-owned libraries at the final paths and remove any steps that
 assemble those directories. Deploy `dist/` alongside `components/` for shared
