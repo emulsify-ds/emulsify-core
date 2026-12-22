@@ -81,11 +81,11 @@ compatibility rule below does not promise that a release line will receive
 future releases. Pending support decisions are recorded in the
 [maintainer decision register](maintainer-decisions.md#maintenance-commitments-and-backports).
 
-As checked September 9, 2026, no designated confidential Core reporting channel
-was verified in the repository or inherited security guidance. Public issue
-links are for ordinary bugs and feature requests; do not post vulnerability
-details there. The [reporting-status record](maintainer-decisions.md#security-reporting-for-older-lines)
-identifies the gap and next action, separately from older-line fix eligibility.
+Follow the [security policy](../SECURITY.md) for version guidance and private
+vulnerability reporting. If GitHub's private reporting button is missing,
+keep the details confidential and ask a maintainer to enable it.
+The [reporting-status record](maintainer-decisions.md#security-reporting-for-older-lines)
+tracks activation separately from eligibility for backports.
 
 ### Compatibility Within 4.x
 

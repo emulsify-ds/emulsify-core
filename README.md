@@ -293,10 +293,9 @@ legal documents, or dependency files. Those formats either do not support
 comments or should remain exact artifacts.
 
 Please also follow the issue template and pull request templates provided.
-The issue links below are for ordinary bugs and feature requests, not
-confidential vulnerability details. See the
-[security-reporting status](docs/maintainer-decisions.md#security-reporting-for-older-lines)
-before preparing a security report.
+Use the issue links below for ordinary bugs and feature requests.
+For vulnerabilities, follow the [private reporting instructions](SECURITY.md#report-a-vulnerability-privately).
+Keep sensitive details out of public issues.
 
 1. [Emulsify Drupal](https://github.com/emulsify-ds/emulsify-drupal/issues)
 2. [Emulsify Tools (Drupal module)](https://www.drupal.org/project/issues/emulsify_tools)
