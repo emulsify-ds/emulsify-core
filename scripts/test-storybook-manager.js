@@ -109,6 +109,16 @@ function smallTargets() {
   return result;
 }
 
+async function checkRules(page) {
+  for (const [selector, found] of await page.evaluate(
+    managerRules,
+    managerCss,
+  )) {
+    rules.add(selector);
+    if (found) matched.add(selector);
+  }
+}
+
 async function inspect(page) {
   // Let the manager finish focus, hover, and mobile drawer transitions.
   await page.evaluate(async () => {
@@ -119,13 +129,7 @@ async function inspect(page) {
       .filter((a) => a.effect.getTiming().iterations !== Infinity);
     await Promise.allSettled(finite.map((a) => a.finished));
   });
-  for (const [selector, found] of await page.evaluate(
-    managerRules,
-    managerCss,
-  )) {
-    rules.add(selector);
-    if (found) matched.add(selector);
-  }
+  await checkRules(page);
   for (const problem of await page.evaluate(smallTargets))
     failures.add(problem);
   const violations = await page.evaluate(async () => {
@@ -184,9 +188,46 @@ async function checkSidebar(page) {
   await inspect(page);
 }
 
+async function tapMenuWhileClosing(page) {
+  await page.evaluate(() => {
+    document.addEventListener('click', () => performance.mark('close-panel'), {
+      capture: true,
+      once: true,
+    });
+  });
+  await page.click('[aria-label="Close addon panel"]');
+  // Inspect transient selectors before the dialog unmounts. A locator would
+  // retry the tap until the panel had finished sliding out, masking missed taps.
+  await checkRules(page);
+  const { x, y, hittable, delay } = await page.evaluate(async () => {
+    const [close] = performance.getEntriesByName('close-panel');
+    const elapsed = () => performance.now() - close.startTime;
+    await new Promise((resolve) => setTimeout(resolve, 50 - elapsed()));
+    const menu = document.querySelector('[aria-label="Open navigation menu"]');
+    if (!menu) throw new Error('Menu missing as the addon panel closes');
+    if (!document.getElementById('storybook-mobile-addon-panel'))
+      throw new Error('Missed the addon panel exit transition');
+    const rect = menu.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const hittable = menu.contains(document.elementFromPoint(x, y));
+    menu.addEventListener('touchstart', () => performance.mark('menu-tap'), {
+      once: true,
+    });
+    return { x, y, hittable, delay: Math.round(elapsed()) };
+  });
+  await page.touchscreen.tap(x, y);
+  const received = await page.evaluate(
+    () => performance.getEntriesByName('menu-tap').length > 0,
+  );
+  if (!hittable || !received)
+    throw new Error(`Closing addon panel blocked the menu tap at ${delay}ms`);
+  console.log(`Mobile menu hittable at ${delay}ms and received the tap`);
+}
+
 async function checkViewport(browser, url, width, height) {
   const page = await browser.newPage();
-  await page.setViewport({ width, height });
+  await page.setViewport({ width, height, hasTouch: width === 390 });
   await page.goto(url, { waitUntil: 'networkidle0' });
   await page.addScriptTag({ content: axe.source });
   await page.waitForSelector('[role="toolbar"] button', { visible: true });
@@ -195,9 +236,7 @@ async function checkViewport(browser, url, width, height) {
     await page.click('[aria-label="Open addon panel"]');
     await page.waitForSelector(controls, { visible: true });
     await inspect(page);
-    await page.click('[aria-label="Close addon panel"]');
-    await page.waitForSelector('[role="dialog"]', { hidden: true });
-    await page.locator('[aria-label="Open navigation menu"]').click();
+    await tapMenuWhileClosing(page);
   } else {
     await page.waitForSelector(controls, { visible: true });
     await page.keyboard.press('Tab');
