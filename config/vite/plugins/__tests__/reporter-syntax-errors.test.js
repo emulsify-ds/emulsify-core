@@ -305,7 +305,7 @@ describe('syntax error rendering', () => {
   });
 
   it('marks the build as failed', () => {
-    expect(render([parsed])).toContain('✗ build failed after 2.40s');
+    expect(render([parsed])).toContain('✗ build failed after 2.40 s');
   });
 
   it('says nothing when there is no syntax error', () => {

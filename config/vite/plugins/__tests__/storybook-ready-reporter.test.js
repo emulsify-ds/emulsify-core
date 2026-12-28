@@ -160,7 +160,7 @@ describe('ready box interception', () => {
     return { logger, boxed, lines, infos };
   }
 
-  it('replaces the ready box with the emulsify panel', async () => {
+  it('replaces the ready box with the emulsify block', async () => {
     const { logger, boxed, lines } = createHarness();
 
     const installed = interceptReadyBox({
@@ -176,10 +176,17 @@ describe('ready box interception', () => {
     expect(boxed).toEqual([]);
 
     const output = lines.join('\n');
-    expect(output).toContain('storybook ready');
+    expect(lines.slice(0, 5)).toEqual([
+      '',
+      '  ── storybook ' + '─'.repeat(41),
+      '',
+      '  ✓ ready',
+      '',
+    ]);
+    expect(lines.at(-1)).toContain('network');
     expect(output).toContain('http://localhost:6007/');
     expect(output).toContain('http://192.168.1.25:6007/');
-    expect(output).toMatch(/[▄▀]/);
+    expect(output).not.toMatch(/[▄▀]/);
     expect(output).not.toContain('Storybook ready!');
   });
 
@@ -226,9 +233,9 @@ describe('ready box interception', () => {
 
     expect(lines).toEqual(
       expect.arrayContaining([
-        '    local     http://localhost:6007/',
-        '    network   http://192.168.1.25:6007/',
-        '              https://[fd00::1]:6007/',
+        '      local      http://localhost:6007/',
+        '      network    http://192.168.1.25:6007/',
+        '                 https://[fd00::1]:6007/',
       ]),
     );
   });
@@ -273,11 +280,11 @@ describe('ready box interception', () => {
   const STARTUP_TIMING = '1.04 s for manager and 340 ms for preview';
 
   it.each([
-    ['340 ms', '890 ms', '340ms', '890ms'],
-    ['1.04 s', '340 ms', '1.04s', '340ms'],
-    ['1 min 2.5 s', '2 min', '62.50s', '120.00s'],
+    ['340 ms', '890 ms', '340 ms', '890 ms'],
+    ['1.04 s', '340 ms', '1.04 s', '340 ms'],
+    ['1 min 2.5 s', '2 min', '62.50 s', '120.00 s'],
   ])(
-    'folds underlined startup timings (%s and %s) into one ready panel',
+    'folds underlined startup timings (%s and %s) into one ready block',
     async (manager, preview, expectedManager, expectedPreview) => {
       const { logger, boxed, lines, infos } = createHarness();
       interceptReadyBox({
@@ -300,8 +307,8 @@ describe('ready box interception', () => {
       await Promise.resolve();
 
       expect(boxed).toEqual([]);
-      expect(lines.filter((line) => line.includes('storybook ready'))).toEqual([
-        '  ✓ storybook ready · manager ' +
+      expect(lines.filter((line) => line.includes('✓ ready'))).toEqual([
+        '  ✓ ready · manager ' +
           expectedManager +
           ' · preview ' +
           expectedPreview,
@@ -356,12 +363,12 @@ describe('ready box interception', () => {
     expect(lines).toEqual([]);
 
     await Promise.resolve();
-    expect(lines[0]).toBe('  ✓ storybook ready');
+    expect(lines[3]).toBe('  ✓ ready');
     logger.info(STARTUP_TIMING);
     expect(infos).toEqual([[STARTUP_TIMING]]);
   });
 
-  it('retains the timing line and raw box if the ready panel cannot be written', () => {
+  it('retains the timing line and raw box if the ready block cannot be written', () => {
     const { logger, boxed, infos } = createHarness();
     interceptReadyBox({
       logger,
@@ -391,8 +398,8 @@ describe('ready box interception', () => {
     logger.logBox(READY_BOX);
     logger.info(STARTUP_TIMING);
 
-    expect(lines[0]).toBe(
-      '  ! storybook ready · manager 1.04s · preview 340ms · port 6006 in use, using 6007',
+    expect(lines[3]).toBe(
+      '  ! ready · manager 1.04 s · preview 340 ms · port 6006 in use, using 6007',
     );
   });
 

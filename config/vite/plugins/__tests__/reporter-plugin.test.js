@@ -147,8 +147,8 @@ describe('develop reporter plugin gating', () => {
     expect(output).toContain('28 entries');
     const outputIndex = lines.findIndex((line) => line.includes('2 files'));
     expect(lines.slice(outputIndex, outputIndex + 2)).toEqual([
-      '      output      dist/  2 files · 15 B',
-      '                  largest  card.js  10 B',
+      '      output     dist/             2 files     15 B',
+      '                 └ largest   10 B  card.js',
     ]);
     expect(output).not.toContain('watching');
   });
@@ -242,7 +242,7 @@ describe('develop reporter output', () => {
 
     // `dist/` is written, not watched. The label names the directory the source
     // roots share, which is what Rollup's module graph is rooted in.
-    expect(lines.join('\n')).toContain('✓ built in 1.42s · watching src/');
+    expect(lines.join('\n')).toContain('✓ built in 1.42 s · watching src/');
   });
 
   it('names both final destinations when component output is mirrored', () => {
@@ -272,12 +272,13 @@ describe('develop reporter output', () => {
     );
 
     const outputIndex = lines.findIndex((line) => line.includes('output'));
-    expect(lines.slice(outputIndex, outputIndex + 5)).toEqual([
-      '      output      dist/        2 files · 6 B',
-      '                  largest  global/style.css  4 B',
-      '                  components/  2 files · 15 B',
-      '                  largest  card/card.js  10 B',
-      '                  total        4 files · 21 B',
+    expect(lines.slice(outputIndex, outputIndex + 6)).toEqual([
+      '      output     dist/             2 files      6 B',
+      '                 └ largest    4 B  global/style.css',
+      '                 components/       2 files     15 B',
+      '                 └ largest   10 B  card/card.js',
+      '                 ──────────────────────────────────',
+      '                 total             4 files     21 B',
     ]);
   });
 
@@ -341,7 +342,7 @@ describe('develop reporter output', () => {
     );
 
     const output = lines.join('\n');
-    expect(output).toContain('✗ build failed after 900ms');
+    expect(output).toContain('✗ build failed after 900 ms');
     expect(output).toContain('✗ 1 error');
     expect(output).toContain('src/components/templates/templates.scss:1');
     expect(output).toContain(MISSING_STYLESHEET);
@@ -361,8 +362,8 @@ describe('develop reporter output', () => {
     );
 
     const output = lines.join('\n');
-    expect(output).toContain('✗ build failed after 900ms');
-    expect(output).not.toContain('✓ built in 900ms');
+    expect(output).toContain('✗ build failed after 900 ms');
+    expect(output).not.toContain('✓ built in 900 ms');
     expect(collector.snapshot().errors).toEqual([
       expect.objectContaining({ message: 'Build failed with 1 error:' }),
     ]);
@@ -395,6 +396,7 @@ describe('develop reporter output', () => {
 
     const output = lines.join('\n');
     expect(output).toContain('! 25 sass deprecations · 2 files');
+    expect(output).not.toContain('\n\n\n');
     expect(output).toMatch(/lines\s+count\s+deprecation\s+fix/);
     // Each file heads its own worklist, with the kind, count, and fix beneath.
     expect(output).toContain('src/components/base/_variables.scss');
@@ -497,6 +499,8 @@ describe('develop reporter output', () => {
     plugin.configResolved(resolvedConfig());
     plugin.buildStart();
     writeBundle(plugin);
+    expect(lines.at(-1)).toBe('  ✓ built in 0 ms · watching src/');
+    expect(lines.join('\n')).not.toContain('\n\n\n');
     lines.length = 0;
 
     plugin.buildStart();
@@ -505,7 +509,7 @@ describe('develop reporter output', () => {
     writeBundle(plugin);
 
     expect(lines).toEqual([
-      '  14:31:22 ~ src/components/card/card.scss · rebuilt in 84ms',
+      '  14:31:22 ~ src/components/card/card.scss · rebuilt in 84 ms',
     ]);
   });
 
@@ -537,11 +541,12 @@ describe('develop reporter output', () => {
     writeBundle(plugin, {}, bundle);
 
     const outputIndex = lines.findIndex((line) => line.includes('3 files'));
-    expect(lines.slice(outputIndex, outputIndex + 4)).toEqual([
-      '      output      dist/  3 files · 160 B',
-      '                  largest  card.js  20 B',
-      '      packages    2 packages · 140 B',
-      '                  largest  storybook/assets/font.woff2  80 B',
+    expect(lines.slice(outputIndex, outputIndex + 5)).toEqual([
+      '      output     dist/             3 files    160 B',
+      '                 └ largest   20 B  card.js',
+      '',
+      '      packages   2 packages                   140 B',
+      '                 └ largest   80 B  storybook/assets/font.woff2',
     ]);
     expect(readModules).toHaveBeenCalled();
 
@@ -554,7 +559,7 @@ describe('develop reporter output', () => {
 
     expect(readModules).not.toHaveBeenCalled();
     expect(lines).toEqual([
-      '  14:31:22 ~ src/components/card/card.js · rebuilt in 84ms',
+      '  14:31:22 ~ src/components/card/card.js · rebuilt in 84 ms',
     ]);
   });
 
@@ -691,8 +696,8 @@ describe('rendering helpers', () => {
       styler: plain,
     }).join('\n');
 
-    expect(output).toContain('✗ build failed after 1.20s');
-    expect(output).not.toContain('✓ built in 1.20s');
+    expect(output).toContain('✗ build failed after 1.20 s');
+    expect(output).not.toContain('✓ built in 1.20 s');
   });
 
   it('caps the deprecation kinds listed under one file', () => {
@@ -807,7 +812,7 @@ describe('rendering helpers', () => {
       now: new Date(2026, 6, 25, 9, 5, 3),
     }).join('\n');
 
-    expect(output).toBe('  09:05:03 ~ sources · rebuilt in 12ms');
+    expect(output).toBe('  09:05:03 ~ sources · rebuilt in 12 ms');
   });
 });
 
@@ -821,11 +826,12 @@ describe('format helpers', () => {
   });
 
   it('formats durations across the second boundary', () => {
-    expect(formatDuration(84)).toBe('84ms');
-    expect(formatDuration(999)).toBe('999ms');
-    expect(formatDuration(1420)).toBe('1.42s');
-    expect(formatDuration(-1)).toBe('0ms');
-    expect(formatDuration(Number.NaN)).toBe('0ms');
+    expect(formatDuration(0)).toBe('0 ms');
+    expect(formatDuration(84)).toBe('84 ms');
+    expect(formatDuration(999)).toBe('999 ms');
+    expect(formatDuration(1420)).toBe('1.42 s');
+    expect(formatDuration(-1)).toBe('0 ms');
+    expect(formatDuration(Number.NaN)).toBe('0 ms');
   });
 
   it('pads clock components', () => {
