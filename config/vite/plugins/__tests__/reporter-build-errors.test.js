@@ -437,7 +437,7 @@ describe('import error rendering', () => {
   });
 
   it('marks the build as failed even with no other errors', () => {
-    expect(render({ rows })).toContain('✗ build failed after 871ms');
+    expect(render({ rows })).toContain('✗ build failed after 871 ms');
   });
 
   it('says nothing when every import resolved', () => {

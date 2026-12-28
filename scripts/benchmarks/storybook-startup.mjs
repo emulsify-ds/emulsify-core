@@ -38,9 +38,10 @@ const timingLine = new RegExp(
   'u',
 );
 
-const readyDuration = '\\d+(?:\\.\\d+)?(?:ms|s)';
+// Earlier Core releases kept the service name inline and omitted unit spaces.
+const readyDuration = '\\d+(?:\\.\\d+)? ?(?:ms|s)';
 const readyTimingLine = new RegExp(
-  '^[ \\t]*[✓!] storybook ready · manager (' +
+  '^[ \\t]*[✓!] (?:storybook )?ready · manager (' +
     readyDuration +
     ') · preview (' +
     readyDuration +

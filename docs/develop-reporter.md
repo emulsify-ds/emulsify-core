@@ -16,46 +16,53 @@ combined build command prints one Emulsify banner.
 
 ## What It Prints
 
-A Vite build opens with the wordmark and the installed Core version:
+Vite prints the wordmark and installed Core version when it starts. During
+`npm run develop`, Storybook reports its URLs when the server is ready.
+Vite prints the project facts and build result together when the first build
+finishes. Either process can finish first.
+
+This example shows Core's output when Storybook is ready first. The npm
+script echoes and Storybook's own startup lines can appear between blocks.
 
 ```text
   █▀▀ █▀▄▀█ █ █ █   █▀▀ █ █▀▀ █ █
   █▀▀ █ ▀ █ █ █ █   ▀▀█ █ █▀▀ ▀▄▀
   ▀▀▀ ▀   ▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀ ▀    ▀
-
   core 5.0.0
+
+  ── storybook ─────────────────────────────────────────
+
+  ✓ ready · manager 325 ms · preview 266 ms
+
+      local      http://127.0.0.1:6006/
+      network    add --host to share on your network
+
+  ── project ───────────────────────────────────────────
+
+      platform   Drupal
+
+      input      src/components/   80 entries
+                 src/base/          9 entries
+                 src/layout/        2 entries
+                 src/storybook/     6 entries
+
+      output     dist/             38 files   2.1 MB
+                 └ largest 665 kB  storybook/…/welcome-cover.js
+                 components/       76 files   1.3 MB
+                 └ largest 179 kB  forms/forms.css
+                 ───────────────────────────────────
+                 total            114 files   3.4 MB
+
+      packages   11 packages                  320 kB
+                 └ largest  75 kB  @scope/player/…/waveform-player-shared.esm.js
+
+  ── build ─────────────────────────────────────────────
+
+  ✓ built in 5.53 s · watching src/
 ```
 
-Then, once the first build finishes, the project facts and the build result, each
-under its own heading:
-
-```text
-  ── project ──────────────────────────────────────────
-
-      platform    Drupal
-      input       src/components/   28 entries
-                  src/foundation/    5 entries
-                  src/base/          3 entries
-                  src/js/            2 entries
-      output      dist/         9 files · 400 kB
-                  largest  global/style.css  388 kB
-                  components/  32 files · 1.9 MB
-                  largest  forms/inputs/select/select.js  77 kB
-                  total        41 files · 2.3 MB
-      packages    3 packages · 96 kB
-                  largest  tom-select/dist/js/tom-select.complete.js  48 kB
-
-  ── build ────────────────────────────────────────────
-
-  ✓ built in 2.55s · watching src/
-```
-
-The headings exist because `develop` runs two processes through one pipe.
-Storybook's own startup lines land between the banner and this block, so without
-them the facts opened against whatever Storybook happened to print last. They use
-the same vocabulary as the problem headings below, which makes the whole summary
-one sequence of labelled sections rather than a wall of rows followed by some
-dividers.
+One blank line separates blocks and the groups of facts under `project`.
+A standalone Vite build skips the `storybook` block.
 
 ### Reading The Input Rows
 
@@ -92,28 +99,34 @@ this — 39 entries looks healthy whether or not a root was found at all.
 
 ### Reading The Output Row
 
-Each final output destination gets its own row. The file count and combined size
-include all reportable files written to that destination. The `largest` row below
-a destination names its largest project file relative to that directory. This
-includes global styles and component bundles with inlined dependency code.
-Non-entry chunks and assets made entirely of package files are represented
-in the `packages` row and excluded when choosing `largest`.
+Each `output` row shows a destination path, its file count and the combined
+size of those files. The counts and sizes align in separate columns. Drupal
+projects that mirror SDC output show `dist/` and `components/` separately,
+with a rule and their combined `total` below. For a single destination, the
+reporter omits the rule and total.
 
-Drupal projects that mirror SDC output show separate `dist/` and `components/`
-rows followed by their combined total. Other projects show only their Vite
-output directory.
+The `└ largest` line under a destination gives the size of its largest
+project file followed by the path relative to that destination. Global
+styles and component bundles with inlined dependency code count as project
+files. The reporter excludes non-entry chunks and assets made entirely of
+package files when choosing the largest project file. It still counts them
+in the output totals and attributes them to their packages.
 
 ### Reading The Packages Row
 
-The `packages` row appears in the first build summary when installed packages
-contribute code or assets to the bundle. It shows how many packages contributed
-and their combined attributed size. The `largest` row below it shows the
-largest contributing file, starting with the owning package's name and scope.
+The `packages` group appears only when installed packages contribute code
+or assets. It shows the package count and their combined attributed size,
+aligned with the output sizes above. The `└ largest` line gives the size and
+path of the largest contributing package file.
 
-In either `largest` row, paths longer than 48 characters collapse intermediate
-directories to `/…/` when the result is shorter. The row keeps the first path segment (both the scope and
-package for a scoped dependency) and the file name. With Unicode off the
-marker is `/.../`. Verbose file listings show full paths.
+For both kinds of `largest` line, the reporter uses the space left after the
+size. It uses the terminal width for a TTY and assumes 80 columns for a pipe.
+If a path would wrap, Core replaces
+intermediate directories with `/…/` when that makes the path shorter. It
+keeps the first segment, or both the scope and package name for a scoped
+package, and always keeps the full file name. A very long file name can
+still wrap. With Unicode off, the label is `- largest` and the marker is
+`/.../`. Verbose listings always show the full path.
 
 The reporter uses the innermost `node_modules` directory in the resolved path to
 identify the owner. This covers direct and transitive dependencies as well as
@@ -131,15 +144,16 @@ resulting stylesheet.
 
 ### Reading The Build Line
 
-A one-shot build finishes with `✓ built in 2.55s`. Watch builds add the source
-directory being watched, as shown above.
+A one-shot build finishes with a line such as `✓ built in 5.53 s`. A
+failed build reports `✗ build failed after 325 ms`. The reporter uses
+milliseconds for times under one second and seconds to two decimal places
+for longer durations.
 
-`watching src/` names what the watcher is actually watching, which is the source
-tree — `dist/` is written, not watched. The label is the deepest directory every
-source root sits inside, so it stays true as roots are added: two roots under
-`src/` report `src/`, a single `components/` root at the project root reports
-`components/`. Roots in unrelated trees share no honest parent, and those report
-`watching sources` rather than naming one and misrepresenting the other.
+Watch builds add the deepest directory shared by the source roots. For
+example, two roots under `src/` give `watching src/`, and a single
+`components/` root gives `watching components/`. Roots in unrelated trees
+give `watching sources`. The watcher tracks the source files that produce
+the contents of `dist/`.
 
 ## Problem Blocks
 
@@ -148,14 +162,14 @@ Problems continue the same headings, actionable first. Unlike `project` and
 category advertises a problem the project does not have.
 
 ```text
-  ── needs attention ─────────────────────────────────
+  ── needs attention ───────────────────────────────────
 ```
 
 Errors, missing Sass imports, CSS syntax errors, warnings, and unresolved CSS
 asset URLs. These usually relate to the edit you just made.
 
 ```text
-  ── pre-existing debt ───────────────────────────────
+  ── pre-existing debt ─────────────────────────────────
 ```
 
 Sass deprecations, collapsed into a worklist: total, then each affected file with
@@ -168,10 +182,12 @@ with a `+N more` count rather than growing without limit.
 
 ## Rebuilds
 
-After the first build, each cycle is one line:
+With no diagnostics, rebuilds follow the build line directly. Each
+line shows the time, the changed file and the duration.
 
 ```text
-  09:14:02 ~ src/components/atoms/buttons/_buttons.scss · rebuilt in 84ms
+  ✓ built in 5.53 s · watching src/
+  09:14:02 ~ src/components/atoms/buttons/_buttons.scss · rebuilt in 210 ms
 ```
 
 Any file that ends up in `dist/` triggers one, including the templates and static
@@ -203,42 +219,40 @@ reported in full.
 
 ## Storybook
 
-The ready panel shows the local URL and combines Storybook's manager and
-preview startup times into one headline. Storybook's opening lines and npm's
-script echoes still appear separately.
+Under the `storybook` heading, the `ready` line combines the manager and
+preview startup times. If Storybook omits its timing line, the reporter
+prints `✓ ready` on the next tick. When Storybook's startup format changes
+and Core cannot read the local URL, the original Storybook output passes
+through.
+
+The `local` and `network` rows use the same columns as the project facts.
+Without an exposed host, the dim network hint says
+`add --host to share on your network`. With `--host`, Core lists each HTTP
+or HTTPS network address Storybook supplies. It omits unrecognized network
+values.
 
 ```text
-  ✓ storybook ready · manager 1.04s · preview 340ms
+  ── storybook ─────────────────────────────────────────
 
-  ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
-    local     http://localhost:6006/
-    network   add --host to share on your network
-  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  ✓ ready · manager 1.04 s · preview 340 ms
+
+      local      http://127.0.0.1:6006/
+      network    http://192.0.2.1:6006/
+                 http://192.0.2.2:6006/
 ```
-
-Without an exposed host, the network row shows the dim hint above. With
-`--host`, the panel lists each HTTP or HTTPS network URL Storybook provides.
-An unrecognized network value leaves the row out. When the timing line is
-absent, the panel appears without durations on the next tick. If Storybook
-changes the box format so Core cannot read the local URL, its original box
-comes through.
 
 ### Port Drift
 
-When Storybook announces a different port from the one requested by the
-command, the reporter shows both ports in the ready headline.
+If Storybook starts on a different port, the yellow warning names both
+ports. Open the `local` URL below it. A previous session may still be
+serving the requested port.
 
 ```text
-  ! storybook ready · manager 1.04s · preview 340ms · port 6006 in use, using 6007
+  ! ready · manager 325 ms · preview 266 ms · port 6006 in use, using 6007
+
+      local      http://127.0.0.1:6007/
+      network    add --host to share on your network
 ```
-
-That line almost always means a previous session is still running. Without it, a
-browser pointed at the requested port would be showing a stale instance with
-nothing anywhere explaining why.
-
-Because Vite and Storybook are separate processes, the Storybook panel and the
-Vite summary appear in whichever order the two finish. Each block is
-self-contained.
 
 ### HMR Notices
 
@@ -351,10 +365,10 @@ maps are omitted because their generated metadata obscures the actionable files.
 ```text
   ── output files ──────────────────────────────────────
 
-      file                                    size      gzip
-      assets/images/nav-sprite.jpg        226.36 kB         —
-      assets/icons.svg                     85.83 kB  31.73 kB
-      layout/layout.css             12.11 kB   2.05 kB
+      file                               size      gzip
+      assets/images/nav-sprite.jpg  226.36 kB         —
+      assets/icons.svg               85.83 kB  31.73 kB
+      layout/layout.css              12.11 kB   2.05 kB
 ```
 
 Sizes here are kilobytes to two decimals rather than the rounded figures used
@@ -364,13 +378,13 @@ putting them in a column.
 Rebuilds gain a tail naming what the cycle did:
 
 ```text
-  09:43:06 ~ src/layout/container/_container.scss +1 · rebuilt in 2.35s
+  09:43:06 ~ src/layout/container/_container.scss +1 · rebuilt in 2.35 s
 
       40 modules transformed · 2 outputs changed
 
-      file                                                  size     gzip
-      layout/layout.css                          12.50 kB  2.11 kB
-      storybook/components/atoms/textures/cl-textures.css 0.44 kB  0.26 kB
+      file                                                     size     gzip
+      layout/layout.css                                    12.50 kB  2.11 kB
+      storybook/components/atoms/textures/cl-textures.css   0.44 kB  0.26 kB
 ```
 
 This is deliberately not Rolldown's table. Rollup regenerates the whole bundle on
@@ -412,21 +426,21 @@ whose `.npmrc` raises `loglevel` permanently can still pin the reporter down wit
 | `EMULSIFY_VERBOSE=1`               | Restore Vite's and Rolldown's raw output, including the per-file asset table, Storybook's Sass deprecation blocks, and full dev-server stack traces. Reserved `@assets` resolution notices remain suppressed; unresolved aliases still appear in Core's final diagnostics. |
 | `EMULSIFY_VERBOSE=2`               | Detailed reporter. Keeps the reporter in charge and adds the per-file listings described above. Equivalent to `npm run develop --verbose`, without npm's own chatter.                                                                                                      |
 | `EMULSIFY_VERBOSE=0`               | Force quiet, overriding a raised npm `loglevel`.                                                                                                                                                                                                                           |
-| `EMULSIFY_NO_UNICODE=1`            | Drop the wordmark, the panel rules, and the section rules in favor of plain text. Applied automatically when the terminal's locale is not UTF-8.                                                                                                                           |
+| `EMULSIFY_NO_UNICODE=1`            | Use a plain-text wordmark, dashed rules, `- largest` and `/.../`. Core also uses this fallback when the terminal lacks support for the block characters.                                                                                                                   |
 | `EMULSIFY_STRICT_ASSETS=1`         | Fail a one-shot build when a CSS asset URL cannot be resolved. Off by default, because an unresolvable URL is occasionally an intentional runtime path.                                                                                                                    |
 | `EMULSIFY_STRICT_ASSETS=2`         | Also fail on legacy URLs the build had to repair. First-class `/assets/...` and `@assets/...` references are accepted at this level; `/assets/...` remains the audit autofix output for legacy forms.                                                                      |
 | `EMULSIFY_ASSET_REBASE=0`          | Turn the full CSS asset rebase pipeline off for one build, retaining Vite's `dist/assets/` copies and emitted URLs. The permanent switch is `assets.rebase` in `project.emulsify.json`.                                                                                    |
 | `EMULSIFY_SELF_CONTAINED_OUTPUT=0` | Opt into lean output for one build: resolved or repaired CSS points at project asset roots, and copies made redundant by those CSS rewrites are removed. Copies needed by JavaScript or other output remain. The permanent switch is `assets.selfContainedOutput`.         |
 | `NO_COLOR=1`                       | Disable color. Honors the [no-color.org](https://no-color.org/) convention.                                                                                                                                                                                                |
-| `FORCE_COLOR=1`                    | Enable color even when the stream is not a TTY. `develop` pipes through `concurrently`, so this is occasionally useful.                                                                                                                                                    |
+| `FORCE_COLOR=1`                    | Enable color even when the stream is not a TTY. Use this when a task runner pipes the output.                                                                                                                                                                              |
 
 ## Why The Output Is Append-Only
 
-Under `concurrently` this process writes to a pipe rather than a terminal, and
-two things follow. Cursor control is unavailable, so anything that rewrote a line
-in place would degrade into concatenated garbage. And Node disables color when
-the stream is not a TTY, which is why color support is resolved from the
-environment rather than from the stream.
+The reporter can write directly to a terminal or through a pipe. For example,
+`concurrently --raw` can pass the terminal through to each process. A pipe
+has no cursor control, so rewriting a line in place can leave fragments in
+the output. Core checks `NO_COLOR` and `FORCE_COLOR` before falling back to
+the stream's TTY status.
 
 Every line the reporter emits is therefore complete when written. This is also
 why the reporter raises Vite's `logLevel` during a watch build: Rolldown's

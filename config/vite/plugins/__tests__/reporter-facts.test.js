@@ -1,10 +1,16 @@
 /**
- * @file Tests for the reporter's project facts block, ready panel, and dividers.
+ * @file Tests for the reporter's project facts block, ready block, and dividers.
  */
 
+import { stripVTControlCharacters } from 'node:util';
 import { createDiagnosticsCollector } from '../reporter/diagnostics.js';
 import { createStyler, formatBytes } from '../reporter/format.js';
-import { renderFacts, renderReady, renderSummary } from '../reporter/render.js';
+import {
+  renderBanner,
+  renderFacts,
+  renderReady,
+  renderSummary,
+} from '../reporter/render.js';
 import {
   MAX_GLOBAL_DIRECTORY_ROWS,
   buildInputRows,
@@ -522,11 +528,15 @@ describe('facts block', () => {
       styler: plain,
     });
 
-    expect(rows.slice(-2)).toEqual([
-      '      output      dist/  41 files · 1.0 MB',
-      '                  largest  style.css  388 kB',
+    expect(rows).toEqual([
+      '      platform   Drupal',
+      '',
+      '      input      src/components/  28 entries',
+      '                 src/layout/       6 entries',
+      '',
+      '      output     dist/            41 files   1.0 MB',
+      '                 └ largest 388 kB  style.css',
     ]);
-    expect(rows.join('\n')).not.toContain('total');
   });
 
   it('names every final output destination for mirrored components', () => {
@@ -560,20 +570,29 @@ describe('facts block', () => {
       styler: plain,
     });
 
-    expect(rows.slice(-5)).toEqual([
-      '      output      dist/        9 files · 400 kB',
-      '                  largest  global/style.css  388 kB',
-      '                  components/  32 files · 1.0 MB',
-      '                  largest  card/card.js  128 kB',
-      '                  total        41 files · 1.4 MB',
+    expect(rows.slice(-6)).toEqual([
+      '      output     dist/             9 files   400 kB',
+      '                 └ largest 388 kB  global/style.css',
+      '                 components/      32 files   1.0 MB',
+      '                 └ largest 128 kB  card/card.js',
+      '                 ──────────────────────────────────',
+      '                 total            41 files   1.4 MB',
     ]);
   });
 
-  it('aligns the packages row after the output total when supplied', () => {
+  it('aligns package bytes with destination and total sizes, even with long paths', () => {
     const facts = {
       platform: 'drupal',
-      outputRows: [{ path: 'dist/' }, { path: 'components/' }],
-      write: { fileCount: 41, totalBytes: 1458176 },
+      inputRows,
+      stream: { isTTY: true, columns: 80 },
+      outputRows: [
+        {
+          path: 'public/assets/theme/',
+          write: { fileCount: 1, totalBytes: 1 },
+        },
+        { path: 'ui/', write: { fileCount: 100, totalBytes: 1048576 } },
+      ],
+      write: { fileCount: 101, totalBytes: 1048577 },
       styler: plain,
     };
     const withoutPackages = renderFacts(facts);
@@ -592,25 +611,75 @@ describe('facts block', () => {
     expect(withoutPackages.at(-1)).toContain('total');
     expect(withPackages).toEqual([
       ...withoutPackages,
-      '      packages    3 packages · 96 kB',
-      '                  largest  tom-select/dist/js/tom-select.complete.js  48 kB',
+      '',
+      '      packages   3 packages                         96 kB',
+      '                 └ largest  48 kB  tom-select/dist/js/tom-select.complete.js',
     ]);
+    const totals = withPackages.filter((line) => line.endsWith('B'));
+    expect(totals).toHaveLength(4);
+    expect(new Set(totals.map((line) => line.length)).size).toBe(1);
+    expect(totals[0].indexOf(' file')).toBe(totals[1].indexOf(' files'));
+    expect(totals[1].indexOf(' files')).toBe(totals[2].indexOf(' files'));
+    expect(
+      withPackages
+        .find((line) => line.includes(' entries'))
+        .indexOf(' entries'),
+    ).toBe(totals[0].indexOf(' file'));
     expect(withPackages.at(-2).indexOf('3 packages')).toBe(
       withPackages[0].indexOf('Drupal'),
     );
   });
 
-  it.each([48, 49])(
-    'shortens a nested path only beyond 48 characters (length %i)',
-    (length) => {
-      const fileName = `js/${'x'.repeat(length - 11)}/file.js`;
-      const rows = renderFacts({
-        write: { fileCount: 1, totalBytes: 5, largest: { fileName, bytes: 5 } },
-        styler: plain,
-      });
+  it('draws an ASCII total rule that spans oversized byte counts', () => {
+    const write = { fileCount: 2, totalBytes: 128 * 1024 * 1024 };
+    const lines = renderFacts({
+      outputRows: [
+        { path: 'a/', write: { fileCount: 1, totalBytes: 1 } },
+        {
+          path: 'b/',
+          write: { fileCount: 1, totalBytes: write.totalBytes - 1 },
+        },
+      ],
+      write,
+      unicode: false,
+      styler: plain,
+    });
+    expect(lines.at(-2)).toBe(
+      '                 ' + '-'.repeat(lines.at(-1).length - 17),
+    );
+    expect(lines.at(-1)).toMatch(/total +2 files +128\.0 MB$/);
+    expect(lines.some((line) => line.includes('packages'))).toBe(false);
+  });
 
-      const expected = length === 48 ? fileName : 'js/…/file.js';
-      expect(rows.at(-1)).toBe(`                  largest  ${expected}  5 B`);
+  it.each([
+    [60, true, 60],
+    [80, true, 80],
+    [120, true, 120],
+    [120, false, 80],
+  ])(
+    'uses the remaining columns for paths at width %i, TTY %s',
+    (columns, isTTY, width) => {
+      const prefix = '                 └ largest    5 B  ';
+      const fileName = `js/${'x'.repeat(width - prefix.length - 11)}/file.js`;
+      const largestLine = (path, color) =>
+        renderFacts({
+          stream: { columns, isTTY },
+          write: {
+            fileCount: 1,
+            totalBytes: 5,
+            largest: { fileName: path, bytes: 5 },
+          },
+          styler: createStyler(color),
+        }).at(-1);
+
+      expect(largestLine(fileName, false)).toBe(prefix + fileName);
+      expect(stripVTControlCharacters(largestLine(fileName, true))).toBe(
+        prefix + fileName,
+      );
+      expect(largestLine(fileName + 'x', false)).toBe(prefix + 'js/…/file.jsx');
+      expect(stripVTControlCharacters(largestLine(fileName + 'x', true))).toBe(
+        prefix + 'js/…/file.jsx',
+      );
     },
   );
 
@@ -620,6 +689,7 @@ describe('facts block', () => {
   ])('keeps the scoped package name with unicode=%s', (unicode, ellipsis) => {
     const lines = renderSummary({
       snapshot: emptySnapshot(),
+      stream: { isTTY: true, columns: 60 },
       unicode,
       styler: plain,
       packageSummary: {
@@ -633,18 +703,18 @@ describe('facts block', () => {
     });
 
     expect(lines).toContain(
-      `                  largest  @example/widgets/${ellipsis}/large.js  1 kB`,
+      `                 ${unicode ? '└' : '-'} largest   1 kB  @example/widgets/${ellipsis}/large.js`,
     );
   });
 
   it('keeps a long file name intact when there is no middle directory', () => {
-    const fileName = `${'x'.repeat(45)}.css`;
+    const fileName = `${'x'.repeat(90)}.css`;
     const rows = renderFacts({
       write: { fileCount: 1, totalBytes: 5, largest: { fileName, bytes: 5 } },
       styler: plain,
     });
 
-    expect(rows.at(-1)).toBe(`                  largest  ${fileName}  5 B`);
+    expect(rows.at(-1)).toBe(`                 └ largest    5 B  ${fileName}`);
   });
 
   it('keeps the original path if the ellipsis would make it longer', () => {
@@ -655,7 +725,7 @@ describe('facts block', () => {
       styler: plain,
     });
 
-    expect(rows.at(-1)).toBe(`                  largest  ${fileName}  5 B`);
+    expect(rows.at(-1)).toBe(`                 - largest    5 B  ${fileName}`);
   });
 
   it('keeps the verbose listing path in full', () => {
@@ -663,12 +733,13 @@ describe('facts block', () => {
     const lines = renderSummary({
       snapshot: emptySnapshot(),
       write: { fileCount: 1, totalBytes: 5, largest: { fileName, bytes: 5 } },
+      stream: { isTTY: true, columns: 80 },
       outputFiles: [{ fileName, bytes: 5 }],
       styler: plain,
     });
 
     expect(lines).toContain(
-      '                  largest  js/…/a-very-long-welcome-cover.js  5 B',
+      '                 └ largest    5 B  js/…/a-very-long-welcome-cover.js',
     );
     expect(lines.join('\n')).toContain(fileName);
   });
@@ -686,49 +757,39 @@ describe('facts block', () => {
   });
 });
 
-describe('ready panel', () => {
+describe('ready block', () => {
   const urls = {
     local: 'http://localhost:6007/',
     network: 'http://192.168.1.25:6007/',
   };
 
-  it('frames the urls between half-block rules', () => {
-    const lines = renderReady({ urls, unicode: true, styler: plain });
-    const rules = lines.filter((line) => /[▄▀]/.test(line));
-
-    expect(rules).toHaveLength(2);
-    expect(rules[0]).toContain('▄');
-    expect(rules[1]).toContain('▀');
+  it('uses the service divider and the same columns as the project facts', () => {
+    const lines = renderReady({ urls, styler: plain });
+    expect(lines).toEqual([
+      '',
+      '  ── storybook ' + '─'.repeat(41),
+      '',
+      '  ✓ ready',
+      '',
+      '      local      http://localhost:6007/',
+      '      network    http://192.168.1.25:6007/',
+    ]);
+    const [platform] = renderFacts({ platform: 'drupal', styler: plain });
+    expect(lines[5].indexOf('http')).toBe(platform.indexOf('Drupal'));
   });
 
-  it('measures the rules from the longest row', () => {
+  it('supports custom services, elapsed time and ASCII dividers', () => {
     const lines = renderReady({
-      urls: {
-        local: 'http://localhost:6006/',
-        network: 'http://a-very-long-hostname.internal.example.com:6006/',
-      },
-      unicode: true,
-      styler: plain,
-    }).filter(Boolean);
-
-    const longest = Math.max(...lines.map((line) => line.length));
-    const rules = lines.filter((line) => /^\s*[▄▀]+$/.test(line));
-
-    // A rule shorter than the longest row would read as a broken panel.
-    expect(rules).toHaveLength(2);
-    for (const rule of rules) expect(rule.length).toBe(longest);
-  });
-
-  it('drops the rules where block glyphs would not render', () => {
-    const output = renderReady({
       urls,
+      service: 'preview',
+      durationMs: 325,
       unicode: false,
       styler: plain,
-    }).join('\n');
-
-    expect(output).not.toMatch(/[▄▀]/);
-    expect(output).toContain('http://localhost:6007/');
-    expect(output).toContain('http://192.168.1.25:6007/');
+    });
+    expect(lines[1]).toBe('  -- preview ' + '-'.repeat(43));
+    expect(lines[3]).toBe('  ✓ ready · 325 ms');
+    expect(lines.join('\n')).not.toMatch(/[▄▀─]/);
+    expect(lines.at(-1)).toContain(urls.network);
   });
 
   it('reports a port it was not given rather than accepting it silently', () => {
@@ -743,6 +804,19 @@ describe('ready panel', () => {
 
     expect(output).toContain('port 6006 in use, using 6007');
     expect(output).toContain('!');
+  });
+
+  it('keeps port drift yellow and leaves the URL styling intact', () => {
+    const styler = createStyler(true);
+    const lines = renderReady({
+      urls,
+      portDrift: { requested: 6006, actual: 6007 },
+      styler,
+    });
+    expect(lines[3]).toContain(
+      styler('yellow', '!') + ' ' + styler('yellow', 'ready'),
+    );
+    expect(lines[5]).toContain(styler(['bold', 'cyan'], urls.local));
   });
 
   it('stays quiet when the resolved port is the requested one', () => {
@@ -760,8 +834,8 @@ describe('ready panel', () => {
   it('renders the headline alone when no urls are known', () => {
     const lines = renderReady({ urls: {}, unicode: true, styler: plain });
 
-    expect(lines).toHaveLength(1);
-    expect(lines[0]).toContain('storybook ready');
+    expect(lines).toHaveLength(4);
+    expect(lines.at(-1)).toBe('  ✓ ready');
   });
 });
 
@@ -805,6 +879,7 @@ describe('problem section dividers', () => {
 
     expect(output).toContain('needs attention');
     expect(output).toContain('pre-existing debt');
+    expect(output).not.toContain('\n\n\n');
     expect(output.indexOf('needs attention')).toBeLessThan(
       output.indexOf('pre-existing debt'),
     );
@@ -894,7 +969,7 @@ describe('summary section layout', () => {
     expect(output).toContain('src/components/');
     expect(output).toContain('28 entries');
     expect(output).toContain('dist/');
-    expect(output).toContain('✓ built in 1.00s · watching src/');
+    expect(output).toContain('✓ built in 1.00 s · watching src/');
   });
 
   it('opens with a blank line rather than trusting the previous writer', () => {
@@ -903,17 +978,32 @@ describe('summary section layout', () => {
     expect(summaryOf()[0]).toBe('');
   });
 
-  it('keeps the fact rows contiguous under their label', () => {
-    const lines = summaryOf();
-    const start = lines.findIndex((line) => line.includes('platform'));
-    const end = lines.findIndex((line) => line.includes('output'));
-
-    // Whitespace inside the block would compete with the dividers that separate
-    // the sections, leaving nothing to say where one section ends.
-    expect(lines.slice(start, end + 1).filter((line) => line === '')).toEqual(
-      [],
-    );
-  });
+  it.each(['before', 'after'])(
+    'separates blocks once with ready %s the summary',
+    (order) => {
+      const ready = renderReady({
+        urls: { local: 'http://localhost:6006/' },
+        styler: plain,
+      });
+      const summary = summaryOf();
+      const banner = renderBanner({ version: '5.0.0', styler: plain });
+      const lines = [
+        ...banner,
+        ...(order === 'before'
+          ? [...ready, ...summary]
+          : [...summary, ...ready]),
+      ];
+      expect(lines.join('\n')).not.toContain('\n\n\n');
+      expect(lines.at(-1)).not.toBe('');
+      for (const heading of ['storybook', 'project', 'build']) {
+        const index = lines.findIndex((line) =>
+          line.includes(`── ${heading} `),
+        );
+        expect(lines[index - 1]).toBe('');
+        expect(lines[index + 1]).toBe('');
+      }
+    },
+  );
 
   it('labels the build section even when the build failed', () => {
     const collector = createDiagnosticsCollector();
@@ -922,7 +1012,7 @@ describe('summary section layout', () => {
     const output = summaryOf({ snapshot: collector.snapshot() }).join('\n');
 
     expect(output).toContain('── build ');
-    expect(output).toContain('✗ build failed after 1.00s');
+    expect(output).toContain('✗ build failed after 1.00 s');
   });
 
   it('falls back to ascii section rules alongside the problem headings', () => {
