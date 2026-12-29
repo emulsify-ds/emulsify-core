@@ -97,6 +97,26 @@ function matchesForbiddenPackagePath(filePath, prefixes, suffixes, segments) {
 }
 
 describe('@emulsify/core package exports', () => {
+  it('declares GPL-2.0-or-later consistently in the package and documentation', () => {
+    const spdx = 'GPL-2.0-or-later';
+    const lock = require('../package-lock.json');
+    const license = readFileSync(join(packageRoot, 'LICENSE'), 'utf8');
+    const readme = readFileSync(join(packageRoot, 'README.md'), 'utf8');
+    const notice = readme
+      .match(/^## License\s+([^#]+)/m)?.[1]
+      .replace(/\s+/g, ' ');
+
+    expect(packageJson.license).toBe(spdx);
+    expect(lock.packages[''].license).toBe(spdx);
+    expect(license).toMatch(
+      /^\s*GNU GENERAL PUBLIC LICENSE\s+Version 2, June 1991\s/,
+    );
+    expect(notice).toContain(spdx);
+    expect(notice).toContain(
+      '[GNU General Public License](LICENSE), version 2 or, at your option, any later version.',
+    );
+  });
+
   it('resolves every public export with native Node ESM', () => {
     const specifiers = Object.keys(packageJson.exports).map((exportPath) =>
       exportPath === '.'
@@ -257,6 +277,9 @@ describe('@emulsify/core package exports', () => {
       'package.json',
       'README.md',
       'LICENSE',
+      '.storybook/brand/OFL.txt',
+      '.storybook/brand/MonaSans-Roman.woff2',
+      'config/vite/plugins/sass-glob-import.js',
       '.cli/init.js',
       '.storybook/main.js',
       '.storybook/preview.js',

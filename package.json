@@ -17,7 +17,7 @@
     "wordpress"
   ],
   "author": "Four Kitchens <shout@fourkitchens.com>",
-  "license": "GPL-2.0",
+  "license": "GPL-2.0-or-later",
   "engines": {
     "node": ">=26.13.0"
   },

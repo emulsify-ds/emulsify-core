@@ -157,26 +157,13 @@ no automated gate and does not authorize publication.
 
 ## Package Metadata And License File
 
-- **Question:** How should the existing inconsistency between package license
-  metadata and the repository license text be resolved with proper authority?
-- **Why it matters:** Consumers may be unable to complete a license review when
-  the distributed materials disagree.
-- **Evidence:** [`package.json`](../package.json) declares `GPL-2.0` while
-  [`LICENSE`](../LICENSE) contains the GNU GPL version 3 text. The
-  [September 8 verification record](releases/4.5.0-verification.md#unresolved-maintainer-decisions)
-  already recorded this inconsistency. `LICENSE` is unchanged from the
-  [initial commit](https://github.com/emulsify-ds/emulsify-core/commit/29b0e8887b7cfad73477882079ee19039c63aa3a);
-  package metadata [changed from ISC to GPL-2.0](https://github.com/emulsify-ds/emulsify-core/commit/c0f3af594fc2a92ba80b6f0162512928dc3b6972)
-  without a corresponding license-file edit. These are observed records, not
-  a conclusion about which terms legally govern.
-- **Options:** After reviewing project history and the relevant authority,
-  correct metadata to the authorized terms, correct the distributed text to
-  the authorized terms, or pursue any separately authorized licensing change.
-  No option is selected. Licensing cannot be settled by a dependency audit,
-  GitHub's detected label, or runtime compatibility tests.
-- **Status:** Unresolved. **Release treatment:** Maintainer disposition pending;
-  this may block a consumer's license review, but this register does not invent
-  a repository-wide release prohibition or a legal conclusion.
-- **Next action:** Obtain an authorized determination and record its source
-  before changing license metadata or text. Identify whether the unresolved
-  inconsistency blocks publication as part of release review.
+On December 29, 2026, the maintainer chose `GPL-2.0-or-later` for
+[Core 5.0.0](releases/5.0.0.md#what-changes-for-projects). The
+[package metadata](../package.json) and [README](../README.md#license)
+state that choice. [`LICENSE`](../LICENSE) contains the same GPL version 2
+text as [Emulsify CLI](https://github.com/emulsify-ds/emulsify-cli/blob/develop/LICENSE).
+
+The [4.5.0 verification record](releases/4.5.0-verification.md#unresolved-maintainer-decisions)
+documents the earlier mismatch. The [metadata change](https://github.com/emulsify-ds/emulsify-core/commit/c0f3af594fc2a92ba80b6f0162512928dc3b6972)
+left the [original license file](https://github.com/emulsify-ds/emulsify-core/commit/29b0e8887b7cfad73477882079ee19039c63aa3a)
+unchanged. The Core 5 decision does not change earlier releases.

@@ -306,6 +306,20 @@ Keep sensitive details out of public issues.
 - [Storybook Demo](http://storybook.emulsify.info/)
 - [Code of Conduct](https://github.com/emulsify-ds/emulsify-drupal/blob/master/CODE_OF_CONDUCT.md)
 
+## License
+
+Emulsify Core is free software. You can redistribute it and change it under
+the terms of the [GNU General Public License](LICENSE), version 2 or, at your
+option, any later version. The SPDX identifier is `GPL-2.0-or-later`.
+
+Two bundled files carry their own notices.
+
+- [Mona Sans](.storybook/brand/MonaSans-Roman.woff2) uses the SIL Open Font
+  License 1.1. See [`.storybook/brand/OFL.txt`](.storybook/brand/OFL.txt).
+- [`config/vite/plugins/sass-glob-import.js`](config/vite/plugins/sass-glob-import.js)
+  adapts `@mlnop/vite-plugin-sass-glob-import`. Its header contains the MIT
+  license and copyright notice.
+
 ## Author
 
 Emulsify&reg; is a product of [Four Kitchens](https://fourkitchens.com).
