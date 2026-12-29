@@ -54,6 +54,7 @@
     ".storybook/preview.js",
     ".storybook/ready-reporter.js",
     ".storybook/skins.js",
+    ".storybook/storybook.lock",
     ".storybook/twig-browser-modules.js",
     ".storybook/utils.js",
     "assets/**/*",

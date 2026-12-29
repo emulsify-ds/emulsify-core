@@ -146,6 +146,11 @@ the obsolete flag from `storybook dev`.
 +  "storybook": "storybook dev -c node_modules/@emulsify/core/.storybook -p 6006"
 ```
 
+If an earlier Core 5.0 build printed “Commit this file” for
+`node_modules/@emulsify/core/.storybook/storybook.lock`, there's nothing to
+commit. Reinstalling the updated Core package replaces the generated file
+with [Core's copy](storybook.md).
+
 Use Storybook's built-in viewport. Remove `@storybook/addon-viewport` from
 the addon list and use `storybook/viewport` for viewport presets. In
 `config/emulsify-core/storybook/preview.js`, keep the toolbar choices and move

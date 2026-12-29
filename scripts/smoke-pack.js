@@ -38,6 +38,29 @@ const runOptions = {
 };
 
 const smokeScript = `
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import {
+  createFirstSeenRecord,
+  readProjectRecord,
+  versions,
+} from 'storybook/internal/common';
+
+// Storybook skips first-use writes in CI. Exercise the installed API directly.
+const configDir = resolve('node_modules/@emulsify/core/.storybook');
+const lockPath = join(configDir, 'storybook.lock');
+const before = readFileSync(lockPath);
+const record = await readProjectRecord(configDir);
+assert.equal(record.status, 'ok');
+assert.equal(record.checksumMatch, true);
+const created = await createFirstSeenRecord(configDir, {
+  version: versions.storybook,
+  at: '2000-01-01T00:00:00Z',
+});
+assert.equal(created, false);
+assert.deepEqual(readFileSync(lockPath), before);
+
 function assertFunction(module, exportName, specifier) {
   if (typeof module[exportName] !== 'function') {
     throw new Error(exportName + ' missing from ' + specifier);
