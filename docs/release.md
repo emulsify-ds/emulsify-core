@@ -36,10 +36,11 @@ intended semantic version. Passing automated checks is necessary release
 evidence, but it does not by itself establish that the release is ready.
 
 Use the [maintainer decision register](maintainer-decisions.md) to distinguish
-pending release dispositions from proposed follow-ups. It preserves unresolved
-support, security, Tools, helper-output, and licensing questions without making
-every roadmap decision an automatic release blocker. Record any approved
-decision or deferral with its evidence; the register does not grant approval.
+pending release dispositions from proposed follow-ups. It records the
+[Core 5 license decision](maintainer-decisions.md#package-metadata-and-license-file)
+alongside open questions about support, security, Tools and helper output.
+Record any approved decision or deferral with its evidence. An open question
+does not automatically block a release, and the register does not grant approval.
 
 ## Required Local Verification
 
