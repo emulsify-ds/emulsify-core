@@ -311,6 +311,11 @@ from that installed tarball, including `defineCustomElement()` and
 in JSON mode and confirms that Core's internal Twig asset-source runtime is not
 exposed as a package subpath.
 
+Before building Storybook, the smoke test checks the installed
+`.storybook/storybook.lock` checksum and verifies that Storybook leaves the
+file unchanged on first use. It calls Storybook's record APIs directly
+because the CLI skips first-use writes in CI.
+
 The packed consumer also builds a mixed Twig, React, and custom-element
 Storybook using the installed package. That production build proves Core's
 generated Twig module can load its internal asset-source runtime without
@@ -320,6 +325,17 @@ control-driven DOM updates, native events, slot content, and accessibility is
 covered by the `mixed-storybook` release fixture rather than repeated in this
 packed smoke test. The smoke check removes its temporary consumer and tarball
 when it finishes.
+
+## Upgrading Storybook
+
+Run Storybook upgrades in the Core checkout. Commit any changes the Storybook
+CLI makes to `.storybook/storybook.lock` because Core ships this file to
+every project. If the CLI leaves it unchanged, leave it as is. Never edit it
+by hand.
+
+Do not run the upgrade against `node_modules/@emulsify/core/.storybook`.
+It can rewrite the installed copy and, with pnpm hard links, the copy in
+the shared store.
 
 ## Release Calculation
 

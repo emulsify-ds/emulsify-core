@@ -188,6 +188,10 @@ const entryPoints = [
 describe('published files allowlist', () => {
   const isPublished = createPublishedCheck();
 
+  it('ships the Storybook project record with the shared config', () => {
+    expect(isPublished('.storybook/storybook.lock')).toBe(true);
+  });
+
   it('resolves the entry points it claims to export', () => {
     // A guard that silently walked nothing would pass forever.
     expect(entryPoints.length).toBeGreaterThan(5);

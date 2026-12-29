@@ -5,6 +5,10 @@ through Storybook's React framework, Twig templates render through Emulsify's
 Twig story helper, and autonomous custom elements render through a focused
 custom-element adapter.
 
+Core ships Storybook's `storybook.lock` in its shared config directory,
+`node_modules/@emulsify/core/.storybook`. Projects using that directory
+don't create or commit a lockfile for it. Never edit the file by hand.
+
 The Storybook manager requires Chrome 147+, Edge 150+, Firefox 152+, or
 Safari 26.5+. [Storybook browser support](https://github.com/storybookjs/storybook/blob/v11.1.0/MIGRATION.md#raised-browser-support-floors).
 
