@@ -37,11 +37,13 @@ function previousNames(file, env, type) {
   const named = global ? relPath : root.name + '/' + relPath;
   const oldRoot = global ? 'global/' + relPath : named;
   const mirrored = component && env.projectStructure.mirrorComponentOutput;
+  const storybook = isStorybookSource(absPath, env.projectStructure);
+  // Early Core 5 builds wrote discovered globals without the adapter prefix.
+  const prefixedGlobal = global && env.projectStructure.output.global;
   if (!type) {
     const names = ['dist/' + oldRoot];
     if (mirrored) names.push(named);
-    if (global && isStorybookSource(absPath, env.projectStructure))
-      names.push('dist/' + named);
+    if (prefixedGlobal || (global && storybook)) names.push('dist/' + named);
     return names;
   }
 
@@ -60,9 +62,9 @@ function previousNames(file, env, type) {
 
   // A newly excluded entry may still be referenced at its application
   // location. Earlier Storybook styles used project- or src-relative keys.
-  if (isStorybookSource(absPath, env.projectStructure)) {
+  if (prefixedGlobal || storybook) {
     names.push('dist/' + named.replace(/\.(?:scss|jsx?)$/, '.' + type));
-    if (type === 'css') {
+    if (storybook && type === 'css') {
       const srcPath = relativeFrom(absPath, env.srcDir);
       const story = env.structureOverrides
         ? relative

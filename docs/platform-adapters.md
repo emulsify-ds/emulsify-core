@@ -41,7 +41,16 @@ Use `none` for standalone Twig libraries, React libraries, mixed Storybook libra
 
 ## `wordpress`
 
-The WordPress adapter is a first-class, intentionally neutral adapter for WordPress and Timber projects that use Emulsify Core for component authoring and builds.
+The WordPress adapter keeps discovered global files under `dist/global/`
+and components under `dist/components/`. The Emulsify WordPress 2.1.0
+parent theme [scans those directories](https://github.com/emulsify-ds/emulsify-wordpress/blob/2.1.0/includes/Runtime/Assets.php)
+and [loads block editor files](https://github.com/emulsify-ds/emulsify-wordpress/blob/2.1.0/includes/Editor/Enhancements.php)
+from `dist/global/editor/`. A source path such as `src/global/editor/editor.js`
+therefore builds to `dist/global/editor/editor.js`.
+
+The adapter's `build.globalOutputDirectory` applies only to discovered globals.
+Roots declared in `variant.structureImplementations` keep their named output
+paths. Storybook-only scripts and styles stay under `dist/storybook/`.
 
 It provides these defaults:
 

@@ -238,10 +238,12 @@ bare and wrong-depth forms:
   project-defined `assets.roots` directory.
 - `asset-rebase-disabled` verifies that `assets.rebase: false` keeps Vite's
   emitted asset copies and leaves repairable CSS URLs unchanged.
-- `wordpress-src-components` verifies the WordPress adapter keeps global assets
-  under their own `dist/<root>/`, component output under `dist/components`, avoids root
-  `components/` mirroring, rejects Drupal globals in emitted JavaScript, and
-  emits self-contained asset copies with repaired CSS URL depth.
+- `wordpress-src-components` checks the paths the Emulsify WordPress 2.1.0
+  parent theme scans. Discovered globals stay under `dist/global/`, editor
+  files under `dist/global/editor/` and components under `dist/components/`.
+  The fixture checks copied Twig, imported assets, Storybook-only styles and
+  CSS URL depth. It rejects duplicate global paths, root `components/`
+  mirroring and Drupal globals in emitted JavaScript.
 - `legacy-components` verifies that projects using the legacy `components/`
   source layout continue to build into `dist/components/`, including
   self-contained asset copies and repaired bare and wrong-depth CSS URLs.

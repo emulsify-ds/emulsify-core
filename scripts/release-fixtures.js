@@ -395,14 +395,25 @@ const releaseFixtures = [
       'dist/components/card/css/card.css',
       'dist/components/card/card.twig',
       'dist/components/card/card.asset.txt',
-      'dist/base/base.js',
-      'dist/base/base.css',
+      'dist/global/base/base.js',
+      'dist/global/base/base.css',
+      'dist/global/editor/editor.css',
+      'dist/global/editor/editor.js',
+      'dist/global/foundation/foundation.css',
+      'dist/global/foundation/foundation.twig',
+      'dist/global/foundation/mark.svg',
+      'dist/storybook/base/sb-base.css',
       'dist/extension-marker.txt',
       'dist/assets/images/canonical.svg',
       'dist/assets/images/bare.svg',
       'dist/assets/images/relative.svg',
     ],
     reject: [
+      'dist/base/',
+      'dist/foundation/',
+      'dist/global/global/',
+      'dist/global/base/sb-base.css',
+      'dist/storybook/global/',
       'components/card/card.js',
       'components/card/ReactCard.js',
       'components/card/mount.js',
@@ -413,6 +424,10 @@ const releaseFixtures = [
       'dist/components/card/mount.jsx',
     ],
     assertContent: [
+      {
+        pattern: 'dist/global/foundation/foundation.css',
+        strings: ['global/foundation/mark.svg'],
+      },
       {
         pattern: 'dist/components/card/css/card.css',
         strings: [
