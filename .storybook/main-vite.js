@@ -288,7 +288,10 @@ export function createViteFinal(resolvedStorybookEnv) {
       [
         'twig',
         '@emulsify/core/extensions/twig',
-        ...twigExtensionModuleSpecifiers(env),
+        // Keep the project's Twig installer in Vite's source module graph.
+        ...twigExtensionModuleSpecifiers(env).filter(
+          (id) => !path.isAbsolute(id),
+        ),
       ],
     );
 
