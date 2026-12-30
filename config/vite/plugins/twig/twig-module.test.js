@@ -157,7 +157,7 @@ describe('Twig module plugin', () => {
     ).toEqual(['add_attributes', 'bem']);
   });
 
-  it('lets the Twig module plugin handle HMR instead of Vituum full reloads', () => {
+  it('keeps full reloads disabled in the public Twig options', () => {
     projectDir = makeTempProject();
     fs.mkdirSync(join(projectDir, 'src/components'), { recursive: true });
 

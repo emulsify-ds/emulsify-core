@@ -15,12 +15,12 @@
   },
   "dependencies": {
     "@emulsify/core": "0.0.0-packed-fixture",
-    "@storybook/addon-docs": "11.1.0",
+    "@storybook/addon-docs": "11.1.2",
     "@tailwindcss/vite": "4.3.5",
     "prettier": "3.10.3",
     "react": "19.2.7",
     "react-dom": "19.2.7",
-    "storybook": "11.1.0",
+    "storybook": "11.1.2",
     "tailwindcss": "4.3.5"
   }
 }

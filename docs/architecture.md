@@ -22,7 +22,7 @@ order. Vite also uses each plugin's `apply` and `enforce` settings when
 running hooks.
 
 1. Provide virtual Twig extension installers, template globs and asset
-   sources. Transform imported Twig modules, then add Vituum's Twig plugins.
+   sources. Compile imported templates with Core's Twig module plugin.
 2. Generate the SVG sprite, expand Sass glob imports, load YAML and support
    legacy `require.context` calls.
 3. Capture development CSS maps, rebase asset URLs, make URLs relative to

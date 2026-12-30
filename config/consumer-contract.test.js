@@ -29,8 +29,34 @@ describe('consumer dependency contract', () => {
     ]),
   );
 
-  it('pins the Vituum plugin to the version verified by the Twig adapter', () => {
-    expect(packageJson.dependencies['@vituum/vite-plugin-twig']).toBe('2.0.1');
+  it('resolves a single copy of Twig 3 for the compiler and Drupal filters', () => {
+    const { packages } = readJson('package-lock.json');
+    const copies = Object.keys(packages).filter((path) =>
+      path.endsWith('node_modules/twig'),
+    );
+    expect(copies).toEqual(['node_modules/twig']);
+    expect(packages['node_modules/twig'].version).toMatch(/^3\./);
+  });
+
+  it('pins the Storybook toolchain and the Docs fixture to the same patch', () => {
+    const { storybook } = packageJson.dependencies;
+    expect(storybook).toMatch(/^\d+\.\d+\.\d+$/);
+    for (const name of [
+      '@storybook/addon-a11y',
+      '@storybook/addon-links',
+      '@storybook/addon-themes',
+      '@storybook/react',
+      '@storybook/react-vite',
+      'eslint-plugin-storybook',
+    ]) {
+      expect(packageJson.dependencies[name]).toBe(storybook);
+    }
+    expect(
+      fixturePackages.get('tool-customization').dependencies,
+    ).toMatchObject({
+      storybook,
+      '@storybook/addon-docs': storybook,
+    });
   });
 
   it('keeps every consumer-contract package in dependencies', () => {

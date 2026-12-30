@@ -299,6 +299,7 @@ describe('@emulsify/core package exports', () => {
       'LICENSE',
       '.storybook/brand/OFL.txt',
       '.storybook/brand/MonaSans-Roman.woff2',
+      'config/postcss.config.js',
       'config/vite/plugins/sass-glob-import.js',
       '.cli/init.js',
       '.storybook/main.js',
@@ -321,6 +322,8 @@ describe('@emulsify/core package exports', () => {
     ];
     const forbiddenFiles = [
       '.github/workflows/lint.yml',
+      'config/babel.config.js',
+      'config/vite/plugins/twig/vituum-patch.js',
       'config/jest.config.js',
       'config/jest-transform-import-meta-url.js',
       'config/release-analysis.cjs',

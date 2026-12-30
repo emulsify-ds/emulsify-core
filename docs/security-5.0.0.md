@@ -1,19 +1,60 @@
 # 5.0.0 Dependency Security Review
 
+## December 30, 2026 dependency cleanup
+
+**The packed consumer has no high or critical findings. The consumer
+security check still fails.** GitHub added a fifth moderate advisory,
+[GHSA-ph72-6qx5-m2gq](https://github.com/advisories/GHSA-ph72-6qx5-m2gq),
+to its database on December 30. Both the baseline and the refreshed
+package resolve affected versions of `glob`. The
+[four existing exceptions](#accepted-risk-and-expiry) do not cover it.
+
+These counts compare the integration branch at `9a4a8d3` with the cleanup
+on Node.js 26.15.1 and npm 12.2.3. npm counts affected parent packages
+as well as the packages with advisories. All rows had zero critical entries.
+
+| Install and command                           | Moderate before | High before | Moderate after | High after |
+| --------------------------------------------- | --------------: | ----------: | -------------: | ---------: |
+| Fresh packed consumer, `npm audit`            |              22 |           0 |             21 |          0 |
+| Fresh packed consumer, `npm audit --omit=dev` |              22 |           0 |             21 |          0 |
+| Core lockfile, `npm audit --omit=dev`         |              21 |           1 |             20 |          0 |
+| Core lockfile, `npm audit`                    |              51 |           5 |             50 |          4 |
+
+Removing `@vituum/vite-plugin-twig` removed Twig 2 and one affected
+parent. Removing `babel-preset-minify` also removed its plugin tree.
+The lockfile update moved `ws` from 8.23.1 to 8.23.4, clearing
+[GHSA-rx28-c24h-x234](https://github.com/advisories/GHSA-rx28-c24h-x234)
+and [GHSA-w7p6-25gg-jppr](https://github.com/advisories/GHSA-w7p6-25gg-jppr).
+Fresh consumers already resolved a patched `ws`.
+
+### Unreviewed glob finding
+
+The advisory affects `glob` 10.4.0 through 15.0.4 when a caller sets
+`includeChildMatches: false`. Directory names containing glob syntax can
+change which files a walk returns. Core's own `glob` is 15.0.20. Jest and
+Istanbul still install 13.0.7 and 10.5.0 respectively. Their inspected
+calls leave the option at its default of `true`. The policy evaluates
+installed versions, so the check exits 1 even with that limited exposure.
+
+The first fixed release, 15.0.5, falls outside both parents' ranges.
+Recheck the [dependency paths](#remaining-dependency-paths) when Jest and
+Istanbul accept a fixed version or drop the dependency. No new exception,
+override or runtime patch was added.
+
 ## Release candidate on December 22, 2026
 
-After the dependency refresh and compatibility fixes, the clean candidate
+At the earlier review, the clean candidate
 `4848506` used Node.js 26.15.1 and npm 12.2.3. The Core lockfile had 21
 moderate entries with dev dependencies omitted. The full audit had 32
 moderate and four high entries. Both fresh consumer audits reported 22
-moderate entries, zero high and zero critical. The four existing exceptions
-still apply. The [verification record](releases/5.0.0-verification.md)
+moderate entries, zero high and zero critical. The four exceptions covered
+those findings at the time. The [verification record](releases/5.0.0-verification.md)
 identifies the package and the remaining release decisions.
 
 ## Earlier December 22 lockfile review
 
 With Node.js 26.15.0 and npm 12.2.3, the lockfile update cleared both high
-entries in Core. **Four moderate advisories remain** in Core and the packed
+entries in Core. Four moderate advisories remained in Core and the packed
 consumer. npm counts affected parents as well as the packages named in the
 advisories. The consumer count includes Core itself.
 
@@ -44,8 +85,8 @@ The [consumer manifest](security/5.0.0/consumer-package.json) declares the
 Core tarball as its only dependency. Core supplies build and test tools as
 dependencies. Both the [full audit](security/5.0.0/consumer-audit.json) and
 [production audit](security/5.0.0/consumer-audit-omit-dev.json) reported
-22 moderate entries and exited 1. The consumer policy passed under the
-[four existing exceptions](#accepted-risk-and-expiry).
+21 moderate entries and exited 1. The policy reports the
+[unreviewed glob advisory](#unreviewed-glob-finding) in both audits.
 
 The [assessment](security/5.0.0/assessment.json) records the clean source
 commit, runtime versions, tarball integrity and SHA-256 of the
@@ -62,20 +103,17 @@ theme lockfiles can also produce different audit results.
 
 ## Contributor tooling
 
-Including dev dependencies, `npm audit` reported 33 moderate entries
-before the dependency refresh and 32 afterwards. The four high entries
-remained. All four high entries belong to `npm@12.2.3` and its
-bundled dependencies, including `init-package-json` →
+The four high entries in the full Core audit are confined to contributor
+tooling. The pinned `npm@12.2.3` bundles `init-package-json` →
 [`promzard@4.0.0`](https://github.com/advisories/GHSA-fc4x-77cm-c82f)
 and [`tar@7.5.22`](https://github.com/advisories/GHSA-9239-v992-p74f).
-The bundled `glob` and `minimatch` copies also contribute moderate entries.
-The registry listed 12.2.3 as the latest stable npm release on December 22.
-Recheck the bundled tree when npm ships an update. These findings are outside the
-consumer exceptions and remain open for release review.
+Its bundled `glob`, `minimatch` and `postcss-selector-parser` also
+contribute moderate entries. These findings are outside the consumer
+exceptions. Recheck the bundled tree when updating npm.
 
 ## Remaining dependency paths
 
-A registry check on December 22 found no stable upgrade within these ranges.
+A registry check on December 30 found no stable upgrade within these ranges.
 The affected paths need releases that accept patched versions or drop the
 affected packages.
 
@@ -91,35 +129,31 @@ affected packages.
   Babel plugin asks whether to instrument a file. It does not invoke
   `test-exclude`'s directory walk on that path.
 - Core and the `@forumone/twig-drupal-filters@4.0.7` peer use
-  `twig@3.0.0`. Separately, `@vituum/vite-plugin-twig@2.0.1` requests
-  `twig@^2.0` and installs 2.0.0. Both Twig versions require
-  `minimatch@^10` and resolve `10.2.6` for their command-line compiler.
-  Core renders templates through Twig's JavaScript API without invoking
-  that compiler.
+  one copy of `twig@3.0.0`. Its command-line compiler requires
+  `minimatch@^10` and resolves 10.2.6. Core renders templates through
+  Twig's JavaScript API without invoking that compiler.
 
 ## Accepted risk and expiry
 
-The [allowlist](../.github/security/audit-allowlist.json) assigns all four
-moderate entries to **Emulsify Core maintainers** through **March 31, 2027**
+The [allowlist](../.github/security/audit-allowlist.json) assigns the four
+previously reviewed advisories to **Emulsify Core maintainers** through **March 31, 2027**
 (UTC). Review each entry when its upstream changes or before expiry.
 These exceptions cover the consumer check only.
 
 | Advisory                                                                               | Exposure in the reviewed tree                                                                                                                                                                                                                 | What clears this advisory                                                                           |
 | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) · `glob`      | A cancelled walk can keep doing filesystem work. Istanbul's 10.5.0 is affected. The reviewed path does not use an AbortSignal to limit traversal.                                                                                             | Istanbul needs a patched `glob`, such as 13.0.7 or 14.0.2. Jest's 13.0.7 already contains this fix. |
-| [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c) · `glob`      | Excessive brace expansion in an attacker-controlled ignore pattern can consume CPU. Jest's 13.0.7 is affected, but the inspected Jest calls do not pass ignore patterns.                                                                      | Jest needs `glob` 14.0.6 or later.                                                                  |
+| [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c) · `glob`      | Excessive brace expansion in an attacker-controlled ignore pattern can consume CPU. Jest's 13.0.7 is affected, but the inspected Jest calls do not pass ignore patterns.                                                                      | Jest needs `glob` 14.0.6 or later for this advisory.                                                |
 | [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) · `minimatch` | A crafted pattern can exhaust resources at optimization level 2 or higher. The risk concerns test and coverage patterns supplied through the checkout. Twig's CLI matcher is outside the default build.                                       | Update affected Jest, Istanbul and Twig paths to `minimatch` 11.0.1 or later, or drop it.           |
 | [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4) · `minimatch` | `escape()` can produce a pattern that matches more or fewer files than intended, even for a trusted literal. Core does not use escaped user input to authorize file access. The same Jest, Istanbul and Twig paths install affected versions. | Update all copies on those paths to `minimatch` 11.0.8 or later, or drop it.                        |
 
 To clear the remaining moderate advisories, watch [Jest](https://github.com/jestjs/jest/releases)
 and [Istanbul's test-exclude](https://github.com/istanbuljs/test-exclude/releases)
-for compatible releases that resolve `glob` 14.0.6+ and `minimatch` 11.0.8+
+for compatible releases that resolve `glob` 15.0.5+ and `minimatch` 11.0.8+
 throughout their trees. [Twig.js commit d40e17f](https://github.com/twigjs/twig.js/commit/d40e17f8ed7fd2037096855148797be12e5153a1)
 removed `minimatch` on the development branch. Core needs a
 [Twig.js release](https://github.com/twigjs/twig.js/releases) containing
-that change. [Vituum](https://github.com/vituum/vite-plugin-twig/releases)
-also needs to accept that fixed Twig 3 release so its separate Twig 2
-dependency can disappear.
+that change.
 
 ## Previous remediation
 
@@ -130,7 +164,7 @@ replaced `@mlnop/vite-plugin-sass-glob-import` with the
 `@use` and legacy `@import`. Its two packed builds produced byte-identical
 `base.css` and `card.css`. Removing the plugin reduced the consumer's
 moderate count from 23 to 22. The current consumer resolves
-`glob@15.0.9` and `minimatch@11.0.21` for Core's transform.
+`glob@15.0.20` and `minimatch@11.0.31` for Core's transform.
 
 ## Reproduce the review
 

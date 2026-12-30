@@ -78,6 +78,22 @@ Core handles Sass glob imports itself. Existing stylesheet globs keep working.
 If you import `@mlnop/vite-plugin-sass-glob-import` in a custom Vite config,
 remove the redundant plugin or declare it in your own project.
 
+Core 5 compiles Twig imports directly with Twig 3. Projects using
+`npm run develop` or building Storybook need no replacement for
+`@vituum/vite-plugin-twig`. If a custom Vite server relied on rendering
+standalone `.twig` pages, configure that server's own page renderer.
+Remove imports of Core's former `vituum-patch.js` adapter.
+
+Core no longer ships `config/babel.config.js` or `babel-preset-minify`.
+Vite already minifies production builds. Remove references to that file
+and the `minify` preset from project Babel configs that relied on Core.
+If you run a separate Babel build, configure its minification in the project.
+Core's Jest transform still uses Babel 7.
+
+Vite handles vendor prefixes in production CSS. Core still supplies
+Autoprefixer and `config/postcss.config.js` for projects that opt in.
+See [PostCSS](extension-points.md#postcss) to set project-specific targets.
+
 ## Reading npm audit in an Emulsify project
 
 Compare `npm audit` with `npm audit --omit=dev`. If you list Core in
@@ -132,7 +148,7 @@ For `storybook-version-mismatch`, `--fix` pins existing declarations of
 `storybook` and the `@storybook/*` packages in Storybook's release map.
 Packages with independent versions keep their own pins. For example,
 `@storybook/storybook-deployer` stays at `2.8.16` when you upgrade Storybook
-to `11.1.0`. The audit also leaves `@storybook/icons`, `@storybook/addon-designs`,
+to `11.1.2`. The audit also leaves `@storybook/icons`, `@storybook/addon-designs`,
 `@storybook/addon-coverage` and `@storybook/addon-styling-webpack` alone.
 
 Retired packages require manual migration. Update the relevant configuration

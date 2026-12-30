@@ -33,7 +33,6 @@ import {
 } from './twig/twig-module.js';
 import { virtualTwigAssetSourcesPlugin } from './twig/virtual-twig-asset-sources.js';
 import { virtualTwigGlobsPlugin } from './twig/virtual-twig-globs.js';
-import { makeTwigPlugins } from './twig/vituum-patch.js';
 import { yamlModulePlugin } from './yaml-module.js';
 
 /**
@@ -102,9 +101,6 @@ export function makePlugins(env) {
     virtualTwigAssetSourcesPlugin(envWithStructure),
 
     emulsifyTwigModulePlugin(twigOptions),
-
-    // Generic Twig rendering for dev/preview.
-    ...makeTwigPlugins(env, twigOptions),
 
     // Emit a physical dist/assets/icons.svg sprite.
     svgSpriteFilePlugin({
