@@ -148,6 +148,7 @@
     "scripts/lib/proc.js",
     "scripts/lib/text.js",
     "scripts/loadYaml.js",
+    "src/docs-url.js",
     "src/extensions/index.js",
     "src/extensions/react/index.js",
     "src/extensions/react/register.js",

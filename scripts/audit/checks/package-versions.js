@@ -2,6 +2,7 @@
 
 import { createRequire } from 'node:module';
 import semver from 'semver';
+import { coreDocsUrl } from '../../../src/docs-url.js';
 import core from '../../../package.json' with { type: 'json' };
 import { makeFinding } from '../lib/findings.js';
 import {
@@ -9,12 +10,11 @@ import {
   readPackageManifest,
 } from '../lib/package-json.js';
 import { staticPropertyName } from '../lib/story-ast.js';
-import { auditNoOpenScripts, testRunner } from './storybook-11-package.js';
+import { testRunner } from './storybook-11-package.js';
 
 const { storybook, typescript } = core.dependencies;
 const nodeFloor = semver.minVersion(core.engines.node);
-const docs =
-  'https://github.com/emulsify-ds/emulsify-core/blob/main/docs/migration-5x.md';
+const docs = coreDocsUrl('migration-5x.md');
 const lockfile =
   'Regenerate the lockfile with npm install after updating package.json.';
 
@@ -136,7 +136,5 @@ export function auditPackageVersions(context) {
     }
   }
 
-  // The opt-in Storybook 11 check already covers these scripts.
-  if (!context.storybook11) findings.push(...auditNoOpenScripts(manifest));
   return findings;
 }

@@ -2,6 +2,7 @@
  * @file Files outside source roots audit check.
  */
 
+import { coreDocsUrl } from '../../../src/docs-url.js';
 import { displayPath, makeFinding } from '../lib/findings.js';
 import { isInsideAnyRoot } from '../lib/files.js';
 
@@ -29,7 +30,7 @@ export function auditFilesOutsideRoots(context) {
         filePath,
         message:
           'Twig file is outside normalized source roots and will not be available to Storybook include()/source() unless another integration loads it.',
-        docs: 'https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/project-structure.md',
+        docs: coreDocsUrl('project-structure.md'),
       }),
     )
     .filter((finding) => !isNonComponentTwigFile(projectDir, finding.filePath));

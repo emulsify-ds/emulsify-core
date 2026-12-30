@@ -197,7 +197,7 @@ describe.each([
       ...(hasRenderTwig ? [] : ['imports Twig templates without renderTwig()']),
       'appears to return Twig HTML strings directly',
     ],
-    docs: 'https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/storybook.md#legacy-twig-story-compatibility',
+    docs: `https://github.com/emulsify-ds/emulsify-core/blob/v${corePackage.version}/docs/storybook.md#legacy-twig-story-compatibility`,
   });
 
   it.each(cases)('$name', ({ lines, findingLine, extension = 'js' }) => {

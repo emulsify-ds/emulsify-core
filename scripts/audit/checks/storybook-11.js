@@ -1,5 +1,5 @@
 /**
- * @file Run opt-in Storybook 11 checks on project stories and overrides.
+ * @file Run Storybook 11 checks on project stories and overrides.
  */
 
 import { extname, resolve } from 'node:path';

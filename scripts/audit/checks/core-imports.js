@@ -2,6 +2,7 @@
  * @file Core import audit check.
  */
 
+import { coreDocsUrl } from '../../../src/docs-url.js';
 import corePackage from '../../../package.json' with { type: 'json' };
 import { lineNumberAt } from '../../lib/text.js';
 import { makeFinding } from '../lib/findings.js';
@@ -59,7 +60,7 @@ export function auditCoreImports(context) {
           filePath,
           line: lineNumberAt(source, item.index),
           message: `Import "${specifier}" uses an internal Emulsify Core path. Prefer a public package export.`,
-          docs: 'https://github.com/emulsify-ds/emulsify-core/blob/4.x/README.md#public-imports',
+          docs: coreDocsUrl('extension-points.md#public-imports'),
         }),
       );
     }

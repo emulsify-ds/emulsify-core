@@ -689,11 +689,14 @@ for an example preview override that adds a Skin toolbar.
 
 Core 4.6 supports `initialGlobals` in project preview overrides on Storybook 10,
 so you can move toolbar and viewport defaults before upgrading. To check your
-stories, overrides and package manifest for other migration work, run:
+stories, overrides and package manifest before upgrading, run this on Core 4.6.
 
 ```sh
 npx --no-install emulsify-audit --storybook-11
 ```
+
+On Core 5, `npx --no-install emulsify-audit` includes these checks by default.
+You can leave `--storybook-11` in existing scripts.
 
 See the [readiness findings and fixes](audit.md#storybook-11-readiness) and the
 [Storybook 11 migration guide](https://github.com/storybookjs/storybook/blob/v11.1.0/MIGRATION.md#from-version-10x-to-1100).

@@ -33,6 +33,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toPosixPath } from '../config/vite/utils/paths.js';
+import { coreDocsUrl } from '../src/docs-url.js';
 import { parseNpmPackOutput, runNpm } from './lib/proc.js';
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -257,6 +258,49 @@ describe('installed usage guides', () => {
 
 describe('published files allowlist', () => {
   const isPublished = createPublishedCheck();
+
+  it('uses the installed Core version for documentation links', () => {
+    expect(isPublished('src/docs-url.js')).toBe(true);
+    expect(coreDocsUrl('audit.md#failure-thresholds')).toBe(
+      `https://github.com/emulsify-ds/emulsify-core/blob/v${packageJson.version}/docs/audit.md#failure-thresholds`,
+    );
+  });
+
+  it('links shipped code to existing Core guides and headings', () => {
+    const invalid = [];
+    const targets = new Set();
+    for (const source of packedPaths()) {
+      if (!/\.[cm]?js$/.test(source) || source === 'src/docs-url.js') continue;
+      const code = readFileSync(join(packageRoot, source), 'utf8');
+      if (
+        /github\.com\/emulsify-ds\/emulsify-core\/(?:blob|tree)\//.test(code)
+      ) {
+        invalid.push(`${source} bypasses coreDocsUrl`);
+      }
+
+      // Require literal destinations so every link can be checked without
+      // running every diagnostic or reaching GitHub before the tag exists.
+      for (const [, target] of code.matchAll(
+        /\bcoreDocsUrl\s*\(\s*(?:['"]([^'"]+)['"]\s*,?\s*\))?/g,
+      )) {
+        if (target) targets.add(target);
+        else invalid.push(`${source} needs a literal documentation path`);
+      }
+    }
+    for (const target of targets) {
+      const [file, anchor] = target.split('#');
+      const guide = `docs/${file}`;
+      if (
+        !/^[\w.-]+\.md(?:#[\w-]+)?$/.test(target) ||
+        !existsSync(join(packageRoot, guide)) ||
+        (anchor && !readGuide(guide).headings.has(anchor))
+      ) {
+        invalid.push(target);
+      }
+    }
+    expect(invalid).toEqual([]);
+    expect(targets.size).toBeGreaterThan(0);
+  });
 
   it('ships the Storybook project record with the shared config', () => {
     expect(isPublished('.storybook/storybook.lock')).toBe(true);

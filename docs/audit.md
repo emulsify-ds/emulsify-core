@@ -111,7 +111,7 @@ A schema-version 1 report has this shape:
   "schemaVersion": 1,
   "tool": {
     "name": "@emulsify/core",
-    "version": "4.4.0"
+    "version": "5.0.0"
   },
   "root": ".",
   "summary": {
@@ -136,7 +136,7 @@ A schema-version 1 report has this shape:
         "imports Twig templates without renderTwig()",
         "appears to return Twig HTML strings directly"
       ],
-      "docs": "https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/storybook.md#legacy-twig-story-compatibility"
+      "docs": "https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/docs/storybook.md#legacy-twig-story-compatibility"
     }
   ]
 }
@@ -164,7 +164,10 @@ Each finding contains:
 - `path`: Optional project-relative path using `/`, with no leading `./`.
 - `line`: Optional positive, one-based line number.
 - `details`: Optional array of human-readable detail strings.
-- `docs`: Optional documentation URL.
+- `docs`: Optional documentation URL. Links to Core guides use the GitHub
+  tag for the installed `tool.version`. If you are testing an unreleased
+  build, the tag may not exist yet. Check the guides in
+  `node_modules/@emulsify/core/docs/` or the matching checkout.
 
 Optional finding fields are omitted when unavailable. They are not emitted as
 `null` or as internal `undefined` values. The formatter removes the selected
@@ -203,6 +206,27 @@ reports the read or parse failure. When Node reports a line number, the JSON
 finding includes it in `line`. The audit continues with the fallback
 configuration, and `--fail-on error` makes this finding fail the command.
 
+## Generated theme scripts
+
+`generated-package-json-migration-needed` lists missing scripts or old
+Webpack commands in a generated theme or a project using Core's build
+scripts. Update your own `package.json` manually. Updating a starter leaves
+existing projects unchanged.
+
+Compare `build`, `vite` and `develop` with the quick start in Core's README.
+Keep project-specific steps, switch the build and watcher to Vite and
+remove obsolete `webpack` and `build-dev` scripts. If either audit script
+is missing, add it under `scripts`.
+
+```json
+{
+  "audit": "emulsify-audit",
+  "audit:twig-stories": "emulsify-audit-twig-stories"
+}
+```
+
+Run `npm run build` and `npm run audit` to verify the updated commands.
+
 ## Failure Thresholds
 
 For the combined `emulsify-audit` command, `--fail-on` controls whether a
@@ -240,20 +264,24 @@ them. See [Storybook override shapes](extension-points.md#storybook-preview-over
 
 ## Storybook 11 Readiness
 
-Run the readiness checks while your project is still on Storybook 10:
+Core 5 checks Storybook 11 settings on every audit. Run the audit from your
+project root to find removed settings such as `parameters.options.storySort`.
 
 ```sh
-npx --no-install emulsify-audit --storybook-11
-npx --no-install emulsify-audit --storybook-11 --json
+npx --no-install emulsify-audit
+npx --no-install emulsify-audit --json
 ```
 
-The checks inspect stories, project Storybook overrides and the
-`package.json` at the selected project root. The Testing Library check also
-inspects imports under the configured source roots. Every readiness finding is a
-warning with a file and line. The usual
-[thresholds](#failure-thresholds) apply, including `--fail-on warn`. Core 5 also checks
-`storybook dev --no-open` by default. Its [upgrade checks](#core-5-upgrade-checks)
-can report separate version errors with or without `--storybook-11`.
+On Core 4.6, add `--storybook-11` to check readiness before upgrading. Core 5
+still accepts that flag so existing scripts get the same findings and fixes
+with or without it.
+
+The checks inspect stories, project Storybook overrides and the root
+`package.json`. The Testing Library check also inspects imports under the
+configured source roots. Each readiness finding is a warning with a file and
+line. Projects using [`--fail-on warn`](#failure-thresholds) may now fail CI
+on these warnings. The [Core 5 upgrade checks](#core-5-upgrade-checks) can
+also report separate version errors.
 
 | Finding ID                                | What to review                                                                                                                                                                   |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -280,8 +308,8 @@ occurrences of `argTypes.<name>.defaultValue` and
 default or move to `parameters.docs.subtitle` before applying it.
 
 ```sh
-npx --no-install emulsify-audit --storybook-11 --fix --dry-run
-npx --no-install emulsify-audit --storybook-11 --fix
+npx --no-install emulsify-audit --fix --dry-run
+npx --no-install emulsify-audit --fix
 ```
 
 See the [Storybook 11 migration guide](https://github.com/storybookjs/storybook/blob/v11.1.0/MIGRATION.md#from-version-10x-to-1100).
@@ -360,7 +388,7 @@ status of 2 produces a distinct error document instead of a findings report:
   "schemaVersion": 1,
   "tool": {
     "name": "@emulsify/core",
-    "version": "4.4.0"
+    "version": "5.0.0"
   },
   "error": {
     "code": "invalid-arguments",

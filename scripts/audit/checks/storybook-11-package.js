@@ -106,8 +106,8 @@ function withoutNoOpen(script) {
   );
 }
 
-/** Check Storybook dev scripts in both the default and Storybook 11 audits. */
-export function auditNoOpenScripts({ sections, filePath, replaceValue }) {
+/** Check Storybook dev scripts for the removed --no-open flag. */
+function auditNoOpenScripts({ sections, filePath, replaceValue }) {
   const findings = [];
   for (const script of sections.get('scripts')?.properties || []) {
     if (script.value?.type !== 'StringLiteral') continue;
