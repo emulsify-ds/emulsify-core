@@ -106,8 +106,8 @@ export function normalizeStorybookConfigOverrideModule(
 /**
  * Apply project Storybook main config overrides to Emulsify's default config.
  *
- * Default-exported override objects are shallow-merged, except `addons`, which
- * are appended by default. Export `replaceAddons = true` or include
+ * Default exports extend Core's Vite and head hooks and append addons.
+ * Other fields merge shallowly. Export `replaceAddons = true` or include
  * `replaceAddons: true` in the default config object when full replacement is
  * needed. Named `extendConfig()` runs last for advanced cases.
  *
@@ -139,6 +139,21 @@ export async function applyStorybookConfigOverrides(
     ...baseConfig,
     ...plainConfig,
   };
+
+  // Keep the head hooks synchronous and wait for Core's async Vite setup.
+  for (const name of ['viteFinal', 'previewHead', 'managerHead']) {
+    const coreHook = baseConfig[name];
+    const projectHook = plainConfig[name];
+    if (typeof coreHook !== 'function' || typeof projectHook !== 'function') {
+      continue;
+    }
+    merged[name] = (value, ...args) => {
+      const result = coreHook(value, ...args);
+      return typeof result?.then === 'function'
+        ? result.then((resolved) => projectHook(resolved, ...args))
+        : projectHook(result, ...args);
+    };
+  }
 
   if (Array.isArray(plainConfig.addons)) {
     merged = {
