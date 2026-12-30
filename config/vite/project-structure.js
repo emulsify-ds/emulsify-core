@@ -151,11 +151,46 @@ export function declaredSdcDirectories(roots) {
   );
 }
 
+// Watch builds replace the directory array when component metadata changes.
+const sdcIndexes = new WeakMap();
+
+// Match the case-insensitive comparisons made by path.relative on Windows.
+function directoryKey(directory) {
+  return sep === '\\' ? directory.toLowerCase() : directory;
+}
+
+function sdcIndex(directories) {
+  const cached = sdcIndexes.get(directories);
+  if (cached) return cached;
+
+  const byDirectory = new Map();
+  const outputs = new Set();
+  for (const record of directories) {
+    byDirectory.set(directoryKey(record.directory), record);
+    outputs.add(record.output);
+  }
+
+  const index = { byDirectory, outputs };
+  sdcIndexes.set(directories, index);
+  return index;
+}
+
 export function sdcComponentOutputPath(filePath, structure) {
-  const owner = structure.sdcDirectories?.find(({ directory }) =>
-    isInsideRoot(filePath, directory),
-  );
-  return owner && `${owner.output}/${relativeFrom(filePath, owner.directory)}`;
+  if (!structure.sdcDirectories?.length) return undefined;
+  const { byDirectory } = sdcIndex(structure.sdcDirectories);
+
+  // Start with the immediate parent so the innermost component wins.
+  let child = resolve(filePath);
+  let directory = dirname(child);
+  while (directory !== child) {
+    const owner = byDirectory.get(directoryKey(directory));
+    if (owner) {
+      return `${owner.output}/${relativeFrom(filePath, owner.directory)}`;
+    }
+    child = directory;
+    directory = dirname(child);
+  }
+  return undefined;
 }
 
 export function isMirroredComponentPath(fileName, structure) {
@@ -165,12 +200,18 @@ export function isMirroredComponentPath(fileName, structure) {
   ) {
     return false;
   }
-  return (
-    !structure.sdcDirectories ||
-    structure.sdcDirectories.some(({ output }) =>
-      fileName.startsWith(`${output}/`),
-    )
-  );
+  if (!structure.sdcDirectories) return true;
+  const { outputs } = sdcIndex(structure.sdcDirectories);
+
+  // Output paths always use forward slashes, including on Windows.
+  for (
+    let end = fileName.lastIndexOf('/');
+    end > 0;
+    end = fileName.lastIndexOf('/', end - 1)
+  ) {
+    if (outputs.has(fileName.slice(0, end))) return true;
+  }
+  return false;
 }
 
 /**

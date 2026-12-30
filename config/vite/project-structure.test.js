@@ -21,10 +21,90 @@ import {
   isMirroredComponentPath,
   resetProjectStructureCache,
   resolveProjectStructure,
+  sdcComponentOutputPath,
 } from './project-structure.js';
 import { getPlatformAdapter } from './platforms.js';
 
 const makeTempProject = () => mkdtempSync(join(tmpdir(), 'emulsify-core-'));
+
+describe('Drupal SDC directory lookups', () => {
+  const outer = {
+    directory: join(tmpdir(), 'card'),
+    output: 'components/card',
+  };
+  const inner = {
+    directory: join(outer.directory, 'badge'),
+    output: 'components/badge',
+  };
+
+  it('uses the nearest component for files in nested directories', () => {
+    const structure = {
+      mirrorComponentOutput: true,
+      sdcDirectories: [inner, outer],
+    };
+    const file = join(inner.directory, 'icons', 'new.svg');
+
+    expect(sdcComponentOutputPath(file, structure)).toBe(
+      'components/badge/icons/new.svg',
+    );
+    expect(
+      isMirroredComponentPath('components/badge/icons/new.svg', structure),
+    ).toBe(true);
+  });
+
+  it('matches descendants only, including when names share a prefix', () => {
+    const structure = { mirrorComponentOutput: true, sdcDirectories: [outer] };
+
+    expect(
+      sdcComponentOutputPath(join(tmpdir(), 'card-grid', 'card.js'), structure),
+    ).toBeUndefined();
+    expect(sdcComponentOutputPath(outer.directory, structure)).toBeUndefined();
+    expect(
+      isMirroredComponentPath('components/card-grid/card.js', structure),
+    ).toBe(false);
+    expect(isMirroredComponentPath(outer.output, structure)).toBe(false);
+  });
+
+  it('refreshes both lookups when a watch build replaces the directories', () => {
+    const structure = { mirrorComponentOutput: true, sdcDirectories: [outer] };
+    const file = join(inner.directory, 'badge.twig');
+    const original = 'components/card/badge/badge.twig';
+    const replacement = 'components/badge/badge.twig';
+
+    expect(sdcComponentOutputPath(file, structure)).toBe(original);
+    expect(isMirroredComponentPath(original, structure)).toBe(true);
+
+    structure.sdcDirectories = [inner];
+    expect(sdcComponentOutputPath(file, structure)).toBe(replacement);
+    expect(isMirroredComponentPath(original, structure)).toBe(false);
+    expect(isMirroredComponentPath(replacement, structure)).toBe(true);
+  });
+
+  it('avoids scanning 1,000 records again for either lookup', () => {
+    let reads = 0;
+    const sdcDirectories = Array.from({ length: 1000 }, (_, i) => ({
+      get directory() {
+        reads += 1;
+        return join(tmpdir(), `card-${i}`);
+      },
+      get output() {
+        reads += 1;
+        return `components/card-${i}`;
+      },
+    }));
+    const structure = { mirrorComponentOutput: true, sdcDirectories };
+
+    // Allow one pass to build the shared index, then count reads for the last record.
+    sdcComponentOutputPath(join(tmpdir(), 'card-0', 'first.js'), structure);
+    reads = 0;
+    const output = 'components/card-999/last.js';
+    expect(
+      sdcComponentOutputPath(join(tmpdir(), 'card-999', 'last.js'), structure),
+    ).toBe(output);
+    expect(isMirroredComponentPath(output, structure)).toBe(true);
+    expect(reads).toBeLessThanOrEqual(2);
+  });
+});
 
 describe('resolveProjectStructure', () => {
   const projectDirs = [];
