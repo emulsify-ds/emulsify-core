@@ -45,6 +45,8 @@ export function auditProjectConfig(context) {
   }
 
   for (const implementation of env.structureImplementations || []) {
+    // A Storybook-only root can be absent until the first guide is installed.
+    if (implementation.storybook === true) continue;
     if (!safeIsDirectory(implementation.directory)) {
       findings.push(
         makeFinding({
