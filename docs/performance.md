@@ -66,20 +66,12 @@ Storybook and Vite application caches before each cold start. The operating
 system's file cache stayed warm. Wall time starts at process launch and
 ends at Storybook's readiness line, before browser rendering.
 
-| Project                     |   Core 4.6.1 warm |    Core 5 warm |   Core 4.6.1 cold |    Core 5 cold |
-| --------------------------- | ----------------: | -------------: | ----------------: | -------------: |
-| Mixed Storybook             |   94 / 81 / 1,001 |  82 / 59 / 747 |  101 / 83 / 1,055 |  81 / 59 / 745 |
-| Large Twig Storybook        |   90 / 90 / 1,006 |  79 / 65 / 752 |     84 / 88 / 997 |  74 / 64 / 737 |
-| NASWA from tracked files    | 208 / 100 / 1,153 | 106 / 88 / 816 |  193 / 96 / 1,135 | 101 / 88 / 805 |
-| NASWA with generated output | 217 / 102 / 1,169 | 108 / 91 / 823 | 195 / 101 / 1,183 |  91 / 86 / 792 |
+| Project              | Core 4.6.1 warm |   Core 5 warm |  Core 4.6.1 cold |   Core 5 cold |
+| -------------------- | --------------: | ------------: | ---------------: | ------------: |
+| Mixed Storybook      | 94 / 81 / 1,001 | 82 / 59 / 747 | 101 / 83 / 1,055 | 81 / 59 / 745 |
+| Large Twig Storybook | 90 / 90 / 1,006 | 79 / 65 / 752 |    84 / 88 / 997 | 74 / 64 / 737 |
 
-The two release fixtures each reached readiness about 250 ms sooner on a
-warm start with Core 5. The NASWA cases used isolated copies of the same
-theme with Vite 8.4.5 and a matching Storybook CLI and Docs addon on each
-side. The generated-output copies also shared the same snapshot of
-`dist/` and `components/`.
-
-[Raw samples, medians and ranges for all 24 cases](../scripts/benchmarks/results/5.0.0.json)
+[Raw samples, medians and ranges for all 19 cases](../scripts/benchmarks/results/5.0.0.json)
 
 ### What changed startup time
 
@@ -105,31 +97,10 @@ Each pair below compares eager initialization with the shipped deferred
 behavior, holding the installation and project files fixed. The benchmark
 ends before the browser requests the module.
 
-| Packed Core 5 project       | Warm preview (ms) | Cold preview (ms) | Warm wall to ready (ms) | Cold wall to ready (ms) |
-| --------------------------- | ----------------: | ----------------: | ----------------------: | ----------------------: |
-| Mixed Storybook             |           75 → 59 |           74 → 59 |               761 → 747 |               762 → 745 |
-| Large Twig Storybook        |           82 → 65 |           82 → 64 |               769 → 752 |               761 → 737 |
-| NASWA with generated output |          104 → 91 |          105 → 86 |               835 → 823 |               827 → 792 |
-
-### Startup profile
-
-The Core 4 NASWA copy with generated output had the longest warm and
-cold wall medians. These separate cold profiles compare its main Node
-thread with the tracked copy and both Core 5 generated-output cases.
-Each row sums time for the sampled leaf frames in that package or
-function.
-
-| Sample (ms)      | Core 4 generated | Core 4 tracked | Core 5 eager | Core 5 deferred |
-| ---------------- | ---------------: | -------------: | -----------: | --------------: |
-| Storybook        |            251.4 |          232.8 |        108.2 |           107.8 |
-| Vite             |             25.5 |           23.3 |         30.2 |            35.8 |
-| axe-core         |             13.8 |           12.5 |         11.3 |       0 sampled |
-| Node `spawnSync` |            457.5 |          416.3 |        400.6 |           415.2 |
-| V8 idle          |             46.6 |           50.2 |         35.3 |            24.9 |
-
-The synchronous process calls can include time waiting for child
-processes. Each profile covers one launch. The medians above come from
-the unprofiled runs.
+| Packed Core 5 project | Warm preview (ms) | Cold preview (ms) | Warm wall to ready (ms) | Cold wall to ready (ms) |
+| --------------------- | ----------------: | ----------------: | ----------------------: | ----------------------: |
+| Mixed Storybook       |           75 → 59 |           74 → 59 |               761 → 747 |               762 → 745 |
+| Large Twig Storybook  |           82 → 65 |           82 → 64 |               769 → 752 |               761 → 737 |
 
 ## Storybook Accessibility
 

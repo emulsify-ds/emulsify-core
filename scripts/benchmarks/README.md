@@ -100,7 +100,7 @@ node scripts/benchmarks/storybook-startup.mjs \
   --profile-dir /tmp/storybook-startup-cpu --profile-only
 ```
 
-[The Core 5.0.0 results](results/5.0.0.json) cover 24 cases. To repeat
+[The Core 5.0.0 results](results/5.0.0.json) cover 19 cases. To repeat
 the comparison, run `npm pack --ignore-scripts` in clean source trees of
 `v4.6.1` and `7a8aa5b`. Install each archive in isolated copies of the
 `mixed-storybook` and `large-twig-storybook` fixtures from `7a8aa5b`.
@@ -111,8 +111,8 @@ components before timing. Use Node 26.15.1, npm 12.2.3, React and React DOM
 respectively.
 
 Use a separate scratch project for each case. The `core4` and `core5`
-labels use the packages as shipped. The remaining labels isolate changes
-to the same fixtures.
+labels use the packages as shipped. The other cases test changes to
+these fixtures or run plain Storybook without Core.
 
 - For `core4-sb11`, override `storybook`, `@storybook/react`,
   `@storybook/react-vite` and the a11y, links and themes addons to 11.1.0.
@@ -129,17 +129,10 @@ to the same fixtures.
 - The plain React-Vite controls use the same typed button story, Vite
   8.4.1, and the same Storybook packages and addons as `core4-sb11`. Pin
   the Storybook packages uniformly to 10.6.10 or 11.1.0 and omit Core.
-- The additional NASWA cases require access to that theme. Copy the
-  tracked theme into scratch projects, then add the same snapshot of
-  `components/` and `dist/` to the `naswa-generated` copies only.
-  Pin Vite to 8.4.5 on both sides. Match the project's Storybook CLI
-  and Docs addon to each archive's Storybook version.
-- The current `core5` baseline already defers axe rule creation. To
-  measure eager initialization in both fixtures and the generated
-  theme, replace only the scratch installation's
-  `.storybook/main-vite.js` with the one from `19d6662`. Its only
-  difference from `7a8aa5b` is the axe rules plugin. Those runs are
-  labeled `core5-eager-axe`.
+- The `core5` baseline defers axe rule creation. For `core5-eager-axe`,
+  replace only `.storybook/main-vite.js` in each fixture's scratch
+  installation of Core with the file from `19d6662`. The only change
+  between that file and the one in `7a8aa5b` is the axe rules plugin.
 
 ## Interpret the results
 
