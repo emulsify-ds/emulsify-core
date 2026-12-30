@@ -181,12 +181,25 @@ The generated scripts use these hoisted tools.
 | Whisk script                   | Hoisted command or Core config                                               | Contract packages                                                                                                                                                 |
 | ------------------------------ | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `develop`                      | `concurrently --raw --no-shell npm:vite npm:storybook`                       | `concurrently`, plus the `vite` and `storybook` contract packages below.                                                                                          |
-| `build`, `vite`                | `vite build --config node_modules/@emulsify/core/config/vite/vite.config.js` | `vite`, `sass`, `postcss`, `autoprefixer`, `babel-preset-minify`, and the build-time CSS packages compiled by Core.                                               |
+| `build`, `vite`                | `vite build --config node_modules/@emulsify/core/config/vite/vite.config.js` | `vite` and `sass`. Projects can opt into PostCSS and Autoprefixer.                                                                                                |
 | `storybook`, `storybook-build` | `storybook ... -c node_modules/@emulsify/core/.storybook`                    | `storybook`, `@storybook/react`, `@storybook/react-vite`, `@storybook/addon-a11y`, `@storybook/addon-links`, `@storybook/addon-themes`, `typescript`, `axe-core`. |
 | `lint-js`                      | `eslint --config config/emulsify-core/eslint.config.js ...`                  | `eslint`, `@eslint/js`, and the ESLint config/plugin packages listed in the contract manifest.                                                                    |
 | `lint-styles`                  | `stylelint --config config/emulsify-core/stylelintrc.config.json ...`        | `stylelint`, `stylelint-config-standard-scss`, `stylelint-prettier`, `postcss-bem-linter` for the optional Core BEM plugin, `postcss-scss`.                       |
 | `test`, `coverage`, `twatch`   | `node --experimental-vm-modules node_modules/jest/bin/jest.js ...`           | `jest`, `@jest/environment-jsdom-abstract`, and `jsdom`. `coverage` also invokes `open-cli`.                                                                      |
 | `a11y`                         | `node_modules/@emulsify/core/scripts/a11y.js -r` after `storybook-build`     | `pa11y`, `axe-core`, plus the Storybook build contract packages.                                                                                                  |
+
+Vite's production CSS minifier handles vendor prefixes by default. To use
+Core's optional Autoprefixer setup, create `postcss.config.mjs` in the
+project root. Vite discovers this file when it runs the build.
+
+```js
+export { default } from './node_modules/@emulsify/core/config/postcss.config.js';
+```
+
+For custom browser targets, see [PostCSS](extension-points.md#postcss).
+Core's Jest transform uses Babel 7 and `@babel/preset-env`. The unused
+`config/babel.config.js` and `babel-preset-minify` have been removed.
+Vite handles production minification.
 
 Core also supplies `normalize.css` for generated consumers that import the
 stylesheet from Sass. The `none` fixture checks the compiled CSS.

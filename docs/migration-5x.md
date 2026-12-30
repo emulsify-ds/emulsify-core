@@ -84,6 +84,16 @@ Core 5 compiles Twig imports directly with Twig 3. Projects using
 standalone `.twig` pages, configure that server's own page renderer.
 Remove imports of Core's former `vituum-patch.js` adapter.
 
+Core no longer ships `config/babel.config.js` or `babel-preset-minify`.
+Vite already minifies production builds. Remove references to that file
+and the `minify` preset from project Babel configs that relied on Core.
+If you run a separate Babel build, configure its minification in the project.
+Core's Jest transform still uses Babel 7.
+
+Vite handles vendor prefixes in production CSS. Core still supplies
+Autoprefixer and `config/postcss.config.js` for projects that opt in.
+See [PostCSS](extension-points.md#postcss) to set project-specific targets.
+
 ## Reading npm audit in an Emulsify project
 
 Compare `npm audit` with `npm audit --omit=dev`. If you list Core in
