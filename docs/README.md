@@ -2,7 +2,7 @@
 
 These docs expand on the short project README and are organized by the task a project maintainer is usually trying to complete.
 
-For current consumer requirements and the existing 4.x compatibility rule,
+For current consumer requirements and the 5.x and 4.x compatibility rules,
 start with the [compatibility and support policy](version-evolution.md#compatibility-and-support-policy).
 The [maintainer decision register](maintainer-decisions.md) holds unresolved
 questions, evidence, and next actions; its options are not support commitments.
@@ -10,6 +10,7 @@ questions, evidence, and next actions; its options are not support commitments.
 | Topic                                                    | Use This When                                                                                                                  |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | [Contributing](contributing.md)                          | Setting up a local checkout, choosing checks, and opening a pull request.                                                      |
+| [How Core fits together](architecture.md)                | Tracing the Vite plugin order, project overrides, Storybook, audit and security checks to their tests.                         |
 | [Version Evolution](version-evolution.md)                | Understanding how Emulsify Core has evolved across major releases.                                                             |
 | [5.x Migration](migration-5x.md)                         | Upgrading existing projects to the Core 5 runtime and tooling.                                                                 |
 | [Component Authoring](component-authoring.md)            | Choosing Twig, React, custom element, or mixed Storybook authoring and comparing component examples.                           |

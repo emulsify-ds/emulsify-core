@@ -7,7 +7,7 @@ pinned development runtime and npm's locked install. After `nvm use`, install
 the repository's pinned npm version with `npm install --global npm@12.2.3`
 before running `npm ci`. A clean or uncached install needs access to the package
 registry. Browser checks also need a Chrome executable. See the
-[browser requirements and measured checks](agents/workflow-facts.md#browser-checks)
+[browser requirements and local checks](agents/workflow-facts.md#browser-checks)
 if an install or a browser launch fails.
 
 For documentation changes, verify changed commands and examples. Report any
@@ -21,6 +21,9 @@ minimal fixture with invented names, URLs, and assets. Leave out private
 repository links and screenshots from the original project.
 
 ## Choosing checks
+
+Start with [How Core fits together](architecture.md) to trace plugin order,
+project overrides and the tests for each subsystem.
 
 Choose the row for the behavior you changed. Column two points to the guide to
 update when the public behavior changes. The paths in column three are examples

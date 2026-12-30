@@ -57,7 +57,7 @@ src/
 ```
 
 Core also discovers other directories under `src/` as global sources, except
-for installed [skin packages](#skin-packages). The [develop reporter](develop-reporter.md)
+for installed [skin packages](#skin-packages). The [develop reporter](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/docs/develop-reporter.md)
 lists conventional names such as `foundation/`, `base/` and `global/` first.
 
 These directories are deliberately not Twig namespaces. A namespace exists so a template can `include()` another template, and global CSS and JS are not templates. Directories that do hold templates — `layout/` and `tokens/` — are discovered as namespaces automatically, as described in [Twig Namespace Roots](#twig-namespace-roots).
@@ -255,7 +255,7 @@ Setting `assets.rebase` to `false` disables the complete pipeline:
 repaired, emitted CSS is not relativized by Emulsify, and Vite-emitted project
 asset copies remain under `dist/assets/` regardless of `selfContainedOutput`.
 See
-[Asset References](asset-references.md#why-a-relative-path-is-not-portable).
+[Asset References](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/docs/asset-references.md#why-a-relative-path-is-not-portable).
 
 ## Story Roots
 

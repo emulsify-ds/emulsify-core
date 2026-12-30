@@ -64,7 +64,7 @@ and the [4.3.0 release notes](docs/releases/4.3.0.md) for the compatibility
 changes and additions in that release.
 
 The [compatibility and support policy](docs/version-evolution.md#compatibility-and-support-policy)
-separates current requirements and the existing 4.x compatibility rule from
+separates current requirements and the 5.x and 4.x compatibility rules from
 maintenance promises. Pending decisions live in the
 [maintainer register](docs/maintainer-decisions.md).
 
@@ -163,7 +163,10 @@ Storybook foundation underneath.
 
 ## Documentation
 
-The documentation is split by task:
+Core installs eight project guides in `node_modules/@emulsify/core/docs/`.
+Start with [Working with coding agents](docs/coding-agents.md) for commands,
+expected results and a block to copy into your project's `AGENTS.md`.
+The repository has the full documentation set, organized by task.
 
 | Topic                                                     | Use This When                                                                                                     |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |

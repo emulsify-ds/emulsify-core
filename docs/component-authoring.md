@@ -85,7 +85,7 @@ root is compiled as an entry, so a helper module that should ship to the browser
 must not use one of the suffixes above. `*.doc.js`, `*.docs.js`, and their JSX
 equivalents stay available to Storybook when imported by a story, but are not
 compiled as standalone browser entries. Projects can use these modules with
-the [optional Storybook Docs addon](dependency-contract.md#optional-storybook-docs).
+the [optional Storybook Docs addon](extension-points.md#storybook-main-overrides-and-addons).
 
 ## React Component Libraries
 
