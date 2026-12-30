@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 import path from 'path';
+import { normalizePath, parseSync, transformWithOxc, Visitor } from 'vite';
 import viteConfig from '../config/vite/vite.config.js';
 import { twigExtensionModuleSpecifiers } from '../config/vite/plugins/twig/extensions.js';
 import {
@@ -131,6 +132,47 @@ function makeStorybookVirtualModuleOptimizerPlugin() {
       // Marking these external leaves them in the module graph for Emulsify's
       // virtual plugins to resolve during the normal Vite pipeline.
       return { id: source, external: true };
+    },
+  };
+}
+
+/**
+ * Vite 8 parses .js as plain JavaScript. Lower JSX in project modules before
+ * that step, leaving ordinary JS (including HTML strings) untouched.
+ *
+ * @param {string} projectDir - Root of the consuming project.
+ * @returns {import('vite').Plugin} Storybook preview transform.
+ */
+function makeStorybookJsxPlugin(projectDir) {
+  const root = normalizePath(path.resolve(projectDir) + path.sep);
+  return {
+    name: 'emulsify-storybook-jsx',
+    enforce: 'pre',
+    transform(code, id) {
+      const file = normalizePath(id.split(/[?#]/, 1)[0]);
+      if (
+        !file.endsWith('.js') ||
+        !file.startsWith(root) ||
+        file.includes('/node_modules/') ||
+        !code.includes('<')
+      )
+        return null;
+
+      let hasJsx = false;
+      const markJsx = () => {
+        hasJsx = true;
+      };
+      const visitor = new Visitor({
+        JSXElement: markJsx,
+        JSXFragment: markJsx,
+      });
+      visitor.visit(parseSync(file, code, { lang: 'jsx' }).program);
+      if (!hasJsx) return null;
+
+      return transformWithOxc(code, id, {
+        lang: 'jsx',
+        jsx: { runtime: 'automatic' },
+      });
     },
   };
 }
@@ -270,19 +312,12 @@ export function createViteFinal(resolvedStorybookEnv) {
       assetsInclude,
       plugins: [
         ...(baseViteConfig?.plugins || []),
+        makeStorybookJsxPlugin(env.projectDir),
         makeGeneratedDistFilesPlugin(),
         makeTwigBrowserModulesPlugin(),
         makeStorybookSkinsPlugin(env),
         makeAxeRulesPlugin(),
       ],
-      esbuild: {
-        // Some downstream code is authored as `.js` files containing JSX, so
-        // keep Storybook's esbuild settings aligned with the shared Vite config.
-        jsx: 'automatic',
-        loader: 'jsx',
-        include: /.*\.jsx?$/,
-        exclude: [],
-      },
       optimizeDeps: {
         ...baseOptimizeDeps,
         ...storybookOptimizeDeps,

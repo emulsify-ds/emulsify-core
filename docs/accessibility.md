@@ -13,6 +13,11 @@ Run the theme's existing `npm run a11y` command. No theme regeneration,
 runtime change, or configuration migration is required. Consumers that do
 not import the preset retain their existing rule selection.
 
+By default, Core scans only stories discovered in the built Storybook's
+`.out/index.json`. It skips Docs pages. To add story IDs, set `components`
+in `config/emulsify-core/a11y.config.js`. Set `discoverStories: false` to
+scan only the IDs in that list.
+
 Each run attempts every selected story within the configured concurrency limit.
 Reports appear in story order, including completed scans when another browser
 check fails. Failed checks identify the story ID, requested URL, and original

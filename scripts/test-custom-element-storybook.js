@@ -35,6 +35,11 @@ const previewStories = [
     selector: 'article.react-card > h2',
   },
   {
+    id: 'fixtures-jsx-decorator--decorated',
+    heading: 'Decorated fixture',
+    selector: 'section[data-jsx-decorator] > h2',
+  },
+  {
     id: 'fixtures-mixed-storybook--twig-card',
     heading: 'Twig fixture',
     selector: '[data-emulsify-twig-story] article > h2',
@@ -454,7 +459,7 @@ async function runAttributeStoryAssertions(page, baseUrl) {
  * Verify the project wrapper surrounds the Core-rendered React and Twig stories.
  * @param {object} page - Puppeteer page.
  * @param {string} baseUrl - Static Storybook server URL.
- * @returns {Promise<void>} Resolves when all three preview formats are verified.
+ * @returns {Promise<void>} Resolves when every preview story is verified.
  */
 async function runPreviewOverrideAssertions(page, baseUrl) {
   for (const { id, heading, selector } of previewStories) {

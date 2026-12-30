@@ -163,6 +163,37 @@ describe('a11y', () => {
     );
   });
 
+  it('scans only discovered stories when the project has no accessibility config', async () => {
+    const buildDir = makeStorybookBuild({
+      entries: {
+        'card--default': { type: 'story' },
+        'card--docs': { type: 'docs' },
+      },
+    });
+    const baseUrl = 'http://localhost/iframe.html';
+    const pageUrl = baseUrl + '?id=card--default';
+    pa11y.mockResolvedValueOnce({ issues: [], pageUrl });
+
+    await lintReportAndExit(resolvePa11yStoryIds({ buildDir }), { baseUrl });
+
+    expect(pa11y.mock.calls.map(([url]) => url)).toEqual([pageUrl]);
+  });
+
+  it('adds project components to the discovered stories', () => {
+    const buildDir = makeStorybookBuild({
+      entries: { 'card--default': { type: 'story' } },
+    });
+    applyProjectA11yConfig({ components: ['manual--example'] });
+    try {
+      expect(resolvePa11yStoryIds({ buildDir })).toEqual([
+        'manual--example',
+        'card--default',
+      ]);
+    } finally {
+      applyProjectA11yConfig({ components: a11yConfig.components });
+    }
+  });
+
   it('keeps manual-only configuration when discovery is disabled', () => {
     const warn = jest.fn();
 

@@ -391,9 +391,12 @@ settings manually if the new key already exists.
  },
 ```
 
-Core uses ESLint's JavaScript parser. Remove `parser: babelParser` and the
-`@babel/eslint-parser` import for standard JavaScript. If your project uses
-additional syntax, declare and configure a parser that supports it and ESLint 10.
+Core enables JSX in ESLint's JavaScript parser. JSX decorators in
+`*.stories.js` need no extra parser. You can remove `parserOptions.babelOptions`
+from your project config. ESLint's default parser ignores it if left in place.
+If you used Babel only for JSX, remove `parser: babelParser` and the
+`@babel/eslint-parser` import too. For other syntax extensions, choose a
+parser that supports them and ESLint 10.
 
 For an opt-in Stylelint 18 BEM check, change the plugin path and remove the
 old dependency. `--fix` resolves `legacy-stylelint-bem-plugin` by replacing
