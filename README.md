@@ -10,6 +10,83 @@ development.
 and a [Storybook](https://storybook.js.org/) workspace for component-driven
 development with Twig, React, and autonomous custom elements.
 
+## Quick start
+
+Start in an **empty directory** with Node.js 26.13.0 or later, npm and a
+POSIX shell. Paste the block below to create a project with one Twig story.
+It writes `package.json` and `project.emulsify.json` in the current directory.
+
+The install uses `@emulsify/core@^5` from npm by default. To try a local
+build before publication, first set `export CORE_PACKAGE=/absolute/path/to/emulsify-core-5.0.0.tgz`.
+
+```sh
+cat > package.json <<'JSON'
+{
+  "name": "example-library",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build --config node_modules/@emulsify/core/config/vite/vite.config.js",
+    "vite": "vite build --watch --config node_modules/@emulsify/core/config/vite/vite.config.js",
+    "storybook": "storybook dev -c node_modules/@emulsify/core/.storybook -p 6006",
+    "storybook-build": "npm run build && storybook build -c node_modules/@emulsify/core/.storybook -o .out",
+    "develop": "concurrently --raw --no-shell npm:vite npm:storybook"
+  }
+}
+JSON
+
+cat > project.emulsify.json <<'JSON'
+{
+  "project": {
+    "platform": "none",
+    "name": "Example library",
+    "machineName": "example_library"
+  }
+}
+JSON
+
+mkdir -p src/components/greeting
+cat > src/components/greeting/greeting.twig <<'TWIG'
+<p class="greeting">Hello, {{ name }}!</p>
+TWIG
+
+cat > src/components/greeting/greeting.scss <<'SCSS'
+.greeting {
+  color: #00405b;
+  font-size: 1.5rem;
+}
+SCSS
+
+cat > src/components/greeting/greeting.stories.js <<'JS'
+import { renderTwig } from '@emulsify/core/storybook';
+import greeting from './greeting.twig';
+
+export default {
+  title: 'Components/Greeting',
+  render: renderTwig(greeting),
+  args: { name: 'Emulsify' },
+};
+
+export const Default = {};
+JS
+
+npm install "${CORE_PACKAGE:-@emulsify/core@^5}"
+npm run storybook-build
+```
+
+The build writes `greeting.twig` and `css/greeting.css` under
+`dist/components/greeting/` and builds a static Storybook in `.out/`.
+Start the watch build and Storybook together with the following command.
+
+```sh
+npm run develop
+```
+
+Open [Storybook](http://localhost:6006/) and select **Components → Greeting → Default**.
+You should see **Hello, Emulsify!** in blue. Change the `name` control to
+try another greeting. Press Ctrl+C to stop both processes. Run
+`npm run build` when you only need the application files.
+
 ## Upgrading to 5.x
 
 Follow the [5.x migration guide](docs/migration-5x.md) for the Node.js and
@@ -60,8 +137,7 @@ model supports CMS themes, standalone component libraries, and mixed Twig,
 React, and custom element Storybook workspaces.
 
 See [Version Evolution](docs/version-evolution.md) for major-version history
-and the [4.3.0 release notes](docs/releases/4.3.0.md) for the compatibility
-changes and additions in that release.
+and [release records](docs/README.md#release-records) for changes and verification by version.
 
 The [compatibility and support policy](docs/version-evolution.md#compatibility-and-support-policy)
 separates current requirements and the 5.x and 4.x compatibility rules from
@@ -92,45 +168,14 @@ element, mixed Storybook, and shared Sass examples.
 
 ## Installation And Project Setup
 
-Emulsify Core can enter a project in two common ways. Both are supported and both
-are valid. The right setup path depends on whether you are wiring Core into a
-project yourself or starting from an Emulsify starter.
-
 ### Manual Setup With npm
 
-Use npm when you want to add Emulsify Core to an existing project, a custom
-starter, or a project that owns its own setup decisions.
-
-```sh
-npm install @emulsify/core
-```
-
-Every project should provide a `project.emulsify.json` file at the project root:
-
-```json
-{
-  "project": {
-    "platform": "none",
-    "name": "example",
-    "machineName": "example"
-  },
-  "assets": {
-    "roots": ["./design/assets"]
-  }
-}
-```
-
-Asset files are discovered from the default asset roots and any additional roots
-configured in `project.emulsify.json`. Use asset roots when a project stores
-fonts, images, icons, or other static files outside the default locations.
-
-Common project scripts call the shared Emulsify Core Vite and Storybook config:
-
-- `storybook`: starts Storybook development.
-- `storybook-build`: builds static Storybook output.
-- `build`: runs the Vite build for JS, CSS, copied Twig templates, component
-  metadata, and static component assets.
-- `lint`: lints maintained project source.
+For an existing project, run `npm install @emulsify/core@^5` and merge
+the scripts and project settings from the [quick start](#quick-start)
+into your existing files. Preserve your platform, source roots and any
+custom scripts. If assets live outside the default directories, list them
+in [`assets.roots`](docs/project-structure.md#asset-roots) in
+`project.emulsify.json`.
 
 ### Streamlined Setup With Emulsify CLI
 
@@ -166,7 +211,8 @@ Storybook foundation underneath.
 Core installs eight project guides in `node_modules/@emulsify/core/docs/`.
 Start with [Working with coding agents](docs/coding-agents.md) for commands,
 expected results and a block to copy into your project's `AGENTS.md`.
-The repository has the full documentation set, organized by task.
+The [documentation index](docs/README.md) groups guides by task and keeps
+release records together.
 
 | Topic                                                     | Use This When                                                                                                     |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -189,9 +235,7 @@ The repository has the full documentation set, organized by task.
 | [Release Verification](docs/release.md)                   | Running release checks, tarball smoke tests, and semantic-release dry runs before publishing.                     |
 | [Release Pull Request Review](docs/release-review.md)     | Reviewing large release pull requests by independent API, runtime, consumer, accessibility, and release risks.    |
 | [Migration To 4.x](docs/migration-4x.md)                  | Upgrading a pre-4.x/Webpack project while preserving existing structures.                                         |
-| [4.3.0 Release Notes](docs/releases/4.3.0.md)             | Reviewing the 4.3.0 scope, compatibility changes, public APIs, limitations, and verification evidence.            |
-| [4.3.1 Release Notes](docs/releases/4.3.1.md)             | Reviewing the 4.3.1 develop reporter changes, verbosity controls, and scope limits.                               |
-| [4.4.0 Release Notes](docs/releases/4.4.0.md)             | Reviewing asset resolution, safer audit fixes, incremental output, reporter changes, and release evidence.        |
+| [Release records](docs/README.md#release-records)         | Finding release notes, reviews and verification reports by version.                                               |
 
 ## Known Limitations
 
