@@ -55,7 +55,9 @@ project scripts through its [flat install layout](#installer-assumption).
 
 To enable Docs, install both `@storybook/addon-docs` and `storybook` as
 project development dependencies. Pin both to the exact `storybook` version
-listed by the installed Core package. The Docs addon's Storybook peer range
+listed by the installed Core package. Core 5.0.0 pins Storybook, its
+bundled addons, the React renderer, the React/Vite framework and
+`eslint-plugin-storybook` together at 11.1.2. The Docs addon's Storybook peer range
 can otherwise lead npm to install a second Storybook version.
 
 Run this in the project after installing Core:
@@ -207,7 +209,7 @@ stylesheet from Sass. The `none` fixture checks the compiled CSS.
 Core supplies TypeScript 6.0.3 for Storybook, including projects that write
 stories in JavaScript. Storybook 11.1 supports TypeScript 7 through an adapter.
 Core retains TypeScript 6 because `eslint-plugin-import-x` pulls in
-`@typescript-eslint/utils@8.77.0`, whose TypeScript peer range is
+`@typescript-eslint/utils` 8.x, whose TypeScript peer range is
 `>=4.8.4 <6.1.0`. Projects that pin TypeScript should check `npm ls typescript`
 and verify inferred Controls and Docs.
 

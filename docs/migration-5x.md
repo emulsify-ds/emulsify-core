@@ -148,7 +148,7 @@ For `storybook-version-mismatch`, `--fix` pins existing declarations of
 `storybook` and the `@storybook/*` packages in Storybook's release map.
 Packages with independent versions keep their own pins. For example,
 `@storybook/storybook-deployer` stays at `2.8.16` when you upgrade Storybook
-to `11.1.0`. The audit also leaves `@storybook/icons`, `@storybook/addon-designs`,
+to `11.1.2`. The audit also leaves `@storybook/icons`, `@storybook/addon-designs`,
 `@storybook/addon-coverage` and `@storybook/addon-styling-webpack` alone.
 
 Retired packages require manual migration. Update the relevant configuration

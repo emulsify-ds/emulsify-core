@@ -38,6 +38,27 @@ describe('consumer dependency contract', () => {
     expect(packages['node_modules/twig'].version).toMatch(/^3\./);
   });
 
+  it('pins the Storybook toolchain and the Docs fixture to the same patch', () => {
+    const { storybook } = packageJson.dependencies;
+    expect(storybook).toMatch(/^\d+\.\d+\.\d+$/);
+    for (const name of [
+      '@storybook/addon-a11y',
+      '@storybook/addon-links',
+      '@storybook/addon-themes',
+      '@storybook/react',
+      '@storybook/react-vite',
+      'eslint-plugin-storybook',
+    ]) {
+      expect(packageJson.dependencies[name]).toBe(storybook);
+    }
+    expect(
+      fixturePackages.get('tool-customization').dependencies,
+    ).toMatchObject({
+      storybook,
+      '@storybook/addon-docs': storybook,
+    });
+  });
+
   it('keeps every consumer-contract package in dependencies', () => {
     expect(() =>
       assertContractDependencies(contract, packageJson, fixturePackages),
