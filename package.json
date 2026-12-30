@@ -181,6 +181,7 @@
   },
   "publishConfig": {
     "access": "public",
+    "tag": "legacy-4",
     "provenance": true
   },
   "config": {

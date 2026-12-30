@@ -1,8 +1,11 @@
-# Validates and publishes the exact commit that lands on main.
+# Validates and publishes the exact commit that lands on 4.x.
 name: Publish
 on:
   push:
-    branches: [main]
+    branches: [4.x]
+
+env:
+  RELEASE_BASE: origin/4.x
 
 permissions:
   contents: read
@@ -13,7 +16,7 @@ concurrency:
 
 jobs:
   validate:
-    name: Validate Main Commit
+    name: Validate 4.x Commit
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -45,7 +48,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: release-evidence-validate-main-attempt-${{ github.run_attempt }}
+          name: release-evidence-validate-4.x-attempt-${{ github.run_attempt }}
           path: .release-evidence/report.json
           include-hidden-files: true
           if-no-files-found: ignore
@@ -72,30 +75,30 @@ jobs:
           cache: 'npm'
       - name: Install
         run: npm ci
-      - name: Confirm validated commit is current main
+      - name: Confirm validated commit is current on 4.x
         env:
           VALIDATED_SHA: ${{ github.sha }}
         run: |
-          git fetch --no-tags origin main
-          CURRENT_MAIN="$(git rev-parse refs/remotes/origin/main)"
-          if [ "${CURRENT_MAIN}" != "${VALIDATED_SHA}" ]; then
-            echo "Refusing to publish stale commit ${VALIDATED_SHA}; origin/main is ${CURRENT_MAIN}."
+          git fetch --no-tags origin 4.x
+          CURRENT_SHA="$(git rev-parse refs/remotes/origin/4.x)"
+          if [ "${CURRENT_SHA}" != "${VALIDATED_SHA}" ]; then
+            echo "Refusing to publish stale commit ${VALIDATED_SHA}; origin/4.x is ${CURRENT_SHA}."
             exit 1
           fi
       - name: Verify semantic-release calculation
-        # Dry-run mode verifies the trusted main history without publishing.
+        # Dry-run mode verifies the trusted 4.x history without publishing.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm run semantic-release -- --dry-run
-      - name: Reconfirm validated commit is current main
+      - name: Reconfirm validated commit is current on 4.x
         env:
           VALIDATED_SHA: ${{ github.sha }}
         run: |
-          git fetch --no-tags origin main
-          CURRENT_MAIN="$(git rev-parse refs/remotes/origin/main)"
-          if [ "${CURRENT_MAIN}" != "${VALIDATED_SHA}" ]; then
-            echo "Refusing to publish stale commit ${VALIDATED_SHA}; origin/main is ${CURRENT_MAIN}."
+          git fetch --no-tags origin 4.x
+          CURRENT_SHA="$(git rev-parse refs/remotes/origin/4.x)"
+          if [ "${CURRENT_SHA}" != "${VALIDATED_SHA}" ]; then
+            echo "Refusing to publish stale commit ${VALIDATED_SHA}; origin/4.x is ${CURRENT_SHA}."
             exit 1
           fi
       - name: Publish

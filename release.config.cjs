@@ -8,7 +8,7 @@ const {
 } = require('./config/release-analysis.cjs');
 
 module.exports = {
-  branches: ['main'],
+  branches: [{ name: '4.x', range: '4.x', channel: 'legacy-4' }, 'main'],
   repositoryUrl: 'https://github.com/emulsify-ds/emulsify-core.git',
   plugins: [
     // Deliberately omit @semantic-release/changelog and @semantic-release/git.
