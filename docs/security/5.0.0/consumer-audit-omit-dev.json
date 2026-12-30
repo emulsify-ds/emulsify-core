@@ -5,12 +5,7 @@
       "name": "@emulsify/core",
       "severity": "moderate",
       "isDirect": true,
-      "via": [
-        "@forumone/twig-drupal-filters",
-        "@vituum/vite-plugin-twig",
-        "jest",
-        "twig"
-      ],
+      "via": ["@forumone/twig-drupal-filters", "jest", "twig"],
       "effects": [],
       "range": ">=3.5.1",
       "nodes": ["node_modules/@emulsify/core"],
@@ -40,7 +35,7 @@
         "jest-snapshot"
       ],
       "effects": ["jest", "jest-cli"],
-      "range": ">=30.5.0",
+      "range": ">=30.3.0",
       "nodes": ["node_modules/@jest/core"],
       "fixAvailable": false
     },
@@ -70,7 +65,7 @@
       "isDirect": false,
       "via": ["@jest/transform", "glob"],
       "effects": ["@jest/core"],
-      "range": ">=30.5.0",
+      "range": ">=30.3.0",
       "nodes": ["node_modules/@jest/reporters"],
       "fixAvailable": false
     },
@@ -89,16 +84,6 @@
       ],
       "range": ">=30.5.0",
       "nodes": ["node_modules/@jest/transform"],
-      "fixAvailable": false
-    },
-    "@vituum/vite-plugin-twig": {
-      "name": "@vituum/vite-plugin-twig",
-      "severity": "moderate",
-      "isDirect": false,
-      "via": ["twig"],
-      "effects": ["@emulsify/core"],
-      "range": ">=2.0.0-next.1",
-      "nodes": ["node_modules/@vituum/vite-plugin-twig"],
       "fixAvailable": false
     },
     "babel-jest": {
@@ -154,6 +139,20 @@
           },
           "range": ">=13.0.5 <=14.0.5"
         },
+        {
+          "source": 1255212,
+          "name": "glob",
+          "dependency": "glob",
+          "title": "Glob: includeChildMatches:false ignore pattern built from unescaped directory name leaks children and suppresses siblings",
+          "url": "https://github.com/advisories/GHSA-ph72-6qx5-m2gq",
+          "severity": "moderate",
+          "cwe": ["CWE-707"],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": ">=10.4.0 <=15.0.4"
+        },
         "minimatch"
       ],
       "effects": [
@@ -162,7 +161,7 @@
         "jest-runtime",
         "test-exclude"
       ],
-      "range": "9.0.0 - 14.0.5",
+      "range": "9.0.0 - 15.0.3",
       "nodes": [
         "node_modules/@jest/reporters/node_modules/glob",
         "node_modules/jest-config/node_modules/glob",
@@ -177,7 +176,7 @@
       "isDirect": false,
       "via": ["@jest/core", "jest-cli"],
       "effects": ["@emulsify/core"],
-      "range": ">=30.5.0",
+      "range": ">=30.3.0",
       "nodes": ["node_modules/jest"],
       "fixAvailable": false
     },
@@ -187,7 +186,7 @@
       "isDirect": false,
       "via": ["@jest/expect", "jest-runtime", "jest-snapshot"],
       "effects": ["jest-config"],
-      "range": ">=30.5.0",
+      "range": ">=30.3.0",
       "nodes": ["node_modules/jest-circus"],
       "fixAvailable": false
     },
@@ -197,7 +196,7 @@
       "isDirect": false,
       "via": ["@jest/core", "jest-config"],
       "effects": ["jest"],
-      "range": ">=30.5.0",
+      "range": ">=30.3.0",
       "nodes": ["node_modules/jest-cli"],
       "fixAvailable": false
     },
@@ -207,7 +206,7 @@
       "isDirect": false,
       "via": ["babel-jest", "glob", "jest-circus", "jest-runner"],
       "effects": ["@jest/core", "jest-cli"],
-      "range": ">=30.5.0",
+      "range": ">=30.3.0",
       "nodes": ["node_modules/jest-config"],
       "fixAvailable": false
     },
@@ -227,7 +226,7 @@
       "isDirect": false,
       "via": ["@jest/transform", "jest-runtime"],
       "effects": ["@jest/core", "jest-config"],
-      "range": ">=30.5.0",
+      "range": ">=30.3.0",
       "nodes": ["node_modules/jest-runner"],
       "fixAvailable": false
     },
@@ -237,7 +236,7 @@
       "isDirect": false,
       "via": ["@jest/globals", "@jest/transform", "glob", "jest-snapshot"],
       "effects": ["@jest/core", "jest-circus", "jest-runner"],
-      "range": ">=30.5.0",
+      "range": ">=30.3.0",
       "nodes": ["node_modules/jest-runtime"],
       "fixAvailable": false
     },
@@ -295,7 +294,6 @@
       "range": "7.0.0 - 11.0.7",
       "nodes": [
         "node_modules/@jest/reporters/node_modules/minimatch",
-        "node_modules/@vituum/vite-plugin-twig/node_modules/minimatch",
         "node_modules/jest-config/node_modules/minimatch",
         "node_modules/jest-runtime/node_modules/minimatch",
         "node_modules/test-exclude/node_modules/glob/node_modules/minimatch",
@@ -319,16 +317,9 @@
       "severity": "moderate",
       "isDirect": false,
       "via": ["minimatch"],
-      "effects": [
-        "@emulsify/core",
-        "@forumone/twig-drupal-filters",
-        "@vituum/vite-plugin-twig"
-      ],
+      "effects": ["@emulsify/core", "@forumone/twig-drupal-filters"],
       "range": ">=2.0.0",
-      "nodes": [
-        "node_modules/@vituum/vite-plugin-twig/node_modules/twig",
-        "node_modules/twig"
-      ],
+      "nodes": ["node_modules/twig"],
       "fixAvailable": false
     }
   },
@@ -336,18 +327,18 @@
     "vulnerabilities": {
       "info": 0,
       "low": 0,
-      "moderate": 22,
+      "moderate": 21,
       "high": 0,
       "critical": 0,
-      "total": 22
+      "total": 21
     },
     "dependencies": {
-      "prod": 732,
+      "prod": 695,
       "dev": 0,
       "optional": 133,
       "peer": 7,
       "peerOptional": 0,
-      "total": 871
+      "total": 834
     }
   }
 }
