@@ -193,6 +193,9 @@
     "./vite/plugins": "./config/vite/plugins.js",
     "./vite/platforms": "./config/vite/platforms.js",
     "./package.json": "./package.json",
+    "./eslint": "./config/eslint.config.js",
+    "./prettier": "./config/.prettierrc.json",
+    "./stylelint": "./config/.stylelintrc.json",
     "./stylelint/selector-bem-pattern": "./config/stylelint/selector-bem-pattern.js"
   },
   "publishConfig": {

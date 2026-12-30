@@ -216,6 +216,26 @@ describe('@emulsify/core package exports', () => {
     }).not.toThrow();
   });
 
+  it('shares the same lint and format configs through public and file imports', () => {
+    const script = `
+      import { strictEqual } from 'node:assert';
+      import eslint from '@emulsify/core/eslint';
+      import stylelint from '@emulsify/core/stylelint' with { type: 'json' };
+      import prettier from '@emulsify/core/prettier' with { type: 'json' };
+      import eslintFile from './config/eslint.config.js';
+      import stylelintFile from './config/.stylelintrc.json' with { type: 'json' };
+      import prettierFile from './config/.prettierrc.json' with { type: 'json' };
+
+      strictEqual(eslint, eslintFile);
+      strictEqual(stylelint, stylelintFile);
+      strictEqual(prettier, prettierFile);
+    `;
+
+    execFileSync(process.execPath, ['--input-type=module', '--eval', script], {
+      cwd: packageRoot,
+    });
+  });
+
   it('exposes renderTwig from the Storybook public entry', async () => {
     const { defineCustomElement, renderTwig, renderWebComponent } =
       await import('@emulsify/core/storybook');
