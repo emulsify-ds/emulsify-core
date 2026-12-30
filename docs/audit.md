@@ -45,7 +45,7 @@ The audit never installs packages or edits a lockfile.
 | Finding ID                     | Severity | What `--fix` does                                                                                                                           |
 | ------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `stale-compiled-reference`     | Error    | Replaces a legacy application asset path when it maps to exactly one current output.                                                        |
-| `storybook-version-mismatch`   | Error    | Pins `storybook` and `@storybook/*` declarations to Core's exact Storybook version. Migrate the retired `@storybook/test-runner` manually.  |
+| `storybook-version-mismatch`   | Error    | Pins `storybook` and packages from the same release to Core's exact version. Reports retired packages for manual migration.                 |
 | `typescript-version-mismatch`  | Error    | Replaces a declaration outside or broader than Core's TypeScript range with that range. A compatible exact pin or narrower range can stay.  |
 | `node-engine-mismatch`         | Warning  | Raises `engines.node` to Core's range if the project allows an older Node.js version. Update CI and version managers separately.            |
 | `storybook-11-no-open`         | Warning  | Removes `--no-open` from a `storybook dev` command in a package script.                                                                     |
@@ -54,7 +54,17 @@ The audit never installs packages or edits a lockfile.
 
 Version checks read the installed Core manifest and inspect the project's
 dependencies, devDependencies, peerDependencies and optionalDependencies.
-They leave undeclared packages alone. The lint checks inspect static configs
+They leave undeclared packages alone.
+
+For `@storybook/*` dependencies, the audit checks the `versions` map from
+Core's installed Storybook. It pins release packages such as
+`@storybook/addon-docs`. Independently versioned packages such as
+`@storybook/storybook-deployer`, `@storybook/icons` and `@storybook/addon-designs`
+produce no finding or edit. For a retired package, the error names the
+[replacement](migration-5x.md#prepare-storybook-projects) and leaves the
+declaration intact so you can update imports and configuration together.
+
+The lint checks inspect static configs
 in the project root, `config/` and `config/emulsify-core/`, including the
 `stylelint` field in `package.json`. Review computed settings, shared values
 and conflicting keys manually.

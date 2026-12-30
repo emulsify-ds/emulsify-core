@@ -118,7 +118,7 @@ Rerun your tests, including assertions that rely on DOM behavior.
 
 ## Prepare Storybook projects
 
-Match directly managed Storybook packages to Core's exact Storybook 11
+Match `storybook` and packages published with it to Core's exact Storybook
 version. If you use [Docs](dependency-contract.md#optional-storybook-docs),
 replace a standalone `@storybook/addon-docs` dependency with this pair to
 avoid installing a second copy of Storybook.
@@ -128,11 +128,24 @@ storybook_version=$(node -p "require('@emulsify/core/package.json').dependencies
 npm install --save-dev --save-exact "storybook@$storybook_version" "@storybook/addon-docs@$storybook_version"
 ```
 
-The `storybook-version-mismatch` error checks `storybook` and every
-`@storybook/*` declaration, including the optional Docs addon. `--fix`
-pins existing declarations to the installed Core version of Storybook.
-Add any missing dependency yourself and run `npm install` to refresh
-the lockfile. Migrate the retired `@storybook/test-runner` manually.
+For `storybook-version-mismatch`, `--fix` pins existing declarations of
+`storybook` and the `@storybook/*` packages in Storybook's release map.
+Packages with independent versions keep their own pins. For example,
+`@storybook/storybook-deployer` stays at `2.8.16` when you upgrade Storybook
+to `11.1.0`. The audit also leaves `@storybook/icons`, `@storybook/addon-designs`,
+`@storybook/addon-coverage` and `@storybook/addon-styling-webpack` alone.
+
+Retired packages require manual migration. Update the relevant configuration
+and imports, remove the old dependency, then run `npm install` to refresh
+the lockfile.
+
+| Retired package                                                                             | What to use instead                                                                                                  |
+| ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `@storybook/addon-essentials`, `@storybook/addon-controls`, `@storybook/addon-interactions` | These features are built in. Remove the addon registrations.                                                         |
+| `@storybook/addon-viewport`, `@storybook/addon-actions`                                     | Use the built-in features. Import presets from `storybook/viewport` and actions from `storybook/actions`.            |
+| `@storybook/manager-api`, `@storybook/preview-api`, `@storybook/theming`, `@storybook/test` | Import from `storybook/manager-api`, `storybook/preview-api`, `storybook/theming` or `storybook/test`, respectively. |
+| `@storybook/blocks`                                                                         | Install the Docs pair above and import from `@storybook/addon-docs/blocks`.                                          |
+| `@storybook/test-runner`                                                                    | For Vite projects, migrate to `@storybook/addon-vitest`.                                                             |
 
 ### Optional Storybook guides
 
