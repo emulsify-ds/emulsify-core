@@ -94,6 +94,7 @@ scripts needed to preserve the dependency contract:
 | `none`                 | A generated `none` platform theme                           | `build`                                                                                                                                                     |
 | `wordpress-twig`       | `emulsify-ds/emulsify-wordpress/whisk`                      | `build`                                                                                                                                                     |
 | `mixed-storybook`      | A mixed Twig, React, and custom-element Storybook           | `storybook-build` with each supported React version                                                                                                         |
+| `tool-customization`   | [Bundled tool examples](extension-points.md)                | ESLint, Stylelint, Prettier, Jest, Vite with Sass, PostCSS and Tailwind, Storybook dev and static rendering, and Pa11y                                      |
 | `twig-browser-modules` | A Twig Storybook consumer with `path@0.12.7` hoisted by npm | `storybook-build` and the [Twig browser-module regression](#twig-browser-module-regression) in `scripts/test-twig-browser-modules.js`                       |
 
 The runner reads [`config/consumer-contract.json`](../config/consumer-contract.json).

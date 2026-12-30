@@ -56,6 +56,23 @@
         "fixtures-mixed-storybook-custom-element--custom-element-card"
       ]
     },
+    "tool-customization": {
+      "directory": ".github/fixtures/consumer/tool-customization",
+      "model": "A project using the examples from the extension guide",
+      "verify": [
+        "lint-js",
+        "lint-styles",
+        "format-check",
+        "test",
+        "build",
+        "check-output",
+        "storybook-build",
+        "a11y"
+      ],
+      "assert": ["dist/tailwind.css", ".out/sample.txt"],
+      "stories": ["examples-badge--default"],
+      "browserTest": "scripts/check-tool-customization.js"
+    },
     "twig-browser-modules": {
       "source": ".github/fixtures/release/mixed-storybook",
       "directory": ".github/fixtures/consumer/twig-browser-modules",

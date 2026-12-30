@@ -448,11 +448,12 @@ Twig support in Storybook is optional and platform-agnostic. When Twig stories a
 - Compiled template dependency support for `{% include %}`, `{% embed %}`, `{% extends %}`, `{% import %}`, and `{% from %}`.
 - Optional platform or project Twig extensions supplied by configuration.
 
-Drupal-compatible Twig filters are not part of the default Twig runtime by
-default. They are registered when the active platform adapter enables them, or
-when a project sets `storybook.registerDrupalTwigFilters` in
-`project.emulsify.json`. See
-[Storybook Twig.js Extensions](extension-points.md#storybook-twigjs-extensions).
+Core registers Drupal filters when the platform enables them or the project
+opts in with `storybook.registerDrupalTwigFilters` in `project.emulsify.json`.
+Add your own functions and filters in
+[`config/emulsify-core/twig/extensions.js`](extension-points.md#storybook-twigjs-extensions).
+Core calls its default export with each Twig instance after the built-in
+helpers and any Drupal filters.
 
 Imported Twig modules are isolated from each other at runtime. Each generated module creates its own Twig.js factory instance, registers Emulsify's Twig extensions, and preloads that module's transitive template dependencies into the local instance. This avoids global Twig template registry collisions without a shared template store or `Twig.Templates` monkey-patches.
 

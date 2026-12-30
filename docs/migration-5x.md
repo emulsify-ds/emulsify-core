@@ -204,6 +204,11 @@ export default {
 };
 ```
 
+If your default export defines `viteFinal`, `previewHead` or `managerHead`,
+it now receives Core's result. Remove any code that runs Core's hook a
+second time. To replace a hook completely, assign it in the named
+[`extendConfig` hook](extension-points.md#storybook-main-overrides-and-addons).
+
 ### Stories, controls and addons
 
 Keep controls in `argTypes` and starting values in `args`. Convert CSF2
