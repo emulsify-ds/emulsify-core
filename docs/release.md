@@ -126,7 +126,7 @@ checks with their own evidence. The
 CI runs the corresponding checks, although it keeps the expensive fixture and
 packed-package work in parallel jobs for faster feedback. After a merge, the
 publish workflow repeats the aggregate `release:verify` command against the
-exact pushed `main` SHA before making publishing credentials available to its
+exact pushed SHA before making publishing credentials available to its
 separate release job. The authenticated semantic-release dry run and real
 publish are never pull-request checks.
 
@@ -199,9 +199,9 @@ commit, guarding against an accidental merge-strategy change that would
 discard the analyzed commits.
 
 The CI workflow has only `contents: read` permission. It cannot publish to npm,
-push a tag, or create a GitHub release. The separate publish workflow runs only
-for a push to `main`; merging to `main` is the explicit publication
-authorization. No protected GitHub environment or new maintainer ownership
+push a tag, or create a GitHub release. Merging to [`4.x`](#shipping-a-4x-fix)
+or [`main`](#validated-main-publication) authorizes that branch's separate
+publish workflow. No protected GitHub environment or new maintainer ownership
 rule is assumed.
 
 ### Release Fixtures
@@ -358,11 +358,32 @@ Use `fix(release): ...` for a patch. Breaking releases must retain an explicit
 rejects a `main` pull request when its title produces no release or when the
 prospective squash history changes the full range's calculated release type.
 
+## Shipping A 4.x Fix
+
+Open a pull request into `4.x` with a `fix:` commit and the next patch version
+in both `package.json` and `package-lock.json`. **Wait until 5.0.0 is published
+from `main` before merging a fix.** Until then, semantic-release considers the
+next 4.x patch out of range.
+
+Check the prediction against the latest release tag on `4.x`.
+
+```sh
+git fetch origin 4.x --tags
+RELEASE_BASE=origin/4.x npm run release:analyze
+```
+
+Each push to `4.x` runs CI and the publish workflow. The workflow uses
+`origin/4.x` for release analysis and checks that the validated commit is
+still current before and after the dry run. A patch publishes to `legacy-4`
+and leaves npm's `latest` tag unchanged. If the only commits since the last
+release use `ci:` or `docs:`, validation stops with
+`No semantic release is predicted` and skips publication.
+
 ## Validated Main Publication
 
-The publish workflow lives at `.github/workflows/publish.yml` and is triggered
-only by a push to `main`. Its first job checks out the event's exact
-`github.sha`, installs from the lockfile, and runs the complete
+The `main` branch has its own copy of `.github/workflows/publish.yml`.
+On each push, its first job checks out the event's exact `github.sha`,
+installs from the lockfile, and runs the complete
 `release:verify` suite. A failed or cancelled validation prevents the release
 job from starting.
 
