@@ -71,6 +71,25 @@ falls back to the Emulsify theme.
 To customize Docs independently, set `parameters.docs.theme` in the
 [preview override](#preview-overrides).
 
+## Optional MDX Guides
+
+Enable the [Docs addon](extension-points.md#storybook-main-overrides-and-addons)
+to discover `.mdx` pages alongside stories in development and static builds.
+Without Docs, Core looks for stories only.
+
+For example, add this entry to `variant.structureImplementations` in
+`project.emulsify.json` alongside your existing roots.
+
+```json
+{ "name": "examples", "directory": "./src/storybook/", "storybook": true }
+```
+
+You can leave the directory absent until you install your first guide.
+Put a page such as `src/storybook/forms/Overview.mdx` beside
+`src/storybook/forms/forms.stories.js`. Core discovers both files without
+an extra glob. The [Storybook-only flag](#storybook-only-output) keeps the
+guide out of the application build. It does not enable Docs.
+
 ## Twig Stories
 
 Twig imports are transformed into render functions that return HTML strings. Use `renderTwig()` from `@emulsify/core/storybook` to adapt those functions to React-based Storybook stories.
@@ -404,9 +423,9 @@ The preview imports `dist/**/*.css`, including these stylesheets. Both the
 development server and the static Storybook build read stories, Twig
 namespaces and configured static directories from source. Projects using
 [the Docs addon](extension-points.md#storybook-main-overrides-and-addons)
-also load configured MDX docs from source. Core skips copying Storybook-only
-templates, data and other static files into application output and always
-excludes `.mdx` files from copying.
+also load [MDX guides](#optional-mdx-guides) from source. Core skips copying
+Storybook-only templates, data and other static files into application output
+and always excludes `.mdx` files from copying.
 
 ## Storybook Vite Config
 

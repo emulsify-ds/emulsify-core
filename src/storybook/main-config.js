@@ -115,12 +115,14 @@ export function normalizeStorybookConfigOverrideModule(
  * @param {{ config?: object|Function, extendConfig?: Function, replaceAddons?: boolean }} [overrides]
  * Project override details.
  * @param {object} [context] - Context passed to config factories.
+ * @param {Function} [includeDocs] - Expand Core story globs when Docs is enabled.
  * @returns {Promise<object>} Final Storybook config.
  */
 export async function applyStorybookConfigOverrides(
   baseConfig,
   overrides = {},
   context = {},
+  includeDocs,
 ) {
   const rawConfig =
     typeof overrides.config === 'function'
@@ -154,5 +156,18 @@ export async function applyStorybookConfigOverrides(
     }
   }
 
+  // A default export or factory that supplies stories owns that list. Only
+  // extendConfig sees (and can reorder or remove) the generated entries.
+  if (
+    includeDocs &&
+    !Object.hasOwn(plainConfig, 'stories') &&
+    Array.isArray(merged.stories) &&
+    Array.isArray(merged.addons) &&
+    merged.addons.some((addon) =>
+      /(?:^|[/\\])@storybook[/\\]addon-docs(?:[/\\]|$)/.test(addonKey(addon)),
+    )
+  ) {
+    return { ...merged, stories: await includeDocs(merged.stories) };
+  }
   return merged;
 }

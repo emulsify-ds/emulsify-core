@@ -217,6 +217,16 @@ export default {
 };
 ```
 
+Core checks for `@storybook/addon-docs` after applying your default export
+or config factory and running `extendConfig`. It recognizes the package name
+or a resolved path, either as a string or in an addon object's `name`.
+With Docs enabled, Core's story globs also match [MDX pages](storybook.md#optional-mdx-guides).
+
+Core keeps project globs as written. If you replace `stories`, include your
+own MDX patterns. If you append an MDX glob that overlaps a Core root, Core
+adds only the other pages in that root at startup. Restart Storybook after
+adding pages outside that glob, or remove the redundant glob.
+
 Addon objects are also supported. If a project provides the same addon package name as a default addon, the project entry replaces the default entry so options can be customized without creating duplicates.
 
 ```js
