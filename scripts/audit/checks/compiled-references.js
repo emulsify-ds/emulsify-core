@@ -1,6 +1,7 @@
 /** @file Check Drupal and WordPress references to compiled theme files. */
 
 import { basename, resolve } from 'node:path';
+import { coreDocsUrl } from '../../../src/docs-url.js';
 import { safeExists } from '../../../config/vite/utils/fs-safe.js';
 import { createAuditFixTargetChecker } from '../fix.js';
 import { compiledOutputs } from '../lib/compiled-outputs.js';
@@ -12,8 +13,7 @@ import {
 } from '../lib/files.js';
 import { makeFinding } from '../lib/findings.js';
 
-const docs =
-  'https://github.com/emulsify-ds/emulsify-core/blob/main/docs/migration-5x.md#update-library-paths';
+const docs = coreDocsUrl('migration-5x.md#update-library-paths');
 
 function checkReference(path, outputs, projectDir, built) {
   const current = outputs.current.has(path);

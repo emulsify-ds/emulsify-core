@@ -2,6 +2,7 @@
 
 import { resolve } from 'node:path';
 import { parse, parseExpression } from '@babel/parser';
+import { coreDocsUrl } from '../../../src/docs-url.js';
 import { createAuditFixTargetChecker, JEST_CONFIG_PATHS } from '../fix.js';
 import { cachedReadFile } from '../lib/files.js';
 import { makeFinding } from '../lib/findings.js';
@@ -17,8 +18,7 @@ import {
 
 const legacyEnvironments = new Set(['jsdom', 'jest-environment-jsdom']);
 const coreEnvironment = '@emulsify/core/jest-environment-jsdom';
-const docs =
-  'https://github.com/emulsify-ds/emulsify-core/blob/main/docs/migration-5x.md#update-your-jest-environment';
+const docs = coreDocsUrl('migration-5x.md#update-your-jest-environment');
 
 function isModuleExports(node) {
   return (

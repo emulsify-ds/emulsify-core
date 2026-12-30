@@ -11,6 +11,7 @@ import {
   load,
   parseEvents,
 } from 'js-yaml';
+import { coreDocsUrl } from '../../../src/docs-url.js';
 import { createAuditFixTargetChecker } from '../fix.js';
 import { cachedReadFile } from '../lib/files.js';
 import { makeFinding } from '../lib/findings.js';
@@ -26,8 +27,7 @@ import {
   visitAst,
 } from '../lib/story-ast.js';
 
-const docs =
-  'https://github.com/emulsify-ds/emulsify-core/blob/main/docs/migration-5x.md#migrate-lint-extensions';
+const docs = coreDocsUrl('migration-5x.md#migrate-lint-extensions');
 const oldPlugin = 'stylelint-selector-bem-pattern';
 const newPlugin = '@emulsify/core/stylelint/selector-bem-pattern';
 

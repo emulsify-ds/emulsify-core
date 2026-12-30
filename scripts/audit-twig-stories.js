@@ -7,6 +7,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { globSync } from 'glob';
+import { coreDocsUrl } from '../src/docs-url.js';
 import { resolveProjectConfig } from '../config/vite/project-config.js';
 import { toPosixPath } from '../config/vite/utils/paths.js';
 import {
@@ -28,8 +29,9 @@ import { lineNumberAt } from './lib/text.js';
 
 const STORY_GLOB = '**/*.stories.{js,jsx,ts,tsx}';
 const IDENTIFIER_PATTERN = '[A-Za-z_$][\\w$]*';
-const LEGACY_TWIG_STORY_DOCS =
-  'https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/storybook.md#legacy-twig-story-compatibility';
+const LEGACY_TWIG_STORY_DOCS = coreDocsUrl(
+  'storybook.md#legacy-twig-story-compatibility',
+);
 const cliFailureExitCode = 2;
 const DEFAULT_IGNORES = [
   '**/node_modules/**',

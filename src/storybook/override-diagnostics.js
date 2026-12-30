@@ -2,10 +2,11 @@
  * @file Runtime diagnostics for project Storybook override files.
  */
 
+import { coreDocsUrl } from '../docs-url.js';
+
 export const storybookOverrideDirectory = 'config/emulsify-core/storybook';
 
-const docsUrl =
-  'https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/extension-points.md';
+const docsUrl = coreDocsUrl('extension-points.md');
 const reportedWarnings = new Set();
 
 /**

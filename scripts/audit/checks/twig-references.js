@@ -3,6 +3,7 @@
  */
 
 import { resolve } from 'node:path';
+import { coreDocsUrl } from '../../../src/docs-url.js';
 import { makeFinding } from '../lib/findings.js';
 import { cachedReadFile } from '../lib/files.js';
 import {
@@ -42,7 +43,7 @@ export function auditTwigReferences(context) {
           filePath: twigFile,
           line: ref.line,
           message: `Twig namespace "@${ref.namespace}" is not configured in the normalized project structure.`,
-          docs: 'https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/project-structure.md#twig-namespaces',
+          docs: coreDocsUrl('project-structure.md#twig-namespace-roots'),
         }),
       );
     }
@@ -66,7 +67,7 @@ export function auditTwigReferences(context) {
             filePath: twigFile,
             line: call.line,
             message: `${call.type}() ${description} could not be resolved from the normalized Twig roots.`,
-            docs: 'https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/storybook.md#include',
+            docs: coreDocsUrl('storybook.md#include'),
           }),
         );
       }

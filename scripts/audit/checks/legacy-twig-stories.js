@@ -2,6 +2,7 @@
  * @file Legacy Twig story audit check.
  */
 
+import { coreDocsUrl } from '../../../src/docs-url.js';
 import { analyzeStorySource } from '../../audit-twig-stories.js';
 import { makeFinding } from '../lib/findings.js';
 import { cachedReadFile } from '../lib/files.js';
@@ -27,7 +28,7 @@ export function auditLegacyTwigStories(context) {
       message:
         'Twig story appears to return an HTML string directly. This remains compatible, but renderTwig() is preferred for active migrations.',
       details: finding.reasons,
-      docs: 'https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/storybook.md#legacy-twig-story-compatibility',
+      docs: coreDocsUrl('storybook.md#legacy-twig-story-compatibility'),
     }),
   );
 }

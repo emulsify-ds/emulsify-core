@@ -58,7 +58,10 @@ describe('auditGeneratedPackageScripts', () => {
         'Add scripts.vite.',
       ]),
     );
-    expect(finding.docs).toContain('#manual-packagejson-updates');
+    expect(finding.message).toBe(
+      'Review the generated-theme scripts in package.json for compatibility with the installed Core version.',
+    );
+    expect(finding.docs).toContain('/docs/audit.md#generated-theme-scripts');
   });
 
   it('accepts current generated package scripts for Core consumers', () => {

@@ -111,7 +111,7 @@ A schema-version 1 report has this shape:
   "schemaVersion": 1,
   "tool": {
     "name": "@emulsify/core",
-    "version": "4.4.0"
+    "version": "5.0.0"
   },
   "root": ".",
   "summary": {
@@ -136,7 +136,7 @@ A schema-version 1 report has this shape:
         "imports Twig templates without renderTwig()",
         "appears to return Twig HTML strings directly"
       ],
-      "docs": "https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/storybook.md#legacy-twig-story-compatibility"
+      "docs": "https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/docs/storybook.md#legacy-twig-story-compatibility"
     }
   ]
 }
@@ -164,7 +164,10 @@ Each finding contains:
 - `path`: Optional project-relative path using `/`, with no leading `./`.
 - `line`: Optional positive, one-based line number.
 - `details`: Optional array of human-readable detail strings.
-- `docs`: Optional documentation URL.
+- `docs`: Optional documentation URL. Links to Core guides use the GitHub
+  tag for the installed `tool.version`. If you are testing an unreleased
+  build, the tag may not exist yet. Check the guides in
+  `node_modules/@emulsify/core/docs/` or the matching checkout.
 
 Optional finding fields are omitted when unavailable. They are not emitted as
 `null` or as internal `undefined` values. The formatter removes the selected
@@ -202,6 +205,27 @@ An unreadable or malformed `project.emulsify.json` produces a
 reports the read or parse failure. When Node reports a line number, the JSON
 finding includes it in `line`. The audit continues with the fallback
 configuration, and `--fail-on error` makes this finding fail the command.
+
+## Generated theme scripts
+
+`generated-package-json-migration-needed` lists missing scripts or old
+Webpack commands in a generated theme or a project using Core's build
+scripts. Update your own `package.json` manually. Updating a starter leaves
+existing projects unchanged.
+
+Compare `build`, `vite` and `develop` with the quick start in Core's README.
+Keep project-specific steps, switch the build and watcher to Vite and
+remove obsolete `webpack` and `build-dev` scripts. If either audit script
+is missing, add it under `scripts`.
+
+```json
+{
+  "audit": "emulsify-audit",
+  "audit:twig-stories": "emulsify-audit-twig-stories"
+}
+```
+
+Run `npm run build` and `npm run audit` to verify the updated commands.
 
 ## Failure Thresholds
 
@@ -364,7 +388,7 @@ status of 2 produces a distinct error document instead of a findings report:
   "schemaVersion": 1,
   "tool": {
     "name": "@emulsify/core",
-    "version": "4.4.0"
+    "version": "5.0.0"
   },
   "error": {
     "code": "invalid-arguments",

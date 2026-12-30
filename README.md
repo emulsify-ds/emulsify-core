@@ -30,7 +30,9 @@ cat > package.json <<'JSON'
     "vite": "vite build --watch --config node_modules/@emulsify/core/config/vite/vite.config.js",
     "storybook": "storybook dev -c node_modules/@emulsify/core/.storybook -p 6006",
     "storybook-build": "npm run build && storybook build -c node_modules/@emulsify/core/.storybook -o .out",
-    "develop": "concurrently --raw --no-shell npm:vite npm:storybook"
+    "develop": "concurrently --raw --no-shell npm:vite npm:storybook",
+    "audit": "emulsify-audit",
+    "audit:twig-stories": "emulsify-audit-twig-stories"
   }
 }
 JSON
@@ -65,6 +67,7 @@ export default {
   title: 'Components/Greeting',
   render: renderTwig(greeting),
   args: { name: 'Emulsify' },
+  argTypes: { name: { control: 'text' } },
 };
 
 export const Default = {};
@@ -72,20 +75,22 @@ JS
 
 npm install "${CORE_PACKAGE:-@emulsify/core@^5}"
 npm run storybook-build
+npm run audit
 ```
 
 The build writes `greeting.twig` and `css/greeting.css` under
 `dist/components/greeting/` and builds a static Storybook in `.out/`.
-Start the watch build and Storybook together with the following command.
+The audit should report no findings. Start the watch build and Storybook
+together with the following command.
 
 ```sh
 npm run develop
 ```
 
 Open [Storybook](http://localhost:6006/) and select **Components → Greeting → Default**.
-You should see **Hello, Emulsify!** in blue. Change the `name` control to
-try another greeting. Press Ctrl+C to stop both processes. Run
-`npm run build` when you only need the application files.
+You should see **Hello, Emulsify!** in blue. In the Controls panel, set
+`name` to `Core` to see **Hello, Core!** Press Ctrl+C to stop both processes.
+Run `npm run build` when you only need the application files.
 
 ## Upgrading to 5.x
 

@@ -7,12 +7,12 @@ import selectorParser from 'postcss-selector-parser';
 import valueParser from 'postcss-value-parser';
 import stylelint from 'stylelint';
 
+import { coreDocsUrl } from '../../src/docs-url.js';
 import { findBesideSkinRoot, listSkins } from '../vite/skins.js';
 import { safeExists } from '../vite/utils/fs-safe.js';
 
 const ruleName = 'emulsify/structure-skin';
-const docs =
-  'https://github.com/emulsify-ds/emulsify-core/blob/develop/docs/component-authoring.md#structure-and-skin-partials';
+const docs = coreDocsUrl('component-authoring.md#structure-and-skin-partials');
 const messages = stylelint.utils.ruleMessages(ruleName, {
   palette: `Use role tokens here because palette tokens belong in the palette. See ${docs}`,
   important: `Reserve !important for configured exceptions so skins can override design values. See ${docs}`,

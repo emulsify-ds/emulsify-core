@@ -3,6 +3,7 @@
  */
 
 import { resolve } from 'node:path';
+import { coreDocsUrl } from '../../../src/docs-url.js';
 import { safeExists } from '../../../config/vite/utils/fs-safe.js';
 import { lineNumberAt } from '../../lib/text.js';
 import { makeFinding } from '../lib/findings.js';
@@ -28,7 +29,7 @@ export function auditWebpackPatterns(context) {
         filePath: webpackConfig,
         message:
           'Webpack-specific Storybook config is present and should be migrated to Vite/Storybook overrides.',
-        docs: 'https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/migration-4x.md#vite-customization',
+        docs: coreDocsUrl('migration-4x.md#vite-customization'),
       }),
     );
   }
@@ -41,7 +42,9 @@ export function auditWebpackPatterns(context) {
         filePath: webpackDir,
         message:
           'config/webpack exists. Webpack-specific customization should move to Vite plugins or extendConfig().',
-        docs: 'https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/extension-points.md#vite-plugins-and-config-patches',
+        docs: coreDocsUrl(
+          'extension-points.md#vite-plugins-and-config-patches',
+        ),
       }),
     );
   }
@@ -76,7 +79,7 @@ export function auditWebpackPatterns(context) {
           filePath,
           line: lineNumberAt(source, match.index || 0),
           message: pattern.message,
-          docs: 'https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/migration-4x.md#vite-customization',
+          docs: coreDocsUrl('migration-4x.md#vite-customization'),
         }),
       );
     }

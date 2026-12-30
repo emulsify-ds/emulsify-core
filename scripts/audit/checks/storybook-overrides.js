@@ -4,6 +4,7 @@
 
 import { resolve } from 'node:path';
 
+import { coreDocsUrl } from '../../../src/docs-url.js';
 import { previewAnnotationNames } from '../../../src/storybook/preview-parameters.js';
 
 import {
@@ -14,8 +15,7 @@ import { cachedReadFile } from '../lib/files.js';
 import { makeFinding } from '../lib/findings.js';
 import { moduleBody, parseStoryModule } from '../lib/story-ast.js';
 
-const docs =
-  'https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/extension-points.md';
+const docs = coreDocsUrl('extension-points.md');
 const overrides = {
   preview: {
     legacy: 'overrideParams',
