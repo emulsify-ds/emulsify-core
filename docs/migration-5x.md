@@ -78,6 +78,12 @@ Core handles Sass glob imports itself. Existing stylesheet globs keep working.
 If you import `@mlnop/vite-plugin-sass-glob-import` in a custom Vite config,
 remove the redundant plugin or declare it in your own project.
 
+Core 5 compiles Twig imports directly with Twig 3. Projects using
+`npm run develop` or building Storybook need no replacement for
+`@vituum/vite-plugin-twig`. If a custom Vite server relied on rendering
+standalone `.twig` pages, configure that server's own page renderer.
+Remove imports of Core's former `vituum-patch.js` adapter.
+
 ## Reading npm audit in an Emulsify project
 
 Compare `npm audit` with `npm audit --omit=dev`. If you list Core in

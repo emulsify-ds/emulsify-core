@@ -29,8 +29,13 @@ describe('consumer dependency contract', () => {
     ]),
   );
 
-  it('pins the Vituum plugin to the version verified by the Twig adapter', () => {
-    expect(packageJson.dependencies['@vituum/vite-plugin-twig']).toBe('2.0.1');
+  it('resolves a single copy of Twig 3 for the compiler and Drupal filters', () => {
+    const { packages } = readJson('package-lock.json');
+    const copies = Object.keys(packages).filter((path) =>
+      path.endsWith('node_modules/twig'),
+    );
+    expect(copies).toEqual(['node_modules/twig']);
+    expect(packages['node_modules/twig'].version).toMatch(/^3\./);
   });
 
   it('keeps every consumer-contract package in dependencies', () => {

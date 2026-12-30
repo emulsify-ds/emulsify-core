@@ -28,12 +28,11 @@ tarball, rejects source-checkout resolution, and proves that
 Core's own `emulsify-audit` and `emulsify-audit-twig-stories` package
 executables remain separate commands with separate responsibilities.
 
-Core pins `@vituum/vite-plugin-twig` to **2.0.1**. The
-[Twig adapter](../config/vite/plugins/twig/vituum-patch.js) depends on
-Vituum's plugin names and build hooks. It removes the bundle plugin and
-page-entry hooks while keeping Twig rendering, middleware and reload behavior.
-Verify that contract against a new version before changing the exact pin
-and its [regression test](../config/consumer-contract.test.js).
+Core's [Twig module plugin](../config/vite/plugins/twig/twig-module.js)
+compiles imported templates with Twig 3 and installs project extensions.
+Storybook uses that plugin in development and static builds. Removing
+`@vituum/vite-plugin-twig` eliminates the runtime patch and the second
+copy of Twig. Check the installed tree with `npm ls twig`.
 
 ## What To Declare In A Project
 

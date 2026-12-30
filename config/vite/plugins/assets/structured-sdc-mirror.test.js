@@ -15,8 +15,6 @@ import { dirname, join } from 'node:path';
 import { makeEnv, makeTempProject } from '../../test-utils/plugins.js';
 import { makePlugins } from '../index.js';
 
-jest.mock('../twig/vituum-patch.js', () => ({ makeTwigPlugins: () => [] }));
-
 let projectDir;
 const output = 'components/card/';
 const source = 'src/components/card/';
