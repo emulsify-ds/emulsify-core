@@ -64,7 +64,7 @@ and the [4.3.0 release notes](docs/releases/4.3.0.md) for the compatibility
 changes and additions in that release.
 
 The [compatibility and support policy](docs/version-evolution.md#compatibility-and-support-policy)
-separates current requirements and the existing 4.x compatibility rule from
+separates current requirements and the 5.x and 4.x compatibility rules from
 maintenance promises. Pending decisions live in the
 [maintainer register](docs/maintainer-decisions.md).
 
