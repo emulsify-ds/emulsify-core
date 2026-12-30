@@ -871,6 +871,44 @@ describe('Storybook main config', () => {
     expect(result.unrelatedSource).toBeNull();
   });
 
+  it('transforms JSX only in project JavaScript before Vite parses it', () => {
+    const script = `
+      import { join } from 'node:path';
+      import config from './.storybook/main.js';
+      const { plugins } = await config.viteFinal({ mode: 'development' });
+      const plugin = plugins.find(({ name }) => name === 'emulsify-storybook-jsx');
+      const file = join(process.cwd(), 'src', 'example.js');
+      const jsx = 'export const Decorator = Story => <Story />;';
+      const transformed = await plugin.transform(jsx, file + '?t=1');
+      const fragment = await plugin.transform('export const view = <>text</>;', file);
+      const ignored = await Promise.all([
+        plugin.transform('export const text = "<h2>Example</h2>";', file),
+        plugin.transform('/* <Story /> */ export const less = (a,b) => a<b;', file),
+        plugin.transform(jsx, file + 'x'),
+        plugin.transform(jsx, join(process.cwd(), 'node_modules', 'dep', 'a.js')),
+        plugin.transform(jsx, join(process.cwd() + '-other', 'a.js')),
+        plugin.transform(jsx, 'virtual:story.js'),
+      ]);
+      console.log(JSON.stringify({
+        enforce: plugin.enforce,
+        element: transformed.code,
+        fragment: fragment.code,
+        ignored: ignored.every(result => result === null),
+      }));
+    `;
+    const output = execFileSync(process.execPath, [
+      '--input-type=module',
+      '--eval',
+      script,
+    ]);
+    expect(JSON.parse(output.toString())).toEqual({
+      enforce: 'pre',
+      element: expect.stringContaining('react/jsx-runtime'),
+      fragment: expect.stringContaining('react/jsx-runtime'),
+      ignored: true,
+    });
+  });
+
   // Keep Core virtual modules available to Vite after prebundling.
   it('dedupes React runtime modules in the final Vite config', async () => {
     const script = `

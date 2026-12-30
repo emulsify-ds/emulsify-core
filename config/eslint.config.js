@@ -51,6 +51,7 @@ export default [
     languageOptions: {
       sourceType: 'module',
       ecmaVersion: 'latest',
+      parserOptions: { ecmaFeatures: { jsx: true } },
       globals: {
         expect: true,
         it: true,

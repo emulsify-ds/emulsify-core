@@ -10,14 +10,17 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 
-function lint(project, target = '.') {
+const sharedConfig = path.join(__dirname, 'eslint.config.js');
+
+function lint(project, target = '.', config = sharedConfig) {
   return spawnSync(
     process.execPath,
     [
       path.join(__dirname, '../node_modules/eslint/bin/eslint.js'),
       '--config',
-      path.join(__dirname, 'eslint.config.js'),
+      config,
       '--format',
       'json',
       target,
@@ -25,6 +28,39 @@ function lint(project, target = '.') {
     { cwd: project, encoding: 'utf8' },
   );
 }
+
+it.each([
+  ['without', {}],
+  ['with', { babelOptions: { parserOpts: { plugins: ['jsx'] } } }],
+])(
+  'parses JSX in .stories.js %s legacy babelOptions',
+  (_label, parserOptions) => {
+    const project = realpathSync(
+      mkdtempSync(path.join(tmpdir(), 'emulsify-lint-jsx-')),
+    );
+    try {
+      const config = path.join(project, 'eslint.config.mjs');
+      writeFileSync(
+        config,
+        `import core from ${JSON.stringify(pathToFileURL(sharedConfig).href)};\n` +
+          `export default [...core, ${JSON.stringify({ languageOptions: { parserOptions } })}];\n`,
+      );
+      const story = 'card.stories.js';
+      writeFileSync(
+        path.join(project, story),
+        'export const decorators = [(Story) => <Story />];\n',
+      );
+
+      const result = lint(project, story, config);
+      expect(JSON.parse(result.stdout)).toMatchObject([
+        { errorCount: 0, fatalErrorCount: 0 },
+      ]);
+      expect(result.status).toBe(0);
+    } finally {
+      rmSync(project, { recursive: true, force: true });
+    }
+  },
+);
 
 it('ignores generated output while still linting authored components', () => {
   const project = realpathSync(
