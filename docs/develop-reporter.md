@@ -190,13 +190,16 @@ line shows the time, the changed file and the duration.
   09:14:02 ~ src/components/atoms/buttons/_buttons.scss · rebuilt in 210 ms
 ```
 
-Any file that ends up in `dist/` triggers one, including the templates and static
-assets that are copied rather than compiled. Those are absent from Rollup's module
-graph, so the copy plugins register them with `addWatchFile`; without that, saving
-a Twig template produced no rebuild at all and `dist/` kept the previous version
-until an unrelated stylesheet changed. Storybook renders Twig through its own
-pipeline and looked correct throughout, which made the stale copy visible only to
-whatever consumes `dist/`.
+The develop build watches the project's source files. It ignores changes in
+`node_modules/`. After installing, updating or editing an installed dependency,
+restart `npm run develop`, just as you would restart Vite's dev server.
+Linked packages still trigger rebuilds when Vite resolves them to source
+files outside `node_modules/`, including workspace packages and `npm link` targets.
+
+Editing a copied template or static asset also triggers a rebuild. Core's copy
+plugins register these files with `addWatchFile` because they are outside the
+module graph. This keeps the copy in `dist/` current even when Storybook reads
+the template directly from source.
 
 Story files deliberately do not trigger a Vite rebuild; Storybook watches those
 itself. Every Twig template does, including ones whose names begin with an

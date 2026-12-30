@@ -14,6 +14,19 @@ story. The default concurrency of two checks limits how many pages are scanned
 at the same time. The browser benchmark measures run duration and sampled peak
 browser memory. [Browser benchmark instructions](../scripts/benchmarks/README.md#run-the-workloads)
 
+## Development Rebuilds
+
+The Vite build in `npm run develop` watches project sources. Core excludes
+`node_modules/`, `.git/`, Vite's cache and the build output so a timestamp
+change in an installed package cannot start another build. Core also excludes
+`components/` when it holds mirrored output. Projects that use `components/`
+as a source root still get rebuilds there.
+
+Restart `npm run develop` after changing installed dependencies, as you would
+with Vite's dev server. Vite follows symlinks to their real paths, so edits to
+linked packages outside `node_modules/` still trigger
+[rebuilds](develop-reporter.md#rebuilds).
+
 ## Development Sourcemaps
 
 `vite build --watch` leaves JavaScript and CSS readable and emits external maps

@@ -23,6 +23,9 @@
  * - CSS assets keep their path and drop the internal `__style` suffix if present.
  */
 
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { escape } from 'glob';
 import { createLogger, defineConfig, mergeConfig } from 'vite';
 
 import { resolveEnvironment } from './environment.js';
@@ -50,6 +53,39 @@ import { createSkinImporter } from './skins.js';
 import { resolveAssetRoots } from './utils/asset-roots.js';
 import { toPosixPath } from './utils/paths.js';
 import { mergeReactSingletonResolve } from './utils/react-singleton.js';
+
+// Vite 8 forwards polling options to Rolldown but drops Chokidar's ignore
+// list. Filter the native watcher itself, keeping linked packages watchable
+// at their real paths outside node_modules.
+function watchExclusions({ root, cacheDir, build }, structure) {
+  // Vite normally caches under node_modules, falling back to .vite in a
+  // standalone project without a package or a node_modules directory.
+  const cache =
+    cacheDir ||
+    (existsSync(resolve(root, 'package.json')) ||
+    existsSync(resolve(root, 'node_modules'))
+      ? 'node_modules/.vite'
+      : '.vite');
+  const directories = [resolve(root, cache), resolve(root, build.outDir)];
+  // Project structure already rules out mirrors that overlap source roots.
+  if (structure.mirrorComponentOutput) {
+    directories.push(
+      resolve(structure.projectDir, structure.output.components),
+    );
+  }
+
+  return [
+    '**/node_modules/**',
+    '**/.git/**',
+    ...directories.map(
+      (dir) =>
+        escape(toPosixPath(dir), {
+          windowsPathsNoEscape: true,
+          magicalBraces: true,
+        }) + '/**',
+    ),
+  ];
+}
 
 async function createViteConfig({ command, isStorybookBuild = false } = {}) {
   /**
@@ -303,27 +339,23 @@ async function createViteConfig({ command, isStorybookBuild = false } = {}) {
       ? mergeConfig(base, extensionPatch)
       : base;
 
-  // A project extension can enable watch mode without a CLI flag. Apply the
-  // same development defaults in that case while preserving any explicit
-  // sourcemap or minification choices in the extension itself.
-  if (!watching && patched.build?.watch) {
-    const extensionBuild = extensionPatch.build || {};
-    return {
-      ...patched,
-      build: {
-        ...patched.build,
-        ...(!Object.hasOwn(extensionBuild, 'sourcemap')
-          ? { sourcemap: true }
-          : {}),
-        ...(!Object.hasOwn(extensionBuild, 'minify') ? { minify: false } : {}),
-        ...(!Object.hasOwn(extensionBuild, 'cssMinify')
-          ? { cssMinify: false }
-          : {}),
-      },
-    };
-  }
+  // Even an empty watch object starts a persistent build. Merge exclusions
+  // only after extensions have chosen their watch options and output paths.
+  if (!watching && !patched.build?.watch) return patched;
 
-  return patched;
+  // An extension can enable watch without a CLI flag. Supply the development
+  // defaults in that case, preserving any explicit compilation choices.
+  const extensionBuild = extensionPatch.build || {};
+  return mergeConfig(patched, {
+    build: {
+      watch: { exclude: watchExclusions(patched, env.projectStructure) },
+      ...(!watching && {
+        sourcemap: extensionBuild.sourcemap ?? true,
+        minify: extensionBuild.minify ?? false,
+        cssMinify: extensionBuild.cssMinify ?? false,
+      }),
+    },
+  });
 }
 
 export default defineConfig(createViteConfig);

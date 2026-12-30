@@ -90,9 +90,8 @@ function runProductionBuild(projectDir) {
 }
 
 function runDevelopmentBuild(projectDir) {
-  // Resolve the exact configuration selected by `vite build --watch`, then run
-  // one build through Vite's API. The CLI owns the long-lived watch loop, so
-  // calling the resolved config directly exits after this deterministic cycle.
+  // Keep the watch build's compilation settings but stop after one cycle.
+  // The native watch loop is exercised separately in vite-watch.test.js.
   const script = `
     process.argv = [process.execPath, 'vite', 'build', '--watch'];
     const [{ build }, { default: createConfig }] = await Promise.all([
@@ -100,6 +99,7 @@ function runDevelopmentBuild(projectDir) {
       import(${JSON.stringify(pathToFileURL(viteConfig).href)}),
     ]);
     const config = await createConfig({ command: 'build' });
+    delete config.build.watch;
     await build(config);
   `;
   const result = spawnSync(
