@@ -148,8 +148,8 @@ changes its jobs or matrix.
   tarball in a clean temporary consumer. On pull requests into `main`, this
   job also checks the release calculation.
 - `consumer-fixtures` runs `Packed consumer / whisk-drupal`,
-  `Packed consumer / none`, `Packed consumer / wordpress-twig`, and
-  `Packed consumer / twig-browser-modules`.
+  `Packed consumer / none`, `Packed consumer / wordpress-twig`,
+  `Packed consumer / twig-browser-modules`, and `Packed consumer / tool-customization`.
 - `react-peer-fixtures` builds the packed mixed Storybook consumer once per
   supported React peer range.
 - The advisory `windows` job runs the unit tests and the mixed Storybook release
@@ -171,8 +171,9 @@ including the version. When the matrix changes, a requirement for the old
 name stays pending even after the new jobs pass.
 
 The structured Drupal SDC and Storybook-only root fixtures, Twig
-browser-module consumer and advisory Windows job run outside this
-required set. Both branches share the following 17 required checks.
+browser-module and tool customization consumers, and advisory Windows job
+run outside this required set. Both branches share the following 17
+required checks.
 
 - `Packed package`
 - `Fixture / drupal-sdc-src-components`
@@ -280,8 +281,9 @@ npm run fixtures:consumer
 It packs Core, installs the tarball into clean temporary npm projects without
 repository-local symlinks, and exercises representative Vite, Storybook,
 ESLint, Stylelint, Jest, and Pa11y/axe workflows. The contract includes the
-three platform consumers, the Twig browser-module regression, and the mixed
-Storybook build on each supported React version.
+three platform consumers, the Twig browser-module regression, the
+[tool customization examples](extension-points.md), and the mixed Storybook
+build on each supported React version.
 
 CI runs these checks in the parallel jobs listed [above](#jobs-ci-runs).
 The aggregate `release:verify` command runs the same consumer contract

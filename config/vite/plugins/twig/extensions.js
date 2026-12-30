@@ -3,6 +3,9 @@
  */
 
 import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+import { firstExistingFile } from '../../utils/fs-safe.js';
+import { toPosixPath } from '../../utils/paths.js';
 
 const require = createRequire(import.meta.url);
 
@@ -30,6 +33,14 @@ export function shouldRegisterDrupalTwigFilters(env = {}) {
   );
 }
 
+/** Locate the same optional installer for the compiler and browser runtimes. */
+function projectInstallerPath(env) {
+  if (!env?.projectDir) return undefined;
+  return firstExistingFile([
+    resolve(env.projectDir, 'config/emulsify-core/twig/extensions.js'),
+  ]);
+}
+
 /**
  * Build browser import specifiers for configured Twig.js extension installers.
  *
@@ -37,9 +48,12 @@ export function shouldRegisterDrupalTwigFilters(env = {}) {
  * @returns {string[]} Import specifiers for extension installer modules.
  */
 export function twigExtensionModuleSpecifiers(env = {}) {
-  return shouldRegisterDrupalTwigFilters(env)
+  const specifiers = shouldRegisterDrupalTwigFilters(env)
     ? [DRUPAL_TWIG_FILTERS_MODULE_SPECIFIER]
     : [];
+  const projectInstaller = projectInstallerPath(env);
+  if (projectInstaller) specifiers.push(toPosixPath(projectInstaller));
+  return specifiers;
 }
 
 /**
@@ -68,6 +82,13 @@ export function installProjectTwigExtensions(twig, env = {}) {
     if (installer) {
       installer(twig);
     }
+  }
+
+  const projectInstaller = projectInstallerPath(env);
+  if (projectInstaller) {
+    const requireFromProject = createRequire(projectInstaller);
+    const install = normalizeInstaller(requireFromProject(projectInstaller));
+    install?.(twig);
   }
 
   return twig;

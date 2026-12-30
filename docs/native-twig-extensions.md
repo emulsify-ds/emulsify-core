@@ -118,6 +118,10 @@ The Twig.js implementation validates that `case` and `default` are used inside `
 
 ## Registering Extensions
 
+To add a project function or filter to every Twig instance, export a function
+from [`config/emulsify-core/twig/extensions.js`](extension-points.md#storybook-twigjs-extensions).
+It receives the instance with Core's helpers already installed.
+
 Most projects do not need to call the registration APIs directly; Emulsify Core's Vite and Storybook integrations register them. Direct consumers can register Twig extensions explicitly:
 
 ```js

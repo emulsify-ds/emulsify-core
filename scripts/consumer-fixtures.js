@@ -154,10 +154,13 @@ function fixtureRuns(fixtureNames, reactMajors) {
 }
 
 function copyFixture(fixture, projectDir) {
-  cpSync(join(repoRoot, fixture.source), projectDir, {
-    force: true,
-    recursive: true,
-  });
+  // A self-contained consumer can supply its own sources.
+  if (fixture.source) {
+    cpSync(join(repoRoot, fixture.source), projectDir, {
+      force: true,
+      recursive: true,
+    });
+  }
   cpSync(join(repoRoot, fixture.directory), projectDir, {
     force: true,
     recursive: true,

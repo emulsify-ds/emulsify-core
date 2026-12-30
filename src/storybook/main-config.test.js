@@ -95,6 +95,63 @@ describe('Storybook main config overrides', () => {
     });
   });
 
+  it.each(['previewHead', 'managerHead'])(
+    'passes Core HTML and Storybook options to the project %s hook synchronously',
+    async (hook) => {
+      const options = { configType: 'DEVELOPMENT' };
+      const core = jest.fn((head) => head + '<meta name="core">');
+      const project = jest.fn((head) => head + '<meta name="project">');
+      const merged = await applyStorybookConfigOverrides(
+        { [hook]: core },
+        { config: { [hook]: project } },
+      );
+
+      expect(merged[hook]('<title>Story</title>', options)).toBe(
+        '<title>Story</title><meta name="core"><meta name="project">',
+      );
+      expect(core).toHaveBeenCalledWith('<title>Story</title>', options);
+      expect(project).toHaveBeenCalledWith(
+        '<title>Story</title><meta name="core">',
+        options,
+      );
+    },
+  );
+
+  it('awaits Core viteFinal before applying the hook from a project factory', async () => {
+    const options = { configType: 'PRODUCTION' };
+    const core = jest.fn(async (config) => ({ ...config, plugins: ['twig'] }));
+    const project = jest.fn(async (config) => ({ ...config, base: './' }));
+    const merged = await applyStorybookConfigOverrides(
+      { viteFinal: core },
+      { config: async () => ({ viteFinal: project }) },
+    );
+
+    await expect(
+      merged.viteFinal({ mode: 'production' }, options),
+    ).resolves.toEqual({
+      mode: 'production',
+      plugins: ['twig'],
+      base: './',
+    });
+    expect(core).toHaveBeenCalledWith({ mode: 'production' }, options);
+    expect(project).toHaveBeenCalledWith(
+      { mode: 'production', plugins: ['twig'] },
+      options,
+    );
+  });
+
+  it('lets extendConfig replace a composed hook completely', async () => {
+    const replacement = () => 'replacement';
+    const merged = await applyStorybookConfigOverrides(
+      { managerHead: () => 'core' },
+      {
+        config: { managerHead: () => 'project' },
+        extendConfig: (config) => ({ ...config, managerHead: replacement }),
+      },
+    );
+    expect(merged.managerHead).toBe(replacement);
+  });
+
   it('passes context to config factories and extendConfig', async () => {
     const env = { platform: 'none' };
     const extendConfig = jest.fn((config, context) => ({
