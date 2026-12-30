@@ -185,6 +185,76 @@ const entryPoints = [
   ),
 ];
 
+// Keep the installed reading list independent of the manifest being checked.
+const USAGE_GUIDES = [
+  'docs/audit.md',
+  'docs/coding-agents.md',
+  'docs/component-authoring.md',
+  'docs/extension-points.md',
+  'docs/migration-5x.md',
+  'docs/project-structure.md',
+  'docs/skins.md',
+  'docs/storybook.md',
+];
+
+const VERSIONED_GITHUB =
+  /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:(?:blob|tree)\/(?:[a-f0-9]{40}|v?\d+\.\d+\.\d+)\/[^\s]+|releases\/tag\/v?\d+\.\d+\.\d+)$/;
+
+/** Ignore examples, including sample audit JSON containing literal URLs. */
+function readGuide(file) {
+  const prose = readFileSync(join(packageRoot, file), 'utf8').replace(
+    /^(`{3,}|~{3,}).*\r?\n[\s\S]*?^\1\s*$/gm,
+    '',
+  );
+  const headings = new Set(
+    [...prose.matchAll(/^#+ (.+)$/gm)].map(([, heading]) =>
+      heading
+        .toLowerCase()
+        .replace(/[^\w -]/g, '')
+        .replace(/ /g, '-'),
+    ),
+  );
+  // Inline links, reference definitions, HTML links and bare URLs.
+  const links = prose
+    .replace(/`[^`\n]*`/g, '')
+    .matchAll(
+      /(?:\]\(\s*|^ {0,3}\[[^\]\n]+\]:\s*|\b(?:href|src)=["'])<?([^\s)>"']+)|https?:\/\/[^\s)>]+/gm,
+    );
+  return {
+    headings,
+    links: [...links].map(([match, target]) => target || match),
+  };
+}
+
+describe('installed usage guides', () => {
+  it('ships only the eight project guides under docs/', () => {
+    const docs = [...packedPaths()].filter((file) => file.startsWith('docs/'));
+    expect(docs.sort()).toEqual(USAGE_GUIDES);
+  });
+
+  it('links to installed sections or versioned GitHub resources', () => {
+    const guides = new Map(USAGE_GUIDES.map((file) => [file, readGuide(file)]));
+    const invalid = [];
+    const packed = packedPaths();
+    for (const [source, { links }] of guides) {
+      for (const link of links) {
+        if (VERSIONED_GITHUB.test(link)) continue;
+        const [file, anchor] = link.split('#');
+        const target = file ? `docs/${file.replace(/^\.\//, '')}` : source;
+        const guide = guides.get(target);
+        if (
+          !guide ||
+          !packed.has(target) ||
+          (anchor && !guide.headings.has(anchor))
+        ) {
+          invalid.push(`${source} -> ${link}`);
+        }
+      }
+    }
+    expect(invalid).toEqual([]);
+  });
+});
+
 describe('published files allowlist', () => {
   const isPublished = createPublishedCheck();
 

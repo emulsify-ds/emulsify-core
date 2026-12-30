@@ -299,7 +299,7 @@ canonical autofix output, when exactly one file under one asset root answers to
 them. That covers the two non-portable shapes: the bare `url('assets/...')`
 form, and a relative URL whose depth suits the emitted CSS rather than the
 stylesheet. See
-[Asset References](asset-references.md#why-a-relative-path-is-not-portable) for
+[Asset References](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/docs/asset-references.md#why-a-relative-path-is-not-portable) for
 why those break.
 
 ```bash

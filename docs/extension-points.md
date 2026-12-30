@@ -20,12 +20,12 @@
 ## Directory Conventions
 
 All paths start at the project root. The examples use ES modules
-(`"type": "module"` in `package.json`) and Core's [npm dependency layout](dependency-contract.md#what-to-declare-in-a-project).
+(`"type": "module"` in `package.json`) and Core's [npm dependency layout](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/docs/dependency-contract.md#what-to-declare-in-a-project).
 Keep the files in your own project. If two rows name the same file, put
 both exports in it. Core reads just one Vite plugin file.
 
-The [working project](../.github/fixtures/consumer/tool-customization) combines
-the examples in one Twig badge story. Its [package.json](../.github/fixtures/consumer/tool-customization/package.json)
+The [working project](https://github.com/emulsify-ds/emulsify-core/tree/b0910e2997e581e4ac95e4bfb924eae822fc7964/.github/fixtures/consumer/tool-customization) combines
+the examples in one Twig badge story. Its [package.json](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/.github/fixtures/consumer/tool-customization/package.json)
 shows the commands and project dependencies. Use your installed Core version
 in place of the fixture's tarball placeholder. Tailwind and Storybook Docs
 are optional. Install them only if you use those examples. Declare `prettier`
@@ -110,10 +110,10 @@ checks to finish before it closes the temporary Storybook server.
 
 Build Storybook first, then run
 `node node_modules/@emulsify/core/scripts/a11y.js -r`. The
-[fixture's scan](../.github/fixtures/consumer/tool-customization/config/emulsify-core/a11y.config.js)
+[fixture's scan](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/.github/fixtures/consumer/tool-customization/config/emulsify-core/a11y.config.js)
 waits for its badge to appear. For a library with many stories, use a
 selector shared by every story or keep the default wait action. Any issue
-or failed check produces exit status 1. See [Accessibility](accessibility.md)
+or failed check produces exit status 1. See [Accessibility](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/docs/accessibility.md)
 for story discovery, manual IDs, ignores and the optional WCAG 2.2 preset.
 
 ## Vite Plugins And Config Patches
@@ -181,7 +181,7 @@ ignores `tsconfig.json` path aliases.
 
 A `.mts` file is always an ES module. A `.ts` file follows the same module
 rules as a `.js` file. Choose `.mts` for an ES module extension in a CommonJS
-package or a package without a declared module type. [Node.js TypeScript documentation](https://nodejs.org/download/release/latest-lithium/docs/api/typescript.html#type-stripping)
+package or a package without a declared module type. [Node.js TypeScript documentation](https://github.com/nodejs/node/blob/v26.15.1/doc/api/typescript.md#type-stripping)
 
 ### Async extensions
 
@@ -233,7 +233,7 @@ import './tailwind.css';
 stylesheet containing utilities such as `.flex`. The copy at
 `dist/global/tailwind.css` still contains the source directives.
 Run the theme build before starting Storybook. Core's preview
-[imports the built CSS](performance.md#storybook-css-loading). If you manage
+[imports the built CSS](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/docs/performance.md#storybook-css-loading). If you manage
 your own preview CSS, include the compiled utilities there too.
 
 Tailwind needs complete class names in templates. Map variants to full
@@ -269,7 +269,7 @@ returned fields shallowly, with special handling for addons and three hooks.
 For Docs, list both `@storybook/addon-docs` and `storybook` at Core's exact
 Storybook version in the project. The direct Storybook pin prevents npm from
 installing a second copy to satisfy the addon's peer range. Follow the
-[Docs installation steps](dependency-contract.md#optional-storybook-docs),
+[Docs installation steps](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/docs/dependency-contract.md#optional-storybook-docs),
 then add the addon to the main override.
 
 Create `public/sample.txt` in the project before using this example. Storybook
@@ -449,7 +449,7 @@ export const Default = {};
 
 Emulsify Core registers its native Twig.js helpers automatically. Some projects
 also need Drupal-compatible Twig.js filters and stubs from
-[`@forumone/twig-drupal-filters`](https://github.com/forumone/twig-drupal-filters), such
+[`@forumone/twig-drupal-filters`](https://github.com/forumone/twig-drupal-filters/blob/935fc1892c30008819656b575e609c5541fc106e/README.md), such
 as `clean_class`, `clean_id`, `without`, `render`, `path`, `url`, `link()`, or
 `attach_library()`, so Drupal-authored templates can compile in Storybook.
 
