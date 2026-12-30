@@ -28,6 +28,9 @@ npm run lint
 
 ## Change boundaries
 
+- Use only Emulsify projects or invented projects for benchmarks, examples,
+  and fixtures. Exclude private repository links and any names, site addresses,
+  or screenshots that identify a client project.
 - Follow the [4.x compatibility rule](docs/version-evolution.md#compatibility-within-4x)
   for shipped code. Add new runtime files to `package.json#files`.
 - Ask the maintainer before changing public exports, CLI flags or JSON output,

@@ -13,6 +13,13 @@ if an install or a browser launch fails.
 For documentation changes, verify changed commands and examples. Report any
 check you cannot run and why.
 
+## Benchmarks, examples, and fixtures
+
+Use only Emulsify projects or invented projects for benchmarks, examples,
+and fixtures. When reproducing a problem from a client project, create a
+minimal fixture with invented names, URLs, and assets. Leave out private
+repository links and screenshots from the original project.
+
 ## Choosing checks
 
 Choose the row for the behavior you changed. Column two points to the guide to
