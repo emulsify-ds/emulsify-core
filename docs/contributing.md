@@ -22,6 +22,9 @@ repository links and screenshots from the original project.
 
 ## Choosing checks
 
+Start with [How Core fits together](architecture.md) to trace plugin order,
+project overrides and the tests for each subsystem.
+
 Choose the row for the behavior you changed. Column two points to the guide to
 update when the public behavior changes. The paths in column three are examples
 for the focused command in the [local checks](../AGENTS.md#local-checks).

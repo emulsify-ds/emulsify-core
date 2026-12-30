@@ -10,6 +10,7 @@ questions, evidence, and next actions; its options are not support commitments.
 | Topic                                                    | Use This When                                                                                                                  |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | [Contributing](contributing.md)                          | Setting up a local checkout, choosing checks, and opening a pull request.                                                      |
+| [How Core fits together](architecture.md)                | Tracing the Vite plugin order, project overrides, Storybook, audit and security checks to their tests.                         |
 | [Version Evolution](version-evolution.md)                | Understanding how Emulsify Core has evolved across major releases.                                                             |
 | [5.x Migration](migration-5x.md)                         | Upgrading existing projects to the Core 5 runtime and tooling.                                                                 |
 | [Component Authoring](component-authoring.md)            | Choosing Twig, React, custom element, or mixed Storybook authoring and comparing component examples.                           |

@@ -51,6 +51,8 @@ npm run lint
 
 ## Context pointers
 
+- Use the [architecture guide](docs/architecture.md) to trace build plugins,
+  project overrides, Storybook, audit checks and their tests.
 - Workflow facts: Read [the workflow facts](docs/agents/workflow-facts.md)
   before debugging, implementing, reviewing, or releasing a change.
 - Contributing: Read [the contributing guide](docs/contributing.md) before
