@@ -161,6 +161,10 @@ The optional `storybook` key controls which files belong only to Storybook.
 Any other value, including an array with a non-string item, fails the build
 with an error naming the root.
 
+A root marked `"storybook": true` may be absent until you install a guide.
+For every other missing root, including one with a list of Storybook globs,
+`emulsify-audit` reports `missing-structure-implementation`.
+
 When the Drupal adapter and `project.singleDirectoryComponents` are active,
 Core stages directories containing a `*.component.yml` under
 `dist/components/` and moves their built files to root `./components/`.
@@ -259,9 +263,11 @@ marked `"storybook": true`. With fallback discovery, it searches `src/` or
 root `./components/`. Supported extensions are `*.stories.js`, `*.stories.jsx`,
 `*.stories.ts`, and `*.stories.tsx`.
 
-The `storybook` key changes build output only. Storybook still reads stories
-and templates from source in development and static builds. See
-[Storybook-only output](storybook.md#storybook-only-output).
+With the [Docs addon](extension-points.md#storybook-main-overrides-and-addons),
+Core also discovers `.mdx` pages in these roots. The `storybook` key controls
+[application output](storybook.md#storybook-only-output) independently of
+Docs. Storybook reads stories and templates from source in both development
+and static builds.
 
 ## Twig Namespace Roots
 

@@ -134,6 +134,16 @@ pins existing declarations to the installed Core version of Storybook.
 Add any missing dependency yourself and run `npm install` to refresh
 the lockfile. Migrate the retired `@storybook/test-runner` manually.
 
+### Optional Storybook guides
+
+With [Docs enabled](extension-points.md#storybook-main-overrides-and-addons),
+you can remove extra `.mdx` globs added solely to cover Core's story roots.
+Keep any globs for other directories. If you replace `stories` entirely,
+you still control MDX discovery.
+
+A directory marked `"storybook": true` can be absent until the first guide
+is installed. The audit still requires roots that specify an array of globs.
+
 ### Scripts and project overrides
 
 Storybook 11 leaves the browser closed by default. Keep the existing config
