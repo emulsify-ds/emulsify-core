@@ -114,6 +114,49 @@ it('uses the declared name, Storybook globs, whole roots and prefixes before the
   expect(scan()).toEqual([]);
 });
 
+it('keeps discovered WordPress globals under dist/global when fixing 4.6.1 enqueues', () => {
+  configure(undefined, 'wordpress', false);
+  put('src/foundation/foundation.scss');
+  put('src/global/editor/editor.js');
+  const php = put(
+    'functions.php',
+    [
+      '<?php wp_enqueue_style("theme", get_theme_file_uri("dist/global/foundation/css/foundation.css"));',
+      'wp_enqueue_script("editor", "dist/global/global/editor/js/editor.js");',
+    ].join('\n'),
+  );
+  const findings = scan();
+  expect(findings.map((f) => f.fix?.replacement)).toEqual([
+    'dist/global/foundation/foundation.css',
+    'dist/global/editor/editor.js',
+  ]);
+  fix(findings);
+  expect(read(php)).toContain(
+    'get_theme_file_uri("dist/global/foundation/foundation.css")',
+  );
+  expect(scan()).toEqual([]);
+});
+
+it('corrects unprefixed WordPress globals before the first build', () => {
+  configure(undefined, 'wordpress', false);
+  put('src/foundation/foundation.scss');
+  put('src/layout/grid.js');
+  put('src/layout/print.css');
+  put(
+    'functions.php',
+    [
+      '<?php wp_enqueue_style("theme", "dist/foundation/foundation.css");',
+      'wp_enqueue_script("grid", "dist/layout/grid.js");',
+      'wp_register_style("print", "dist/layout/print.css");',
+    ].join('\n'),
+  );
+  expect(scan().map((f) => f.fix?.replacement)).toEqual([
+    'dist/global/foundation/foundation.css',
+    'dist/global/layout/grid.js',
+    'dist/global/layout/print.css',
+  ]);
+});
+
 it('checks discovered roots, missing files and custom on-disk assets without guessing by basename', () => {
   configure(undefined, 'none', false);
   put('src/foundation/type.scss');

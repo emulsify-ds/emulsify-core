@@ -42,10 +42,11 @@ When `src/` exists, global styles and scripts can live elsewhere under `src/`, o
 
 #### Global Styles And Scripts
 
-Without explicit roots, Core uses each global directory's name under
-`dist/`. For example, `src/foundation/type.scss` builds to
-`dist/foundation/type.css`. An entry directly under `src/`, such as
-`src/site.js`, builds to `dist/site.js`.
+Without explicit roots, `none` and `drupal` build `src/foundation/type.scss`
+to `dist/foundation/type.css` and `src/site.js` to `dist/site.js`.
+The `wordpress` adapter keeps discovered globals under `dist/global/` so
+the Emulsify WordPress parent theme can load them. The same files build to
+`dist/global/foundation/type.css` and `dist/global/site.js`.
 
 ```text
 src/
@@ -289,13 +290,18 @@ The table shows final paths with the default `dist/` output directory.
 is the directory inside that root. Core omits source prefixes such as
 `src/` and directories above the root.
 
-| Source or layout                                                   | Compiled JS and JSX                      | Compiled Sass                             | Copied Twig, metadata and assets |
-| ------------------------------------------------------------------ | ---------------------------------------- | ----------------------------------------- | -------------------------------- |
-| Named or discovered global root                                    | `dist/<root>/<path>/<file>.js`           | `dist/<root>/<path>/<file>.css`           | `dist/<root>/<path>/`            |
-| Fallback `src/components` or root `./components` with split output | `dist/components/<path>/js/<file>.js`    | `dist/components/<path>/css/<file>.css`   | `dist/components/<path>/`        |
-| Explicit root named `components` with split output                 | `dist/js/<path>/<file>.js`               | `dist/css/<path>/<file>.css`              | `dist/components/<path>/`        |
-| Mirrored Drupal SDC, with or without explicit roots                | `components/<path>/<file>.js`            | `components/<path>/<file>.css`            | `components/<path>/`             |
-| Storybook-only files in any root                                   | `dist/storybook/<root>/<path>/<file>.js` | `dist/storybook/<root>/<path>/<file>.css` | None                             |
+| Source or layout                                                          | Compiled JS and JSX                      | Compiled Sass                             | Copied Twig, metadata and assets |
+| ------------------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------- | -------------------------------- |
+| Declared global root on any platform, or discovered on `none` or `drupal` | `dist/<root>/<path>/<file>.js`           | `dist/<root>/<path>/<file>.css`           | `dist/<root>/<path>/`            |
+| Discovered WordPress global root                                          | `dist/global/<root>/<path>/<file>.js`    | `dist/global/<root>/<path>/<file>.css`    | `dist/global/<root>/<path>/`     |
+| Fallback `src/components` or root `./components` with split output        | `dist/components/<path>/js/<file>.js`    | `dist/components/<path>/css/<file>.css`   | `dist/components/<path>/`        |
+| Explicit root named `components` with split output                        | `dist/js/<path>/<file>.js`               | `dist/css/<path>/<file>.css`              | `dist/components/<path>/`        |
+| Mirrored Drupal SDC, with or without explicit roots                       | `components/<path>/<file>.js`            | `components/<path>/<file>.css`            | `components/<path>/`             |
+| Storybook-only files in any root                                          | `dist/storybook/<root>/<path>/<file>.js` | `dist/storybook/<root>/<path>/<file>.css` | None                             |
+
+WordPress adds `global/` only once. For example, `src/global/editor/editor.scss`
+builds to `dist/global/editor/editor.css`. Imported assets and copied files
+follow the same rule.
 
 The Storybook-only row takes precedence in every layout. With explicit
 roots, the Drupal SDC row applies to directories with a `*.component.yml`

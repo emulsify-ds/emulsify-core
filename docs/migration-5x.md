@@ -265,20 +265,25 @@ See [where skin modules live](skins.md#where-skin-modules-live).
 ## Update library paths
 
 Update application libraries, deploy scripts and any links to compiled files.
-Each global root now emits scripts and styles beside its copied files under
-`dist/<root>/`. The name comes from `variant.structureImplementations` or
-the discovered directory. For a root at `src/foundation/` named `foundation`,
-check the following references.
+Global scripts and styles now sit beside their copied files. Declared roots
+use `dist/<root>/` on every platform. Discovered roots use the same layout on
+`none` and `drupal`. WordPress keeps discovered globals under `dist/global/`
+so the current parent theme still finds them, including block editor files
+under `dist/global/editor/`. If you enqueue files by hand, remove the old
+`css/` or `js/` subdirectory. For a root at `src/foundation/` named
+`foundation`, check the following references.
 
-| File and configuration                   | Core 4.6.1                                  | Core 5                                  |
-| ---------------------------------------- | ------------------------------------------- | --------------------------------------- |
-| `type.scss`, declared root               | `dist/css/src/foundation/type.css`          | `dist/foundation/type.css`              |
-| `type.js`, declared root                 | `dist/js/src/foundation/type.js`            | `dist/foundation/type.js`               |
-| `type.scss`, discovered root without SDC | `dist/global/foundation/css/type.css`       | `dist/foundation/type.css`              |
-| `type.twig`, discovered root             | `dist/global/foundation/type.twig`          | `dist/foundation/type.twig`             |
-| `sb-type.scss`, declared root            | `dist/storybook/src/foundation/sb-type.css` | `dist/storybook/foundation/sb-type.css` |
-| `sb-type.js`, declared root              | `dist/js/src/foundation/sb-type.js`         | `dist/storybook/foundation/sb-type.js`  |
-| `guide.mdx`, declared root               | `dist/foundation/guide.mdx`                 | Read from source only                   |
+| File and configuration                                    | Core 4.6.1                                  | Core 5                                  |
+| --------------------------------------------------------- | ------------------------------------------- | --------------------------------------- |
+| `type.scss`, declared root                                | `dist/css/src/foundation/type.css`          | `dist/foundation/type.css`              |
+| `type.js`, declared root                                  | `dist/js/src/foundation/type.js`            | `dist/foundation/type.js`               |
+| `type.scss`, discovered on WordPress                      | `dist/global/foundation/css/type.css`       | `dist/global/foundation/type.css`       |
+| `type.twig`, discovered on WordPress                      | `dist/global/foundation/type.twig`          | `dist/global/foundation/type.twig`      |
+| `type.scss`, discovered on `none` or `drupal` without SDC | `dist/global/foundation/css/type.css`       | `dist/foundation/type.css`              |
+| `type.twig`, discovered on `none` or `drupal`             | `dist/global/foundation/type.twig`          | `dist/foundation/type.twig`             |
+| `sb-type.scss`, declared root                             | `dist/storybook/src/foundation/sb-type.css` | `dist/storybook/foundation/sb-type.css` |
+| `sb-type.js`, declared root                               | `dist/js/src/foundation/sb-type.js`         | `dist/storybook/foundation/sb-type.js`  |
+| `guide.mdx`, declared root                                | `dist/foundation/guide.mdx`                 | Read from source only                   |
 
 Run `npx --no-install emulsify-audit --fail-on error` to catch
 [`stale-compiled-reference`](audit.md#compiled-file-references) in Drupal

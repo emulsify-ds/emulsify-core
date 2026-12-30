@@ -16,6 +16,8 @@ import { join } from 'path';
 import {
   compiledAssetOutputPath,
   copiedComponentOutputPath,
+  copiedGlobalOutputPath,
+  sourceAssetOutputPath,
   isMirroredComponentPath,
   resetProjectStructureCache,
   resolveProjectStructure,
@@ -121,6 +123,65 @@ describe('resolveProjectStructure', () => {
     const structure = resolveProjectStructure(env);
 
     expect(structure.assetRoots).toEqual([join(env.projectDir, 'src/assets')]);
+  });
+
+  it.each([
+    ['wordpress', 'global/'],
+    ['none', ''],
+    ['drupal', ''],
+  ])('routes discovered %s globals consistently', (platform, prefix) => {
+    const env = makeEnv();
+    const structure = resolveProjectStructure({
+      ...env,
+      platformAdapter: getPlatformAdapter(platform),
+    });
+    const source = (file) => join(env.srcDir, file);
+    expect(
+      compiledAssetOutputPath(
+        source('foundation/type.scss'),
+        'css',
+        structure,
+        env,
+      ),
+    ).toBe(`${prefix}foundation/type__style`);
+    expect(
+      compiledAssetOutputPath(
+        source('global/editor/editor.js'),
+        'js',
+        structure,
+        env,
+      ),
+    ).toBe('global/editor/editor');
+    expect(copiedGlobalOutputPath(source('layout/page.twig'), structure)).toBe(
+      `${prefix}layout/page.twig`,
+    );
+    expect(
+      sourceAssetOutputPath(source('global-icons/icon.svg'), structure),
+    ).toBe(`${prefix}global-icons/icon.svg`);
+    expect(sourceAssetOutputPath(source('base/sb-mark.svg'), structure)).toBe(
+      'storybook/base/sb-mark.svg',
+    );
+  });
+
+  it('keeps declared WordPress roots at their named output paths', () => {
+    const env = makeEnv();
+    const directory = join(env.srcDir, 'foundation');
+    const structure = resolveProjectStructure({
+      ...env,
+      platformAdapter: getPlatformAdapter('wordpress'),
+      structureImplementations: [{ name: 'theme', directory }],
+    });
+    expect(
+      compiledAssetOutputPath(
+        join(directory, 'type.scss'),
+        'css',
+        structure,
+        env,
+      ),
+    ).toBe('theme/type__style');
+    expect(sourceAssetOutputPath(join(directory, 'type.svg'), structure)).toBe(
+      'theme/type.svg',
+    );
   });
 
   it('keeps Storybook-only files out of Drupal SDC discovery and staging', () => {

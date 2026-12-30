@@ -440,7 +440,7 @@ export function resolveProjectStructure(env) {
     namespaceRoots,
     output: {
       components: 'components',
-      global: 'global',
+      global: platformAdapter?.build?.globalOutputDirectory,
       js: 'js',
       css: 'css',
       storybook: 'storybook',
@@ -485,13 +485,13 @@ function sourceLocation(filePath, structure) {
   const rel = relativeFrom(filePath, root.directory);
   const global = structure.globalRootRecords.includes(root);
   if (global && /^(components|util)(\/|$)/.test(rel)) return null;
-  return {
-    root,
-    rel,
-    global,
-    path: global ? rel : `${root.name}/${rel}`,
-    storybook: storybookOnly(root, rel),
-  };
+  const storybook = storybookOnly(root, rel);
+  const prefix = structure.output.global;
+  let path = global ? rel : `${root.name}/${rel}`;
+  if (global && !storybook && prefix && !rel.startsWith(`${prefix}/`)) {
+    path = `${prefix}/${rel}`;
+  }
+  return { root, rel, global, path, storybook };
 }
 
 /** Generated sprites must respect the same exclusions as individual copies. */
