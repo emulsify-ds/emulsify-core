@@ -1,5 +1,5 @@
 /**
- * @file CLI regressions for opt-in Storybook 11 findings and safe rewrites.
+ * @file CLI regressions for Storybook 11 findings and safe rewrites.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -126,11 +126,21 @@ describe('Storybook 11 readiness CLI', () => {
 
   afterEach(() => removeTempProject(projectDir));
 
-  it('checks package drift and the removed flag by default', () => {
+  it('reports preview storySort without any CLI flags', () => {
+    const result = spawnSync(process.execPath, [auditScript], {
+      cwd: projectDir,
+      encoding: 'utf8',
+    });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('[warn] storybook-11-story-sort');
+    expect(result.stdout).toContain(previewPath + ':3');
+  });
+
+  it('reports all readiness findings by default and accepts the compatibility flag', () => {
     const report = audit(projectDir);
     expect(report.status).toBe(0);
     expect(
-      report.findings.filter(({ id }) => id.startsWith(prefix)),
+      report.findings.filter(({ id }) => id === 'storybook-11-no-open'),
     ).toMatchObject([
       {
         id: 'storybook-11-no-open',
@@ -154,13 +164,7 @@ describe('Storybook 11 readiness CLI', () => {
       ...report,
       status: 1,
     });
-    expect(snapshotReport(report)).toMatchSnapshot();
-  });
-
-  it('reports all opt-in findings in the existing schema with file and line', () => {
-    const report = audit(projectDir, '--storybook-11', '--fail-on', 'warn');
-    expect(report.status).toBe(1);
-    expect(audit(projectDir, '--storybook-11').status).toBe(0);
+    expect(audit(projectDir, '--storybook-11')).toEqual(report);
     const readiness = report.findings.filter(({ id }) => id.startsWith(prefix));
     expect(
       readiness.every(
@@ -171,9 +175,6 @@ describe('Storybook 11 readiness CLI', () => {
           line > 0,
       ),
     ).toBe(true);
-    expect(
-      readiness.filter(({ id }) => id === 'storybook-11-no-open'),
-    ).toHaveLength(1);
     expect([...new Set(readiness.map(({ id }) => id))].sort()).toEqual([
       'storybook-11-argtypes-default-value',
       'storybook-11-component-subtitle',
@@ -228,13 +229,18 @@ describe('Storybook 11 readiness CLI', () => {
     const report = audit(projectDir, '--fix');
     expect(report.status).toBe(0);
     expect(versionFindings(report)).toEqual([versionFindings(preview)[1]]);
-    expect(report.fixes.applied).toEqual([
-      expect.objectContaining({
-        path: 'package.json',
-        from: '"10.6.5"',
-        to: JSON.stringify(storybook),
-      }),
-    ]);
+    expect(report.fixes.applied).toHaveLength(3);
+    expect(report.fixes.applied).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          path: 'package.json',
+          from: '"10.6.5"',
+          to: JSON.stringify(storybook),
+        }),
+        expect.objectContaining({ path: argTypesPath }),
+        expect.objectContaining({ path: previewPath }),
+      ]),
+    );
     expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual({
       devDependencies: {
         ...devDependencies,
@@ -266,7 +272,7 @@ describe('Storybook 11 readiness CLI', () => {
     const result = runFix();
     expect(result.status).toBe(0);
     expect(result.stderr).toBe('');
-    expect(result.stdout).toContain('Applied 4 fix(es)');
+    expect(result.stdout).toContain('Applied 6 fix(es)');
     expect(
       result.stdout.match(/Regenerate the lockfile with npm install/g),
     ).toHaveLength(1);
@@ -282,7 +288,7 @@ describe('Storybook 11 readiness CLI', () => {
         path,
         'import { screen } from "@testing-library/dom";',
       );
-      expect(audit(projectDir, '--storybook-11').findings).toContainEqual(
+      expect(audit(projectDir).findings).toContainEqual(
         expect.objectContaining({
           id: 'storybook-11-testing-library-dependency',
           path,
@@ -292,7 +298,7 @@ describe('Storybook 11 readiness CLI', () => {
     },
   );
 
-  it('offers the script edit by default and two additional source edits in opt-in mode', () => {
+  it('previews and applies script and source edits by default', () => {
     const argTypesFile = join(projectDir, argTypesPath);
     const previewFile = join(projectDir, previewPath);
     const packageFile = join(projectDir, 'package.json');
@@ -302,16 +308,15 @@ describe('Storybook 11 readiness CLI', () => {
       from: '"storybook dev --no-open"',
       to: '"storybook dev"',
     };
-    expect(audit(projectDir, '--fix', '--dry-run').fixes.applied).toEqual([
-      scriptEdit,
-    ]);
-
     const edits = [
       scriptEdit,
       expect.objectContaining({ path: argTypesPath }),
       expect.objectContaining({ path: previewPath }),
     ];
-    const dryRun = audit(projectDir, '--storybook-11', '--fix', '--dry-run');
+    const dryRun = audit(projectDir, '--fix', '--dry-run');
+    expect(audit(projectDir, '--storybook-11', '--fix', '--dry-run')).toEqual(
+      dryRun,
+    );
     expect(dryRun.fixes.applied).toHaveLength(3);
     expect(readFileSync(packageFile, 'utf8')).toContain('--no-open');
     expect(dryRun.fixes.applied).toEqual(expect.arrayContaining(edits));
@@ -319,7 +324,7 @@ describe('Storybook 11 readiness CLI', () => {
     expect(readFileSync(argTypesFile, 'utf8')).toBe(argTypesSource);
     expect(readFileSync(previewFile, 'utf8')).toBe(previewSource);
 
-    const fixed = audit(projectDir, '--storybook-11', '--fix');
+    const fixed = audit(projectDir, '--fix');
     expect(fixed.fixes.applied).toEqual(dryRun.fixes.applied);
     expect(fixed.findings.map(({ id }) => id)).not.toContain(
       'storybook-11-no-open',

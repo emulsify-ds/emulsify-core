@@ -21,6 +21,15 @@ jest.mock('storybook/internal/common', () => ({
 describe('auditPackageVersions', () => {
   let projectDir;
   const audit = () => auditPackageVersions({ projectDir });
+  const auditWithScripts = () => [
+    ...audit(),
+    ...auditStorybook11({
+      projectDir,
+      sourceRoots: [],
+      storyFiles: [],
+      codeFiles: [],
+    }),
+  ];
 
   beforeEach(() => {
     projectDir = makeTempProject();
@@ -163,30 +172,19 @@ describe('auditPackageVersions', () => {
     },
   );
 
-  it('reports --no-open once by default and once with Storybook 11 checks enabled', () => {
+  it('leaves --no-open to the Storybook 11 check', () => {
     writeFile(
       projectDir,
       'package.json',
       JSON.stringify({ scripts: { start: 'storybook dev --no-open' } }),
     );
-    const context = {
-      projectDir,
-      sourceRoots: [],
-      storyFiles: [],
-      codeFiles: [],
-      storybook11: true,
-    };
-    const expected = [
+    expect(audit()).toEqual([]);
+    expect(auditWithScripts()).toMatchObject([
       {
         id: 'storybook-11-no-open',
         fix: expect.objectContaining({ replacement: '"storybook dev"' }),
       },
-    ];
-    expect(audit()).toMatchObject(expected);
-    expect([
-      ...auditPackageVersions(context),
-      ...auditStorybook11(context),
-    ]).toMatchObject(expected);
+    ]);
   });
 
   it('ignores missing and malformed manifests and does not add dependencies', () => {
@@ -212,8 +210,11 @@ describe('auditPackageVersions', () => {
       }),
     );
     symlinkSync(file, join(projectDir, 'package.json'), 'file');
-    const findings = audit();
-    expect(findings).toHaveLength(2);
+    const findings = auditWithScripts();
+    expect(findings.map(({ id }) => id)).toEqual([
+      'node-engine-mismatch',
+      'storybook-11-no-open',
+    ]);
     expect(findings.every((finding) => !finding.fix)).toBe(true);
   });
 });

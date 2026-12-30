@@ -58,7 +58,7 @@ function usage() {
       '  --fail-on <severity>       Exit with code 1 for error, warn, info, or any findings at that threshold.',
       '  --fail-on-found           Compatibility alias for --fail-on any.',
       `  --twig-threshold <count>  Warn when Storybook roots contain more than this many Twig files. Default: ${DEFAULT_TWIG_THRESHOLD}.`,
-      '  --storybook-11            Include opt-in Storybook 11 readiness warnings.',
+      '  --storybook-11            Accepted for compatibility. Storybook 11 checks run by default.',
       '  --help                    Print this help text.',
     ],
   );

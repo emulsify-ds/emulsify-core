@@ -240,20 +240,24 @@ them. See [Storybook override shapes](extension-points.md#storybook-preview-over
 
 ## Storybook 11 Readiness
 
-Run the readiness checks while your project is still on Storybook 10:
+Core 5 checks Storybook 11 settings on every audit. Run the audit from your
+project root to find removed settings such as `parameters.options.storySort`.
 
 ```sh
-npx --no-install emulsify-audit --storybook-11
-npx --no-install emulsify-audit --storybook-11 --json
+npx --no-install emulsify-audit
+npx --no-install emulsify-audit --json
 ```
 
-The checks inspect stories, project Storybook overrides and the
-`package.json` at the selected project root. The Testing Library check also
-inspects imports under the configured source roots. Every readiness finding is a
-warning with a file and line. The usual
-[thresholds](#failure-thresholds) apply, including `--fail-on warn`. Core 5 also checks
-`storybook dev --no-open` by default. Its [upgrade checks](#core-5-upgrade-checks)
-can report separate version errors with or without `--storybook-11`.
+On Core 4.6, add `--storybook-11` to check readiness before upgrading. Core 5
+still accepts that flag so existing scripts get the same findings and fixes
+with or without it.
+
+The checks inspect stories, project Storybook overrides and the root
+`package.json`. The Testing Library check also inspects imports under the
+configured source roots. Each readiness finding is a warning with a file and
+line. Projects using [`--fail-on warn`](#failure-thresholds) may now fail CI
+on these warnings. The [Core 5 upgrade checks](#core-5-upgrade-checks) can
+also report separate version errors.
 
 | Finding ID                                | What to review                                                                                                                                                                   |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -280,8 +284,8 @@ occurrences of `argTypes.<name>.defaultValue` and
 default or move to `parameters.docs.subtitle` before applying it.
 
 ```sh
-npx --no-install emulsify-audit --storybook-11 --fix --dry-run
-npx --no-install emulsify-audit --storybook-11 --fix
+npx --no-install emulsify-audit --fix --dry-run
+npx --no-install emulsify-audit --fix
 ```
 
 See the [Storybook 11 migration guide](https://github.com/storybookjs/storybook/blob/v11.1.0/MIGRATION.md#from-version-10x-to-1100).

@@ -9,7 +9,7 @@ import {
   readPackageManifest,
 } from '../lib/package-json.js';
 import { staticPropertyName } from '../lib/story-ast.js';
-import { auditNoOpenScripts, testRunner } from './storybook-11-package.js';
+import { testRunner } from './storybook-11-package.js';
 
 const { storybook, typescript } = core.dependencies;
 const nodeFloor = semver.minVersion(core.engines.node);
@@ -136,7 +136,5 @@ export function auditPackageVersions(context) {
     }
   }
 
-  // The opt-in Storybook 11 check already covers these scripts.
-  if (!context.storybook11) findings.push(...auditNoOpenScripts(manifest));
   return findings;
 }
