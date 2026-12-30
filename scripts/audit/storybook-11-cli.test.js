@@ -5,6 +5,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import core from '../../package.json' with { type: 'json' };
 import { makeTempProject, removeTempProject, writeFile } from './test-utils.js';
 
 const auditScript = join(process.cwd(), 'scripts/audit.js');
@@ -192,6 +193,55 @@ describe('Storybook 11 readiness CLI', () => {
       'storybook-11-vision-simulation',
     ]);
     expect(snapshotReport(report)).toMatchSnapshot();
+  });
+
+  it('fixes only release packages in a project with retired and independent addons', () => {
+    const { storybook } = core.dependencies;
+    const devDependencies = {
+      '@storybook/addon-docs': '10.6.5',
+      '@storybook/addon-viewport': '8.6.14',
+      '@storybook/storybook-deployer': '2.8.16',
+      '@storybook/icons': '^1.4.0',
+      '@storybook/addon-designs': '13.0.0',
+      '@storybook/addon-coverage': 'latest',
+      '@storybook/addon-styling-webpack': '^2.0.0',
+      '@storybook/unknown-addon': 'workspace:*',
+    };
+    const file = writeFile(
+      projectDir,
+      'package.json',
+      JSON.stringify({ devDependencies }),
+    );
+    const versionFindings = (report) =>
+      report.findings.filter(({ id }) => id === 'storybook-version-mismatch');
+    const preview = audit(projectDir, '--fix', '--dry-run');
+    expect(versionFindings(preview)).toMatchObject([
+      {
+        id: 'storybook-version-mismatch',
+        message: expect.stringContaining('@storybook/addon-docs'),
+      },
+      {
+        id: 'storybook-version-mismatch',
+        message: expect.stringContaining('storybook/viewport'),
+      },
+    ]);
+    const report = audit(projectDir, '--fix');
+    expect(report.status).toBe(0);
+    expect(versionFindings(report)).toEqual([versionFindings(preview)[1]]);
+    expect(report.fixes.applied).toEqual([
+      expect.objectContaining({
+        path: 'package.json',
+        from: '"10.6.5"',
+        to: JSON.stringify(storybook),
+      }),
+    ]);
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual({
+      devDependencies: {
+        ...devDependencies,
+        '@storybook/addon-docs': storybook,
+      },
+    });
+    expect(audit(projectDir, '--fix').fixes.applied).toEqual([]);
   });
 
   it('prints one lockfile reminder after fixing package constraints', () => {

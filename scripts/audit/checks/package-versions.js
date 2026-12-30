@@ -1,5 +1,6 @@
 /** @file Check project package versions against the installed Core manifest. */
 
+import { createRequire } from 'node:module';
 import semver from 'semver';
 import core from '../../../package.json' with { type: 'json' };
 import { makeFinding } from '../lib/findings.js';
@@ -17,28 +18,74 @@ const docs =
 const lockfile =
   'Regenerate the lockfile with npm install after updating package.json.';
 
+const require = createRequire(import.meta.url);
+const builtIn =
+  'Remove this addon from your dependencies and configuration. Its features are built in.';
+const migrations = new Map([
+  ['@storybook/addon-essentials', builtIn],
+  ['@storybook/addon-interactions', builtIn],
+  ['@storybook/addon-controls', builtIn],
+  ['@storybook/addon-measure', builtIn],
+  ['@storybook/addon-outline', builtIn],
+  ['@storybook/addon-toolbars', builtIn],
+  [
+    '@storybook/addon-actions',
+    'Use built-in actions and import from storybook/actions.',
+  ],
+  [
+    '@storybook/addon-viewport',
+    'Use the built-in viewport and import presets from storybook/viewport.',
+  ],
+  [
+    '@storybook/addon-backgrounds',
+    'Use built-in backgrounds and import from storybook/backgrounds.',
+  ],
+  ['@storybook/addon-highlight', 'Import from storybook/highlight.'],
+  ['@storybook/manager-api', 'Import from storybook/manager-api.'],
+  ['@storybook/preview-api', 'Import from storybook/preview-api.'],
+  ['@storybook/theming', 'Import from storybook/theming.'],
+  [
+    '@storybook/blocks',
+    'Use @storybook/addon-docs and import from @storybook/addon-docs/blocks.',
+  ],
+  ['@storybook/test', 'Import from storybook/test.'],
+  ['@storybook/experimental-addon-test', 'Migrate to @storybook/addon-vitest.'],
+  ['@storybook/experimental-nextjs-vite', 'Migrate to @storybook/nextjs-vite.'],
+  ['@storybook/preset-create-react-app', 'Migrate to @storybook/react-vite.'],
+  [
+    testRunner,
+    'Storybook 11 dropped support for this package. Migrate Vite projects to @storybook/addon-vitest.',
+  ],
+]);
+
+// Keep the synchronous audit fast for projects without scoped Storybook packages.
+function isStorybookReleasePackage(name) {
+  if (name === 'storybook') return true;
+  if (!name.startsWith('@storybook/')) return false;
+  return Object.hasOwn(require('storybook/internal/common').versions, name);
+}
+
 function checkDependency(dependency, section, manifest) {
   const name = staticPropertyName(dependency);
   const node = dependency.value;
   if (node.type !== 'StringLiteral') return;
+  const migration = migrations.get(name);
   const isTypeScript = name === 'typescript';
   if (isTypeScript) {
     if (semver.validRange(node.value) && semver.subset(node.value, typescript))
       return;
   } else if (
-    (name !== 'storybook' && !name.startsWith('@storybook/')) ||
-    node.value === storybook
+    !migration &&
+    (node.value === storybook || !isStorybookReleasePackage(name))
   )
     return;
 
-  // The discontinued test runner has its own version line and no 11.x release.
-  const manual = name === testRunner;
   const target = isTypeScript ? typescript : storybook;
-  const action = manual
-    ? 'Storybook 11 dropped support for this package. Migrate to the Vitest addon.'
-    : isTypeScript
+  const action =
+    migration ??
+    (isTypeScript
       ? `Use a TypeScript version within Core's ${target} range.`
-      : `Pin this package to Core's exact Storybook version ${target}.`;
+      : `Pin this package to Core's exact Storybook version ${target}.`);
 
   return makeFinding({
     id: isTypeScript
@@ -50,7 +97,7 @@ function checkDependency(dependency, section, manifest) {
     message: `${section} declares ${name} at "${node.value}". ${action}`,
     details: [lockfile],
     docs,
-    ...(!manual && manifest.replaceValue(node, target, lockfile)),
+    ...(!migration && manifest.replaceValue(node, target, lockfile)),
   });
 }
 

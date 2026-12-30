@@ -12,6 +12,12 @@ import {
 import { auditPackageVersions } from './package-versions.js';
 import { auditStorybook11 } from './storybook-11.js';
 
+// The CLI test exercises the installed map. Keep Storybook's native parser
+// out of Jest's browser environment.
+jest.mock('storybook/internal/common', () => ({
+  versions: { '@storybook/addon-docs': '11.1.0', '@storybook/react': '11.1.0' },
+}));
+
 describe('auditPackageVersions', () => {
   let projectDir;
   const audit = () => auditPackageVersions({ projectDir });
@@ -24,7 +30,51 @@ describe('auditPackageVersions', () => {
     removeTempProject(projectDir);
   });
 
-  it('pins every declared Storybook package and corrects an incompatible TypeScript range', () => {
+  it.each([
+    ['addon-viewport', 'storybook/viewport'],
+    ['addon-essentials', 'built in'],
+    ['addon-interactions', 'built in'],
+    ['addon-actions', 'storybook/actions'],
+    ['addon-backgrounds', 'storybook/backgrounds'],
+    ['addon-highlight', 'storybook/highlight'],
+    ['addon-measure', 'built in'],
+    ['addon-outline', 'built in'],
+    ['addon-toolbars', 'built in'],
+    ['experimental-addon-test', '@storybook/addon-vitest'],
+    ['experimental-nextjs-vite', '@storybook/nextjs-vite'],
+    ['preset-create-react-app', '@storybook/react-vite'],
+    ['addon-controls', 'built in'],
+    ['manager-api', 'storybook/manager-api'],
+    ['preview-api', 'storybook/preview-api'],
+    ['theming', 'storybook/theming'],
+    ['blocks', '@storybook/addon-docs/blocks'],
+    ['test', 'storybook/test'],
+    ['test-runner', '@storybook/addon-vitest'],
+  ])(
+    'reports a manual migration for @storybook/%s even at the Core pin',
+    (name, replacement) => {
+      const retired = '@storybook/' + name;
+      writeFile(
+        projectDir,
+        'package.json',
+        JSON.stringify({
+          dependencies: { [retired]: core.dependencies.storybook },
+        }),
+      );
+      const findings = audit();
+      expect(findings).toMatchObject([
+        {
+          id: 'storybook-version-mismatch',
+          severity: 'error',
+          message: expect.stringContaining(replacement),
+        },
+      ]);
+      expect(findings[0].message).toContain(retired);
+      expect(findings[0].fix).toBeUndefined();
+    },
+  );
+
+  it('pins Storybook release packages and corrects an incompatible TypeScript range', () => {
     const { storybook, typescript } = core.dependencies;
     const before = [
       '{',
