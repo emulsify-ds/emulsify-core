@@ -1,11 +1,8 @@
 /**
  * @file Source root attribution for the Emulsify develop reporter.
  *
- * The reporter's facts block answers a question nothing in the previous output
- * answered: which directories is Emulsify actually reading, and how much did it
- * find in each. On a misconfigured project that is the first thing worth
- * knowing, and a total entry count cannot tell you — 39 entries looks healthy
- * whether or not `src/layout/` was discovered at all.
+ * The reporter lists each source root and its entry count. A total alone can
+ * hide a missing directory or a root where the build found no entries.
  *
  * Everything here is derived from data the build already resolved. The entry map
  * is built before the reporter runs, and `sourceRootRecords` comes from the
@@ -135,10 +132,9 @@ export const GLOBAL_DIRECTORY_ORDER = ['foundation', 'base', 'global'];
 /**
  * Maximum number of directories broken out of one global root.
  *
- * Only directories that produced build entries get a row, which on a real
- * project is a handful. The cap is what keeps that a guarantee rather than an
- * observation, so an unconventional `src/` cannot push the build result off the
- * top of the terminal.
+ * Only directories with build entries get their own rows. The reporter groups
+ * directories beyond the cap into one row to keep the summary short while
+ * preserving the total entry count.
  *
  * @type {number}
  */
@@ -642,11 +638,8 @@ export function summarizePackageFiles(bundle, root) {
 /**
  * Reduce a written bundle to the facts worth keeping from Rolldown's table.
  *
- * Raising `logLevel` to quiet the develop loop also discards Rolldown's per-file
- * asset report, which is around seventy lines on a real project. Three of its
- * facts are worth keeping — how many files landed, how much they weigh, and
- * which one is heaviest. Source maps are excluded from all three because they
- * are watch-only debugging artifacts.
+ * Quiet mode hides Rolldown's per-file report. Summarize the file count,
+ * total bytes and largest non-package file, excluding development source maps.
  *
  * Sizes are computed from the emitted content rather than by reading `dist/`
  * back off disk, so this adds no I/O to the cycle.
