@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @file Prove packed Twig Storybooks handle a hoisted CommonJS path package.
+ * @file Check Twig browser shims and optional guides in a packed Storybook.
  */
 
 import assert from 'node:assert/strict';
@@ -142,7 +142,7 @@ async function stopDev(child) {
   }
 }
 
-async function checkDev(browser, label, expectWarning) {
+async function checkDev(check) {
   // Every control must optimize Twig again rather than reusing the prior run.
   for (const cache of ['node_modules/.cache', 'node_modules/.vite', '.cache']) {
     rmSync(join(projectDir, cache), { force: true, recursive: true });
@@ -200,7 +200,7 @@ async function checkDev(browser, label, expectWarning) {
       }
       await delay(200);
     }
-    await checkPage(browser, baseUrl, `${label}/dev`, expectWarning);
+    await check(baseUrl, 'dev');
   } catch (error) {
     throw new Error(`${error.message}\nStorybook output:\n${output}`, {
       cause: error,
@@ -210,7 +210,7 @@ async function checkDev(browser, label, expectWarning) {
   }
 }
 
-async function checkBoth(browser, label, expectWarning, rebuild = false) {
+async function checkBoth(check, rebuild = false) {
   if (rebuild) run('npm', ['run', 'storybook-build'], commandOptions);
   const server = await preview({
     configFile: false,
@@ -221,16 +221,11 @@ async function checkBoth(browser, label, expectWarning, rebuild = false) {
   });
   try {
     const { port } = server.httpServer.address();
-    await checkPage(
-      browser,
-      `http://127.0.0.1:${port}`,
-      `${label}/build`,
-      expectWarning,
-    );
+    await check(`http://127.0.0.1:${port}`, 'build');
   } finally {
     await server.close();
   }
-  await checkDev(browser, label, expectWarning);
+  await checkDev(check);
 }
 
 function disableFix() {
@@ -271,6 +266,90 @@ export function extendConfig(config) {
   );
 }
 
+// Exercise the optional addon only in the disposable consumer, after the
+// Twig controls. Read the exact pair from the installed package.
+async function checkGuides(browser) {
+  const {
+    dependencies: { storybook },
+  } = JSON.parse(
+    readFileSync(
+      join(projectDir, 'node_modules/@emulsify/core/package.json'),
+      'utf8',
+    ),
+  );
+  run(
+    'npm',
+    [
+      'install',
+      '--no-audit',
+      '--no-fund',
+      '--no-save',
+      `storybook@${storybook}`,
+      `@storybook/addon-docs@${storybook}`,
+    ],
+    commandOptions,
+  );
+
+  const project = join(projectDir, 'project.emulsify.json');
+  writeFileSync(
+    project,
+    JSON.stringify({
+      ...JSON.parse(readFileSync(project, 'utf8')),
+      variant: {
+        structureImplementations: [
+          { name: 'components', directory: './src/components/' },
+          { name: 'examples', directory: './src/storybook/', storybook: true },
+        ],
+      },
+    }),
+  );
+  writeFileSync(
+    join(projectDir, 'config/emulsify-core/storybook/main.js'),
+    'export default { addons: ["@storybook/addon-docs"] };',
+  );
+
+  const root = join(projectDir, 'src/storybook');
+  assert.ok(!existsSync(root));
+  for (const installed of [false, true]) {
+    if (installed) {
+      mkdirSync(root);
+      writeFileSync(
+        join(root, 'guide.stories.js'),
+        'export default {title: "Examples/Guide"}; export const Example = {render: () => "Example"};',
+      );
+      writeFileSync(join(root, 'guide.mdx'), '# Optional guide\n');
+    }
+    await checkBoth(async (baseUrl, mode) => {
+      const index = await (await fetch(`${baseUrl}/index.json`)).json();
+      assert.ok(index.entries[storyId]);
+      const entries = Object.values(index.entries).filter(({ importPath }) =>
+        importPath.startsWith('./src/storybook/'),
+      );
+      assert.deepEqual(
+        entries.map(({ type }) => type).sort(),
+        installed ? ['docs', 'story'] : [],
+      );
+      if (installed) {
+        const docs = entries.find(({ type }) => type === 'docs');
+        const page = await browser.newPage();
+        try {
+          await page.goto(`${baseUrl}/iframe.html?id=${docs.id}&viewMode=docs`);
+          await page.waitForFunction(() =>
+            document
+              .querySelector('#storybook-docs h1')
+              ?.textContent.includes('Optional guide'),
+          );
+        } finally {
+          await page.close();
+        }
+      }
+      console.log(
+        `✓ ${mode}: guide ${installed ? 'rendered once' : 'absent'}, component indexed.`,
+      );
+    }, true);
+  }
+}
+
 async function main() {
   assert.ok(
     process.argv[2],
@@ -291,16 +370,23 @@ async function main() {
     if (process.env.EMULSIFY_RELEASE_EVIDENCE_EVENTS) {
       recordBrowserEvidence('twig-browser-modules', version);
     }
-    await checkBoth(browser, 'hoisted-path/fixed', false);
+    const checkTwig = (label, expectWarning, rebuild) =>
+      checkBoth(
+        (url, mode) =>
+          checkPage(browser, url, `${label}/${mode}`, expectWarning),
+        rebuild,
+      );
+    await checkTwig('hoisted-path/fixed', false);
     disableFix();
-    await checkBoth(browser, 'hoisted-path/without-fix', true, true);
+    await checkTwig('hoisted-path/without-fix', true, true);
     run(
       'npm',
       ['uninstall', 'path', '--no-audit', '--no-fund'],
       commandOptions,
     );
     assertPathDependency();
-    await checkBoth(browser, 'native-browser-stub/without-fix', false, true);
+    await checkTwig('native-browser-stub/without-fix', false, true);
+    await checkGuides(browser);
   } finally {
     await browser.close();
   }

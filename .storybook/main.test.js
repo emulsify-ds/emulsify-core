@@ -10,6 +10,124 @@ describe('Storybook main config', () => {
     from: expect.stringMatching(/[/\\]\.storybook[/\\]brand$/),
     to: '/emulsify-theme',
   };
+  describe('guide discovery in a project', () => {
+    function loadStories(override) {
+      const script = `
+        import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+        import { tmpdir } from 'node:os';
+        import { join } from 'node:path';
+        import { pathToFileURL } from 'node:url';
+        import { normalizeStories } from 'storybook/internal/common';
+        const repo = process.cwd();
+        const dir = mkdtempSync(join(tmpdir(), 'emulsify-guides-'));
+        const scope = join(dir, 'node_modules/@emulsify');
+        const configDir = join(scope, 'core/.storybook');
+        try {
+          mkdirSync(scope, { recursive: true });
+          symlinkSync(repo, join(scope, 'core'), 'junction');
+          process.chdir(dir);
+          const workingDir = process.cwd();
+          mkdirSync('config/emulsify-core/storybook', { recursive: true });
+          writeFileSync('config/emulsify-core/storybook/main.js', ${JSON.stringify(override)});
+          writeFileSync('project.emulsify.json', JSON.stringify({
+            variant: { structureImplementations: [
+              { name: 'components', directory: './src/components/' },
+              { name: 'examples', directory: './src/storybook/', storybook: true },
+            ] },
+          }));
+          mkdirSync('src/components', { recursive: true });
+          mkdirSync('src/storybook/guides', { recursive: true });
+          const files = [
+            'src/components/card.stories.tsx', 'src/storybook/guides/start.stories.js',
+            'src/components/card.mdx', 'src/storybook/guides/start.mdx', 'src/storybook/other.mdx',
+          ];
+          for (const file of files) writeFileSync(file, '');
+          const { default: config } = await import(pathToFileURL(join(configDir, 'main.js')));
+          const entries = normalizeStories(config.stories, { workingDir, configDir });
+          const matches = files.map(file =>
+            entries.filter(entry => entry.importPathMatcher.test('./' + file)).length
+          );
+          console.log(JSON.stringify({ stories: config.stories, matches }));
+        } finally {
+          process.chdir(repo);
+          rmSync(dir, { recursive: true, force: true });
+        }
+      `;
+      return JSON.parse(
+        execFileSync(process.execPath, [
+          '--preserve-symlinks',
+          '--input-type=module',
+          '--eval',
+          script,
+        ]).toString(),
+      );
+    }
+
+    it.each([
+      [
+        'default export',
+        'export default { addons: ["@storybook/addon-docs"] };',
+      ],
+      [
+        'config factory',
+        'export default async () => ({ addons: [{ name: "@storybook/addon-docs", options: {} }] });',
+      ],
+      [
+        'extendConfig',
+        'export function extendConfig(config) { config.addons.push("/app/node_modules/@storybook/addon-docs"); }',
+      ],
+      [
+        'Windows path',
+        String.raw`export default { addons: [{ name: 'C:\\app\\node_modules\\@storybook\\addon-docs\\dist\\index.js' }] };`,
+      ],
+    ])('includes MDX once with Docs from %s', (_name, override) => {
+      expect(loadStories(override).matches).toEqual([1, 1, 1, 1, 1]);
+    });
+
+    it.each([
+      'export default {};',
+      'export default { addons: ["@storybook/addon-docs-extra"] };',
+      'export default { addons: ["@storybook/addon-docs"] }; export function extendConfig(config) { return { ...config, addons: [] }; }',
+    ])(
+      'keeps story-only discovery without Docs in the final addons (%s)',
+      (override) => {
+        expect(loadStories(override).matches).toEqual([1, 1, 0, 0, 0]);
+      },
+    );
+
+    it('preserves a project replacement for stories', () => {
+      const stories = [
+        '../../../../src/components/**/*.stories.tsx',
+        { directory: '../../../../src/storybook', files: '**/*.stories.js' },
+      ];
+      expect(
+        loadStories(
+          `export default { addons: ['@storybook/addon-docs'], stories: ${JSON.stringify(stories)} };`,
+        ).stories,
+      ).toEqual(stories);
+    });
+
+    it('respects a factory that replaces stories with a single story-only root', () => {
+      const { matches } = loadStories(`
+        export default ({ env }) => ({
+          addons: ['@storybook/addon-docs'],
+          stories: [env.projectDir.replaceAll('\\\\', '/') + '/src/components/**/*.stories.@(js|jsx|ts|tsx)'],
+        });
+      `);
+      expect(matches).toEqual([1, 0, 0, 0, 0]);
+    });
+
+    it('keeps an explicit MDX glob and discovers other pages exactly once', () => {
+      const glob = '../../../../src/storybook/guides/**/*.mdx';
+      const { stories, matches } = loadStories(`
+        export default { addons: ['@storybook/addon-docs'] };
+        export function extendConfig(config) { config.stories.push('${glob}'); }
+      `);
+      expect(stories.at(-1)).toBe(glob);
+      expect(matches).toEqual([1, 1, 1, 1, 1]);
+    });
+  });
+
   it.each([false, true])(
     'reports alternate extensions only when the .js override is absent (%s)',
     (hasJsOverride) => {
