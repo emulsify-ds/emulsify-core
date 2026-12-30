@@ -22,8 +22,8 @@ you upgrade Core.
 
 ## Upgrade the runtime
 
-**Projects on Node.js 22 or 24 must move to Node.js 26.13.0 or later.**
-Core uses the [same minimum](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/docs/release-5.0.0-plan.md#node-26-floor) for projects,
+**Core 5 requires Node.js 26.13.0 or later.** Projects on Node.js 22 or 24
+must upgrade before installing Core 5. Core uses the same minimum for projects,
 development and releases because its release tools require 26.13.0. An npm
 engine warning on an older runtime becomes an install error with `engine-strict`.
 
@@ -291,17 +291,19 @@ under `dist/global/editor/`. If you enqueue files by hand, remove the old
 `css/` or `js/` subdirectory. For a root at `src/foundation/` named
 `foundation`, check the following references.
 
-| File and configuration                                    | Core 4.6.1                                  | Core 5                                  |
-| --------------------------------------------------------- | ------------------------------------------- | --------------------------------------- |
-| `type.scss`, declared root                                | `dist/css/src/foundation/type.css`          | `dist/foundation/type.css`              |
-| `type.js`, declared root                                  | `dist/js/src/foundation/type.js`            | `dist/foundation/type.js`               |
-| `type.scss`, discovered on WordPress                      | `dist/global/foundation/css/type.css`       | `dist/global/foundation/type.css`       |
-| `type.twig`, discovered on WordPress                      | `dist/global/foundation/type.twig`          | `dist/global/foundation/type.twig`      |
-| `type.scss`, discovered on `none` or `drupal` without SDC | `dist/global/foundation/css/type.css`       | `dist/foundation/type.css`              |
-| `type.twig`, discovered on `none` or `drupal`             | `dist/global/foundation/type.twig`          | `dist/foundation/type.twig`             |
-| `sb-type.scss`, declared root                             | `dist/storybook/src/foundation/sb-type.css` | `dist/storybook/foundation/sb-type.css` |
-| `sb-type.js`, declared root                               | `dist/js/src/foundation/sb-type.js`         | `dist/storybook/foundation/sb-type.js`  |
-| `guide.mdx`, declared root                                | `dist/foundation/guide.mdx`                 | Read from source only                   |
+| File and configuration                                     | Core 4.6.1                                  | Core 5                                  |
+| ---------------------------------------------------------- | ------------------------------------------- | --------------------------------------- |
+| `type.scss`, declared root                                 | `dist/css/src/foundation/type.css`          | `dist/foundation/type.css`              |
+| `type.js`, declared root                                   | `dist/js/src/foundation/type.js`            | `dist/foundation/type.js`               |
+| `type.scss`, discovered on WordPress                       | `dist/global/foundation/css/type.css`       | `dist/global/foundation/type.css`       |
+| `type.twig`, discovered on WordPress                       | `dist/global/foundation/type.twig`          | `dist/global/foundation/type.twig`      |
+| `type.scss`, discovered on `none` or `drupal` without SDC  | `dist/global/foundation/css/type.css`       | `dist/foundation/type.css`              |
+| `type.scss`, discovered on Drupal with SDC (Whisk default) | `dist/global/foundation/type.css`           | `dist/foundation/type.css`              |
+| `src/styles.scss`, directly in `src/` on Drupal with SDC   | `dist/global/styles.css`                    | `dist/styles.css`                       |
+| `type.twig`, discovered on `none` or `drupal`              | `dist/global/foundation/type.twig`          | `dist/foundation/type.twig`             |
+| `sb-type.scss`, declared root                              | `dist/storybook/src/foundation/sb-type.css` | `dist/storybook/foundation/sb-type.css` |
+| `sb-type.js`, declared root                                | `dist/js/src/foundation/sb-type.js`         | `dist/storybook/foundation/sb-type.js`  |
+| `guide.mdx`, declared root                                 | `dist/foundation/guide.mdx`                 | Read from source only                   |
 
 Run `npx --no-install emulsify-audit --fail-on error` to catch
 [`stale-compiled-reference`](audit.md#compiled-file-references) in Drupal
@@ -426,7 +428,8 @@ each rule disable.
 
 Regenerate the lockfile after your final manifest edits. Test a clean
 `npm ci` and run the project's lint, test, build and Storybook
-scripts. Repeat `npx --no-install emulsify-audit --storybook-11 --json`.
+scripts. Run `npx --no-install emulsify-audit --json` again. Core 5 checks
+Storybook 11 settings by default.
 Compare deployed paths and story IDs with the saved baseline. Check controls,
 links, themes, accessibility, Docs source snippets and keyboard navigation
 in development and the static build using a
