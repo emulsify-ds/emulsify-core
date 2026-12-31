@@ -54,27 +54,14 @@ no automated gate and does not authorize publication.
 - **Why it matters:** A reporter needs a safe destination even when backport
   coverage is undecided. A general issue link or package-author address is
   not evidence of a designated security contact.
-- **Evidence:** On September 9, neither the
-  [Core tree](https://github.com/emulsify-ds/emulsify-core/tree/3750022a47a8f862015ffbce4a7215ebe92f7365)
-  nor the [organization fallback tree](https://github.com/emulsify-ds/.github/tree/89866b0dbe4258d879469128af75997b0f56c7c3)
-  contained `SECURITY.md`. GitHub's
+- **Reporting route:** Follow the [security policy](../SECURITY.md) to
+  [report a vulnerability privately](https://github.com/emulsify-ds/emulsify-core/security/advisories)
+  for any affected version. Keep sensitive information out of public issues.
+- **Evidence:** On December 31, 2026 (UTC), GitHub's
   [private-reporting endpoint](https://api.github.com/repos/emulsify-ds/emulsify-core/private-vulnerability-reporting)
-  returned `{"enabled":false}`. The inherited
-  [contribution guide](https://github.com/emulsify-ds/.github/blob/89866b0dbe4258d879469128af75997b0f56c7c3/CONTRIBUTING.md)
-  gives general contribution routes, not a vulnerability process. The
-  [conduct contact](../CODE_OF_CONDUCT.md) and package-author address do not
-  designate security intake. No confidential Core reporting channel was
-  verified; this does not rule out private or off-platform arrangements. The
-  [security assessment](security-4.5.0.md) is a dependency-exposure record,
-  not a disclosure or response-time policy.
-- **Reporting route:** The [security policy](../SECURITY.md) directs reporters
-  to GitHub private vulnerability reporting. On December 22, 2026, the
-  repository endpoint still returned `{"enabled":false}`.
-- **Status:** Activation and monitoring remain open. Backport decisions
-  are separate from private report intake.
-- **Next action:** A repository administrator needs to enable private reporting,
-  verify the form and confirm who receives notifications. Keep sensitive
-  information out of public issues.
+  confirmed that private vulnerability reporting is enabled.
+- **Status:** Maintainers decide separately whether to backport a fix.
+- **Next action:** Confirm who monitors incoming reports.
 
 ## Residual Browser-Chain Acceptance
 

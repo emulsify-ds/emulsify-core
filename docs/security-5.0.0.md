@@ -1,5 +1,19 @@
 # 5.0.0 Dependency Security Review
 
+## December 31, 2026 consumer check
+
+Both packed consumer audits reported 21 moderate entries and no high or
+critical entries. The underlying findings include five moderate advisories
+and one new [low-severity glob advisory](https://github.com/advisories/GHSA-w4g8-mp59-hhc3).
+npm groups the new finding under the existing moderate `glob` entry.
+
+In `glob` 9.2.0 through 15.0.13, a literal path prefix can bypass a
+custom `childrenIgnored()` check. The reviewed Jest calls pass no ignore
+option. Istanbul's Babel plugin calls `shouldInstrument()` on individual
+files. Neither path uses that callback to restrict access to directories.
+Core uses `glob` 15.0.20. Jest and Istanbul's `test-exclude` need upstream
+changes to accept the fix in 15.0.14.
+
 ## December 30, 2026 dependency cleanup
 
 **The packed consumer has no high or critical findings.** GitHub added a
@@ -86,7 +100,8 @@ Core tarball as its only dependency. Core supplies build and test tools as
 dependencies. Both the [full audit](security/5.0.0/consumer-audit.json) and
 [production audit](security/5.0.0/consumer-audit-omit-dev.json) reported
 21 moderate entries and exited 1. The consumer check accepts the five
-underlying advisories, including [glob file matching](#glob-file-matching).
+moderate advisories, including [glob file matching](#glob-file-matching).
+It fails on the [new low-severity finding](#december-31-2026-consumer-check).
 
 The [assessment](security/5.0.0/assessment.json) records the clean source
 commit, runtime versions, tarball integrity and SHA-256 of the
@@ -148,9 +163,9 @@ These exceptions cover the consumer check only.
 | [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) · `minimatch` | A crafted pattern can exhaust resources at optimization level 2 or higher. The risk concerns test and coverage patterns supplied through the checkout. Twig's CLI matcher is outside the default build.                                       | Update affected Jest, Istanbul and Twig paths to `minimatch` 11.0.1 or later, or drop it.           |
 | [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4) · `minimatch` | `escape()` can produce a pattern that matches more or fewer files than intended, even for a trusted literal. Core does not use escaped user input to authorize file access. The same Jest, Istanbul and Twig paths install affected versions. | Update all copies on those paths to `minimatch` 11.0.8 or later, or drop it.                        |
 
-To clear the remaining moderate advisories, watch [Jest](https://github.com/jestjs/jest/releases)
+To clear the remaining advisories, watch [Jest](https://github.com/jestjs/jest/releases)
 and [Istanbul's test-exclude](https://github.com/istanbuljs/test-exclude/releases)
-for compatible releases that resolve `glob` 15.0.5+ and `minimatch` 11.0.8+
+for compatible releases that resolve `glob` 15.0.14+ and `minimatch` 11.0.8+
 throughout their trees. [Twig.js commit d40e17f](https://github.com/twigjs/twig.js/commit/d40e17f8ed7fd2037096855148797be12e5153a1)
 removed `minimatch` on the development branch. Core needs a
 [Twig.js release](https://github.com/twigjs/twig.js/releases) containing

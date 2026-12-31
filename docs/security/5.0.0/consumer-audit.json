@@ -153,6 +153,20 @@
           },
           "range": ">=10.4.0 <=15.0.4"
         },
+        {
+          "source": 1255221,
+          "name": "glob",
+          "dependency": "glob",
+          "title": "Glob: Bypass of childrenIgnored() in GlobWalker.#step() and Processor.processPatterns() for Literal Path Prefixes",
+          "url": "https://github.com/advisories/GHSA-w4g8-mp59-hhc3",
+          "severity": "low",
+          "cwe": ["CWE-863"],
+          "cvss": {
+            "score": 3.7,
+            "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N"
+          },
+          "range": ">=9.2.0 <15.0.14"
+        },
         "minimatch"
       ],
       "effects": [
@@ -161,7 +175,7 @@
         "jest-runtime",
         "test-exclude"
       ],
-      "range": "9.0.0 - 15.0.3",
+      "range": "9.0.0 - 15.0.13",
       "nodes": [
         "node_modules/@jest/reporters/node_modules/glob",
         "node_modules/jest-config/node_modules/glob",

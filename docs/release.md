@@ -157,16 +157,16 @@ changes its jobs or matrix.
 
 ### Checks Required By Branch Protection
 
-As of December 22, 2026, each branch requires 19 checks. Two are the
-`release-readiness` jobs for its Node.js matrix.
+For Core 5, require 19 checks on each branch. Two are the
+`release-readiness` jobs for the Node.js matrix.
 
 | Target branch | Required checks                                                 |
 | ------------- | --------------------------------------------------------------- |
 | `develop`     | `release-readiness (26.13.0)` and `release-readiness (26.15.1)` |
-| `main`        | `release-readiness (24.13.0)` and `release-readiness (24.18.0)` |
+| `main`        | `release-readiness (26.13.0)` and `release-readiness (26.15.1)` |
 
-Before merging Core 5 into `main`, replace its two Node 24 requirements
-with the Node 26 names above. GitHub matches the complete job name,
+Before merging Core 5, confirm both branches require the names above.
+GitHub matches the complete job name,
 including the version. When the matrix changes, a requirement for the old
 name stays pending even after the new jobs pass.
 
@@ -213,10 +213,9 @@ commit, guarding against an accidental merge-strategy change that would
 discard the analyzed commits.
 
 The CI workflow has only `contents: read` permission. It cannot publish to npm,
-push a tag, or create a GitHub release. The separate publish workflow runs only
-for a push to `main`; merging to `main` is the explicit publication
-authorization. No protected GitHub environment or new maintainer ownership
-rule is assumed.
+push a tag, or create a GitHub release. Merging Core 5 to `main` authorizes
+the separate [publish workflow](#validated-main-publication).
+No protected GitHub environment or new maintainer ownership rule is assumed.
 
 ### Release Fixtures
 
@@ -402,9 +401,17 @@ in uppercase, optionally preceded by `* `. A sentence such as
 CI rejects a `main` pull request when its title produces no release or when the
 prospective squash history changes the full range's calculated release type.
 
+## Maintenance Releases
+
+Ship fixes through pull requests into the corresponding maintenance branch.
+[4.x](https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/release.md#shipping-a-4x-fix)
+publishes to the `legacy-4` npm channel after 5.0.0 ships, and
+[3.x](https://github.com/emulsify-ds/emulsify-core/blob/3.x/docs/release-3.5.1.md#publishing-channel-and-review-checks)
+publishes to `legacy-3`.
+
 ## Validated Main Publication
 
-The publish workflow lives at `.github/workflows/publish.yml` and is triggered
+The Core 5 publish workflow lives at `.github/workflows/publish.yml` and is triggered
 only by a push to `main`. Its first job checks out the event's exact
 `github.sha`, installs from the lockfile, and runs the complete
 `release:verify` suite. A failed or cancelled validation prevents the release
