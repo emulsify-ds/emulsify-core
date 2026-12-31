@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 import path from 'path';
+import { normalizePath, parseSync, transformWithOxc, Visitor } from 'vite';
 import viteConfig from '../config/vite/vite.config.js';
 import { twigExtensionModuleSpecifiers } from '../config/vite/plugins/twig/extensions.js';
 import {
@@ -10,6 +11,7 @@ import { reportProjectConfigError } from '../config/vite/plugins/reporter/index.
 import { createDevServerLogger } from '../config/vite/plugins/reporter/vite-logger.js';
 import { STORYBOOK_VITE_ASSETS_DIR } from '../config/vite/plugins/assets/storybook-output.js';
 import { makeGeneratedDistFilesPlugin } from './main-static-assets.js';
+import { makeStorybookSkinsPlugin, SKINS_MODULE_ID } from './skins.js';
 import { makeTwigBrowserModulesPlugin } from './twig-browser-modules.js';
 
 const axeRulesModuleId = 'virtual:emulsify-axe-rules';
@@ -24,6 +26,7 @@ const twigVirtualModuleIds = [
 
 const storybookRuntimeOptimizeDepsExclude = [
   axeRulesModuleId,
+  SKINS_MODULE_ID,
   ...twigVirtualModuleIds,
   '@emulsify/core/storybook/twig/source-function',
   '@emulsify/core/storybook/twig/source',
@@ -120,6 +123,7 @@ function makeStorybookVirtualModuleOptimizerPlugin() {
     resolveId(source) {
       if (
         source !== axeRulesModuleId &&
+        source !== SKINS_MODULE_ID &&
         !TWIG_VIRTUAL_MODULE_PATTERN.test(source)
       ) {
         return null;
@@ -133,30 +137,54 @@ function makeStorybookVirtualModuleOptimizerPlugin() {
 }
 
 /**
+ * Vite 8 parses .js as plain JavaScript. Lower JSX in project modules before
+ * that step, leaving ordinary JS (including HTML strings) untouched.
+ *
+ * @param {string} projectDir - Root of the consuming project.
+ * @returns {import('vite').Plugin} Storybook preview transform.
+ */
+function makeStorybookJsxPlugin(projectDir) {
+  const root = normalizePath(path.resolve(projectDir) + path.sep);
+  return {
+    name: 'emulsify-storybook-jsx',
+    enforce: 'pre',
+    transform(code, id) {
+      const file = normalizePath(id.split(/[?#]/, 1)[0]);
+      if (
+        !file.endsWith('.js') ||
+        !file.startsWith(root) ||
+        file.includes('/node_modules/') ||
+        !code.includes('<')
+      )
+        return null;
+
+      let hasJsx = false;
+      const markJsx = () => {
+        hasJsx = true;
+      };
+      const visitor = new Visitor({
+        JSXElement: markJsx,
+        JSXFragment: markJsx,
+      });
+      visitor.visit(parseSync(file, code, { lang: 'jsx' }).program);
+      if (!hasJsx) return null;
+
+      return transformWithOxc(code, id, {
+        lang: 'jsx',
+        jsx: { runtime: 'automatic' },
+      });
+    },
+  };
+}
+
+/**
  * Compute the preview's default axe rules in Node and serve only the array.
  *
  * @returns {import('vite').Plugin} Plugin providing the serialized rules.
  */
 function makeAxeRulesPlugin() {
-  // Resolve from the old preview import's location, including nested installs.
-  const requireFromPreview = createRequire(
-    new URL('./preview.js', import.meta.url),
-  );
-  const { getRules } = requireFromPreview('axe-core');
-  const tags = [
-    'wcag2a',
-    'wcag2aa',
-    'wcag21a',
-    'wcag21aa',
-    'wcag22aa',
-    'best-practice',
-  ];
-  const rules = getRules().map((rule) => ({
-    id: rule.ruleId,
-    enabled: tags.some((tag) => rule.tags.includes(tag)),
-  }));
   const resolvedId = `\0${axeRulesModuleId}`;
-  const source = `export const axeRules = ${JSON.stringify(rules)};`;
+  let source;
 
   return {
     name: 'emulsify-axe-rules',
@@ -164,7 +192,28 @@ function makeAxeRulesPlugin() {
       return id === axeRulesModuleId ? resolvedId : null;
     },
     load(id) {
-      return id === resolvedId ? source : null;
+      if (id !== resolvedId) return null;
+      if (source !== undefined) return source;
+
+      // Resolve from the preview's location, including nested installs.
+      const requireFromPreview = createRequire(
+        new URL('./preview.js', import.meta.url),
+      );
+      const { getRules } = requireFromPreview('axe-core');
+      const tags = [
+        'wcag2a',
+        'wcag2aa',
+        'wcag21a',
+        'wcag21aa',
+        'wcag22aa',
+        'best-practice',
+      ];
+      const rules = getRules().map((rule) => ({
+        id: rule.ruleId,
+        enabled: tags.some((tag) => rule.tags.includes(tag)),
+      }));
+      source = `export const axeRules = ${JSON.stringify(rules)};`;
+      return source;
     },
   };
 }
@@ -239,7 +288,10 @@ export function createViteFinal(resolvedStorybookEnv) {
       [
         'twig',
         '@emulsify/core/extensions/twig',
-        ...twigExtensionModuleSpecifiers(env),
+        // Keep the project's Twig installer in Vite's source module graph.
+        ...twigExtensionModuleSpecifiers(env).filter(
+          (id) => !path.isAbsolute(id),
+        ),
       ],
     );
 
@@ -263,18 +315,12 @@ export function createViteFinal(resolvedStorybookEnv) {
       assetsInclude,
       plugins: [
         ...(baseViteConfig?.plugins || []),
+        makeStorybookJsxPlugin(env.projectDir),
         makeGeneratedDistFilesPlugin(),
         makeTwigBrowserModulesPlugin(),
+        makeStorybookSkinsPlugin(env),
         makeAxeRulesPlugin(),
       ],
-      esbuild: {
-        // Some downstream code is authored as `.js` files containing JSX, so
-        // keep Storybook's esbuild settings aligned with the shared Vite config.
-        jsx: 'automatic',
-        loader: 'jsx',
-        include: /.*\.jsx?$/,
-        exclude: [],
-      },
       optimizeDeps: {
         ...baseOptimizeDeps,
         ...storybookOptimizeDeps,

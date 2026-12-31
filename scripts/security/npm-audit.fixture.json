@@ -1,0 +1,43 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "jest-config": {
+      "name": "jest-config",
+      "severity": "moderate",
+      "via": ["glob"]
+    },
+    "glob": {
+      "name": "glob",
+      "severity": "moderate",
+      "via": [
+        {
+          "name": "glob",
+          "url": "https://github.com/advisories/GHSA-3g3m-2fjr-6pw4",
+          "severity": "moderate"
+        },
+        "minimatch"
+      ]
+    },
+    "minimatch": {
+      "name": "minimatch",
+      "severity": "moderate",
+      "via": [
+        {
+          "name": "minimatch",
+          "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249",
+          "severity": "moderate"
+        }
+      ]
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 3,
+      "high": 0,
+      "critical": 0,
+      "total": 3
+    }
+  }
+}

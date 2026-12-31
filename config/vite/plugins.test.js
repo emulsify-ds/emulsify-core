@@ -10,22 +10,6 @@ import { createDiagnosticsCollector } from './plugins/reporter/diagnostics.js';
 import { hasCycleFailure } from './plugins/reporter/render.js';
 import { makeEnv, makeTempProject, pluginNames } from './test-utils/plugins.js';
 
-jest.mock('@mlnop/vite-plugin-sass-glob-import', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ name: 'sass-glob-import' })),
-}));
-jest.mock('@vituum/vite-plugin-twig', () => ({
-  __esModule: true,
-  default: jest.fn(() => [
-    {
-      name: '@vituum/vite-plugin-twig',
-      buildStart: jest.fn(),
-      buildEnd: jest.fn(),
-    },
-    { name: '@vituum/vite-plugin-core:bundle' },
-  ]),
-}));
-
 describe('Vite plugin public barrel', () => {
   let projectDir;
 
@@ -50,35 +34,24 @@ describe('Vite plugin public barrel', () => {
 
     const names = pluginNames(pluginsModule.makePlugins(makeEnv(projectDir)));
 
-    expect(names).toEqual(
-      expect.arrayContaining([
-        'emulsify-virtual-twig-globs',
-        'emulsify-virtual-twig-asset-sources',
-        'emulsify-twig-module',
-        '@vituum/vite-plugin-twig',
-        'emulsify-svg-sprite-file',
-        'sass-glob-import',
-        'emulsify-yaml',
-        'emulsify-require-context-compat',
-        'emulsify-development-css-map-capture',
-        'emulsify-css-asset-url-relativizer',
-        'emulsify-development-css-map-emit',
-        'emulsify-stable-watch-output',
-        'emulsify-copy-twig-files',
-        'emulsify-copy-all-src-assets',
-        'emulsify-mirror-components-to-root',
-      ]),
-    );
-    expect(names).not.toContain('@vituum/vite-plugin-core:bundle');
-    expect(names.indexOf('emulsify-development-css-map-capture')).toBeLessThan(
-      names.indexOf('emulsify-css-asset-rebase'),
-    );
-    expect(names.indexOf('emulsify-css-asset-url-relativizer')).toBeLessThan(
-      names.indexOf('emulsify-development-css-map-emit'),
-    );
-    expect(names.indexOf('emulsify-development-css-map-emit')).toBeLessThan(
-      names.indexOf('emulsify-stable-watch-output'),
-    );
+    expect(names).toEqual([
+      'emulsify-virtual-twig-extension-installers',
+      'emulsify-virtual-twig-globs',
+      'emulsify-virtual-twig-asset-sources',
+      'emulsify-twig-module',
+      'emulsify-svg-sprite-file',
+      'sass-glob-import',
+      'emulsify-yaml',
+      'emulsify-require-context-compat',
+      'emulsify-development-css-map-capture',
+      'emulsify-css-asset-rebase',
+      'emulsify-css-asset-url-relativizer',
+      'emulsify-development-css-map-emit',
+      'emulsify-stable-watch-output',
+      'emulsify-copy-twig-files',
+      'emulsify-copy-all-src-assets',
+      'emulsify-mirror-components-to-root',
+    ]);
   });
 
   it('omits the develop reporter unless a diagnostics collector is supplied', () => {

@@ -1,0 +1,4 @@
+{
+  "extends": ["@emulsify/core/stylelint"],
+  "rules": { "color-named": "never" }
+}

@@ -3,6 +3,7 @@
  * @module storybook
  */
 
+export { createEmulsifyTheme } from '../../.storybook/emulsifyTheme.js';
 export {
   getActiveStorybookAdapter,
   renderHtmlStoryResult,

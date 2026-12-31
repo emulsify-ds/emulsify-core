@@ -1,7 +1,7 @@
 /**
  * @file Tests for rebuild failure reporting.
  *
- * A mistyped `@use` used to print `rebuilt in 1.69s` and nothing else: the Sass
+ * A mistyped `@use` used to print `rebuilt in 1.69 s` and nothing else: the Sass
  * error lands in `snapshot.importErrors`, and the rebuild line derived its
  * verdict from `snapshot.errors` alone. Nothing written, previous CSS still on
  * disk, Storybook unchanged, no signal anywhere. These pin the whole path.
@@ -71,7 +71,7 @@ describe('renderRebuild', () => {
       },
     });
 
-    expect(output).toContain('rebuild failed');
+    expect(output).toContain('rebuild failed after 200 ms');
     expect(output).not.toContain('rebuilt in');
   });
 

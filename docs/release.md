@@ -1,14 +1,13 @@
 # Release Verification
 
 The supported consumer Node.js range comes from `package.json#engines.node`.
-The current floor is Node.js 24.13.0 because the strictest published toolchain
-dependency, `stylelint-selector-bem-pattern` 5, requires that patch.
+Emulsify Core 5 and its release toolchain require Node.js 26.13.0 or later.
 
-Repository development recommends the exact Node.js 24.18.0 version pinned in
-`.nvmrc`. Most CI jobs and the publish workflow read `.nvmrc`; the
-`release-readiness` job runs on both the supported 24.13.0 floor and the
-recommended 24.18.0 version. Maintained scripts derive the supported consumer
-floor from `package.json#engines.node`.
+Repository development uses Node.js 26.15.1 from `.nvmrc` and npm 12.2.3 from
+`package.json#packageManager`. The `release-readiness` job runs on both the
+supported 26.13.0 floor and the contributor pin. Most other CI jobs and the
+publish workflow read `.nvmrc`. Maintained scripts derive the supported
+consumer floor from `package.json#engines.node`.
 
 Do not publish from a local checkout unless maintainers have explicitly
 approved the release. Use these steps to verify release readiness before
@@ -37,10 +36,11 @@ intended semantic version. Passing automated checks is necessary release
 evidence, but it does not by itself establish that the release is ready.
 
 Use the [maintainer decision register](maintainer-decisions.md) to distinguish
-pending release dispositions from proposed follow-ups. It preserves unresolved
-support, security, Tools, helper-output, and licensing questions without making
-every roadmap decision an automatic release blocker. Record any approved
-decision or deferral with its evidence; the register does not grant approval.
+pending release dispositions from proposed follow-ups. It records the
+[Core 5 license decision](maintainer-decisions.md#package-metadata-and-license-file)
+alongside open questions about support, security, Tools and helper output.
+Record any approved decision or deferral with its evidence. An open question
+does not automatically block a release, and the register does not grant approval.
 
 ## Required Local Verification
 
@@ -56,7 +56,7 @@ npm run release:verify
 order and stops after the first failed command:
 
 - linting and unit tests;
-- the repository Storybook build;
+- the repository Storybook build and [manager accessibility check](accessibility.md#storybook-manager-check)
 - every release fixture;
 - every packed generated-consumer fixture and supported React peer version;
 - a no-script package dry run;
@@ -134,20 +134,22 @@ publish are never pull-request checks.
 
 ### Jobs CI Runs
 
-The read-only [`lint.yml` workflow](../.github/workflows/lint.yml) defines the
-six groups below. Update this list when that workflow changes its jobs or
-matrix.
+The read-only [`lint.yml` workflow](../.github/workflows/lint.yml) runs on
+pull requests into `4.x`, `develop`, `main` and `codex/release-5.0.0`, and
+on pushes to `develop` and `main`. Update this list when the workflow
+changes its jobs or matrix.
 
 - `release-readiness` runs lint, unit tests including the package export and
-  content assertions, and the repository Storybook build at both supported CI
-  Node versions.
+  content assertions, the repository Storybook build and its
+  [manager accessibility check](accessibility.md#storybook-manager-check)
+  in Chrome at both supported CI Node versions.
 - `fixture-builds` runs each release fixture in its own matrix job.
 - `package-readiness` computes the dry-run package manifest and tests the
   tarball in a clean temporary consumer. On pull requests into `main`, this
   job also checks the release calculation.
 - `consumer-fixtures` runs `Packed consumer / whisk-drupal`,
-  `Packed consumer / none`, `Packed consumer / wordpress-twig`, and
-  `Packed consumer / twig-browser-modules`.
+  `Packed consumer / none`, `Packed consumer / wordpress-twig`,
+  `Packed consumer / twig-browser-modules`, and `Packed consumer / tool-customization`.
 - `react-peer-fixtures` builds the packed mixed Storybook consumer once per
   supported React peer range.
 - The advisory `windows` job runs the unit tests and the mixed Storybook release
@@ -155,12 +157,24 @@ matrix.
 
 ### Checks Required By Branch Protection
 
-The GitHub branch-protection API reported the same 19 required check contexts
-for `main` and `develop` on December 8, 2026. The separate Twig browser-module
-and Windows jobs run in CI outside this required set.
+For Core 5, require 19 checks on each branch. Two are the
+`release-readiness` jobs for the Node.js matrix.
 
-- `release-readiness (24.13.0)`
-- `release-readiness (24.18.0)`
+| Target branch | Required checks                                                 |
+| ------------- | --------------------------------------------------------------- |
+| `develop`     | `release-readiness (26.13.0)` and `release-readiness (26.15.1)` |
+| `main`        | `release-readiness (26.13.0)` and `release-readiness (26.15.1)` |
+
+Before merging Core 5, confirm both branches require the names above.
+GitHub matches the complete job name,
+including the version. When the matrix changes, a requirement for the old
+name stays pending even after the new jobs pass.
+
+The structured Drupal SDC and Storybook-only root fixtures, Twig
+browser-module and tool customization consumers, and advisory Windows job
+run outside this required set. Both branches share the following 17
+required checks.
+
 - `Packed package`
 - `Fixture / drupal-sdc-src-components`
 - `Fixture / no-platform-src-components`
@@ -199,19 +213,20 @@ commit, guarding against an accidental merge-strategy change that would
 discard the analyzed commits.
 
 The CI workflow has only `contents: read` permission. It cannot publish to npm,
-push a tag, or create a GitHub release. The separate publish workflow runs only
-for a push to `main`; merging to `main` is the explicit publication
-authorization. No protected GitHub environment or new maintainer ownership
-rule is assumed.
+push a tag, or create a GitHub release. Merging Core 5 to `main` authorizes
+the separate [publish workflow](#validated-main-publication).
+No protected GitHub environment or new maintainer ownership rule is assumed.
 
 ### Release Fixtures
 
-The release fixture suite validates the 4.x checklist items that are easy to
+The release fixture suite validates the release checklist items that are easy to
 automate. Its asset cases treat `/assets/...` and `@assets/...` as equivalent
 first-class Sass/CSS aliases while separately exercising repairs for legacy
 bare and wrong-depth forms:
 
 - `drupal-sdc-src-components` builds Drupal SDC component sources and verifies mirrored root `components/` output while rejecting stale `dist/components/` component files.
+- `drupal-sdc-structure-implementations` checks named roots, shared chunks,
+  and a Storybook-only catalog. Only the mirrored components remain after staging.
 - `no-platform-src-components` verifies `none` platform output stays in `dist/` and rejects Drupal globals such as `window.Drupal`, `Drupal.behaviors`, and `attachBehaviors` in emitted JavaScript.
 - `drupal-sdc-non-self-contained-output` verifies that
   `assets.selfContainedOutput: false` removes project-asset copies and keeps
@@ -223,15 +238,20 @@ bare and wrong-depth forms:
   project-defined `assets.roots` directory.
 - `asset-rebase-disabled` verifies that `assets.rebase: false` keeps Vite's
   emitted asset copies and leaves repairable CSS URLs unchanged.
-- `wordpress-src-components` verifies the WordPress adapter keeps global assets
-  under `dist/global`, component output under `dist/components`, avoids root
-  `components/` mirroring, rejects Drupal globals in emitted JavaScript, and
-  emits self-contained asset copies with repaired CSS URL depth.
+- `wordpress-src-components` checks the paths the Emulsify WordPress 2.1.0
+  parent theme scans. Discovered globals stay under `dist/global/`, editor
+  files under `dist/global/editor/` and components under `dist/components/`.
+  The fixture checks copied Twig, imported assets, Storybook-only styles and
+  CSS URL depth. It rejects duplicate global paths, root `components/`
+  mirroring and Drupal globals in emitted JavaScript.
 - `legacy-components` verifies that projects using the legacy `components/`
   source layout continue to build into `dist/components/`, including
   self-contained asset copies and repaired bare and wrong-depth CSS URLs.
 - `structure-implementations` verifies custom structure mappings for component
   JavaScript, CSS, Twig, Storybook CSS, foundation assets, and design tokens.
+- `storybook-only-root` checks the entire output tree for named roots, including
+  a Storybook-only root. Only its compiled styles and scripts appear under
+  `dist/storybook/`, and the application receives no MDX.
 - `mixed-storybook` first verifies that Twig stories using `renderTwig()`,
   React stories, and autonomous custom-element stories build together. It then
   serves that built Storybook in headless Chromium and exercises real
@@ -260,8 +280,9 @@ npm run fixtures:consumer
 It packs Core, installs the tarball into clean temporary npm projects without
 repository-local symlinks, and exercises representative Vite, Storybook,
 ESLint, Stylelint, Jest, and Pa11y/axe workflows. The contract includes the
-three platform consumers, the Twig browser-module regression, and the mixed
-Storybook build on each supported React version.
+three platform consumers, the Twig browser-module regression, the
+[tool customization examples](extension-points.md), and the mixed Storybook
+build on each supported React version.
 
 CI runs these checks in the parallel jobs listed [above](#jobs-ci-runs).
 The aggregate `release:verify` command runs the same consumer contract
@@ -279,11 +300,12 @@ npm run smoke:pack
 ```
 
 The package dry run asks npm to calculate and print the exact package manifest
-without running lifecycle scripts. Package-export tests in the unit suite use
-the same manifest to assert that every public export, executable, and required
-runtime import is included while tests, snapshots, coverage output, and
-release-only internals are excluded. Those assertions include the audit
-modules needed by the packaged command-line tools.
+without running lifecycle scripts. npm 12 prints an object keyed by package
+name. npm 11 prints a one-element array. The package checks accept both forms
+and verify that the tarball includes every public export, executable, and
+required runtime import while excluding tests, snapshots, coverage output,
+and release-only internals. These assertions cover the audit modules needed
+by the packaged command-line tools.
 
 The smoke check creates the package tarball and installs it into a clean
 temporary consumer without repository-local symlinks. It exercises
@@ -292,6 +314,11 @@ from that installed tarball, including `defineCustomElement()` and
 `renderWebComponent()`. It also runs the installed `emulsify-audit` executable
 in JSON mode and confirms that Core's internal Twig asset-source runtime is not
 exposed as a package subpath.
+
+Before building Storybook, the smoke test checks the installed
+`.storybook/storybook.lock` checksum and verifies that Storybook leaves the
+file unchanged on first use. It calls Storybook's record APIs directly
+because the CLI skips first-use writes in CI.
 
 The packed consumer also builds a mixed Twig, React, and custom-element
 Storybook using the installed package. That production build proves Core's
@@ -302,6 +329,17 @@ control-driven DOM updates, native events, slot content, and accessibility is
 covered by the `mixed-storybook` release fixture rather than repeated in this
 packed smoke test. The smoke check removes its temporary consumer and tarball
 when it finishes.
+
+## Upgrading Storybook
+
+Run Storybook upgrades in the Core checkout. Commit any changes the Storybook
+CLI makes to `.storybook/storybook.lock` because Core ships this file to
+every project. If the CLI leaves it unchanged, leave it as is. Never edit it
+by hand.
+
+Do not run the upgrade against `node_modules/@emulsify/core/.storybook`.
+It can rewrite the installed copy and, with pnpm hard links, the copy in
+the shared store.
 
 ## Release Calculation
 
@@ -353,14 +391,27 @@ For a minor release, use a conventional title such as:
 feat(release): prepare 4.3.0
 ```
 
-Use `fix(release): ...` for a patch. Breaking releases must retain an explicit
-`BREAKING CHANGE:` footer by using the established merge-commit strategy. CI
-rejects a `main` pull request when its title produces no release or when the
+Use `fix(release): ...` for a patch and `feat(release)!: prepare 5.0.0` for a
+major. Breaking releases must retain an explicit `BREAKING CHANGE:` footer in
+the commit history through the established merge-commit strategy. The shared
+parser recognizes `BREAKING CHANGE:`, `BREAKING CHANGES:` and `BREAKING:` only
+in uppercase, optionally preceded by `* `. A sentence such as
+`Breaking changes: none` in a commit body does not raise the release type.
+
+CI rejects a `main` pull request when its title produces no release or when the
 prospective squash history changes the full range's calculated release type.
+
+## Maintenance Releases
+
+Ship fixes through pull requests into the corresponding maintenance branch.
+[4.x](https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/release.md#shipping-a-4x-fix)
+publishes to the `legacy-4` npm channel after 5.0.0 ships, and
+[3.x](https://github.com/emulsify-ds/emulsify-core/blob/3.x/docs/release-3.5.1.md#publishing-channel-and-review-checks)
+publishes to `legacy-3`.
 
 ## Validated Main Publication
 
-The publish workflow lives at `.github/workflows/publish.yml` and is triggered
+The Core 5 publish workflow lives at `.github/workflows/publish.yml` and is triggered
 only by a push to `main`. Its first job checks out the event's exact
 `github.sha`, installs from the lockfile, and runs the complete
 `release:verify` suite. A failed or cancelled validation prevents the release

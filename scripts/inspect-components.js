@@ -11,6 +11,7 @@ import { resolveProjectConfig } from '../config/vite/project-config.js';
 import {
   copiedComponentOutputPath,
   copiedGlobalOutputPath,
+  isMirroredComponentPath,
 } from '../config/vite/project-structure.js';
 import { walkFiles } from '../config/vite/plugins/assets/source-file-index.js';
 import { toPosixPath } from '../config/vite/utils/paths.js';
@@ -197,7 +198,8 @@ export function inspectComponents(options = {}) {
         componentOutput ||
         copiedGlobalOutputPath(filePath, env.projectStructure);
       const outputRoot =
-        componentOutput && env.projectStructure.mirrorComponentOutput
+        componentOutput &&
+        isMirroredComponentPath(componentOutput, env.projectStructure)
           ? projectDir
           : resolve(projectDir, 'dist');
       const location = outputPath

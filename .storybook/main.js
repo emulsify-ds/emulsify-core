@@ -14,6 +14,7 @@
 import fs from 'fs';
 import path, { resolve } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
+import { toPosixPath } from '../config/vite/utils/paths.js';
 import { resolveEnvironment } from '../config/vite/environment.js';
 import { firstExistingFile } from '../config/vite/utils/fs-safe.js';
 import {
@@ -45,7 +46,7 @@ import {
 
 /**
  * Storybook config type used for editor hints in this plain JS file.
- * @typedef {import('@storybook/core-common').StorybookConfig} StorybookConfig
+ * @typedef {import('@storybook/react-vite').StorybookConfig} StorybookConfig
  */
 
 /**
@@ -59,6 +60,17 @@ const _filename = fileURLToPath(import.meta.url);
  * @type {string}
  */
 const _dirname = path.dirname(_filename);
+
+// Keep the font local to Storybook and distinct from any story's own Mona Sans.
+const fontUrl = './emulsify-theme/MonaSans-Roman.woff2';
+const themeFont = `<style>
+  @font-face {
+    font-family: "Emulsify Mona Sans";
+    font-weight: 200 900;
+    font-display: swap;
+    src: url("${fontUrl}") format("woff2");
+  }
+</style>`;
 
 /**
  * Reads an optional HTML fragment relative to this config file.
@@ -123,42 +135,80 @@ async function loadConfigOverrides() {
   });
 }
 
-/**
- * Builds Storybook story globs from normalized project roots.
- *
- * Stories remain colocated with components, whether the project uses the
- * recommended `src/components` layout, legacy root `components`, or explicit
- * structure implementation directories.
- *
- * @param {StorybookEnvironment} env - Resolved project paths used by Storybook.
- * @returns {string[]} Storybook story globs.
- */
-function buildStoryGlobs(env) {
-  if (Array.isArray(env.projectStructure?.storyRoots)) {
-    return env.projectStructure.storyRoots.map((root) =>
-      path
-        .resolve(root, '**/*.stories.@(js|jsx|ts|tsx)')
-        .split(path.sep)
-        .join('/'),
-    );
-  }
+const storyPattern = '**/*.stories.@(js|jsx|ts|tsx)';
+const docsPattern = '**/*.@(mdx|stories.@(js|jsx|ts|tsx))';
 
+/** Keep the original globs separate because extendConfig can mutate stories. */
+function buildStoryGlobs(env) {
   const roots =
-    env.structureOverrides &&
-    Array.isArray(env.structureRoots) &&
-    env.structureRoots.length
+    env.projectStructure?.storyRoots ??
+    (env.structureOverrides && env.structureRoots?.length
       ? env.structureRoots
       : [
-          path.resolve(env.projectDir, 'src'),
-          path.resolve(env.projectDir, 'components'),
-        ];
+          resolve(env.projectDir, 'src'),
+          resolve(env.projectDir, 'components'),
+        ]);
 
-  return Array.from(new Set(roots.filter(Boolean))).map((root) =>
-    path
-      .resolve(root, '**/*.stories.@(js|jsx|ts|tsx)')
-      .split(path.sep)
-      .join('/'),
+  return new Map(
+    roots
+      .filter(Boolean)
+      .map((root) => [toPosixPath(resolve(root, storyPattern)), root]),
   );
+}
+
+/**
+ * A nested project glob can give an untitled page a second sidebar ID.
+ * Use Storybook's own matchers so project entries keep their titles and
+ * ordering. Only scan a root when a project MDX pattern overlaps it.
+ */
+function storiesForRoot(entry, root, projectDocs, workingDir) {
+  const relativeRoot = './' + toPosixPath(path.relative(workingDir, root));
+  const overlaps = projectDocs.filter(
+    ({ directory }) =>
+      directory === '.' ||
+      directory === relativeRoot ||
+      directory.startsWith(relativeRoot + '/') ||
+      relativeRoot.startsWith(directory + '/'),
+  );
+
+  if (overlaps.length) {
+    const pages = fs
+      .globSync('**/*.mdx', { cwd: root, exclude: ['**/node_modules/**'] })
+      .map(toPosixPath);
+    const remaining = pages.filter(
+      (page) =>
+        !overlaps.some(({ importPathMatcher }) =>
+          importPathMatcher.test(relativeRoot + '/' + page),
+        ),
+    );
+    if (remaining.length !== pages.length) {
+      return [
+        entry,
+        ...remaining.sort().map((files) => ({ directory: root, files })),
+      ];
+    }
+  }
+  return [toPosixPath(resolve(root, docsPattern))];
+}
+
+/** Only widen Core entries retained by the final project config. */
+async function includeDocs(stories) {
+  const workingDir = resolvedStorybookEnv.projectDir;
+  const custom = stories.filter((entry) => !generatedStories.has(entry));
+  let projectDocs = [];
+  if (custom.length && custom.length < stories.length) {
+    const { normalizeStories } = await import('storybook/internal/common');
+    projectDocs = normalizeStories(custom, {
+      configDir: _dirname,
+      workingDir,
+    }).filter(({ files }) => files.includes('mdx'));
+  }
+  return stories.flatMap((entry) => {
+    const root = generatedStories.get(entry);
+    return root
+      ? storiesForRoot(entry, root, projectDocs, workingDir)
+      : [entry];
+  });
 }
 
 /**
@@ -172,6 +222,7 @@ const safeConfigOverrides = await loadConfigOverrides();
  * @type {StorybookEnvironment}
  */
 const resolvedStorybookEnv = resolveEnvironment();
+const generatedStories = buildStoryGlobs(resolvedStorybookEnv);
 const ignoredStorybookPreviewOverrides = findAlternativeOverrideFiles(
   resolve(
     resolvedStorybookEnv.projectDir,
@@ -209,7 +260,7 @@ const baseConfig = {
    *
    * @type {string[]}
    */
-  stories: buildStoryGlobs(resolvedStorybookEnv),
+  stories: [...generatedStories.keys()],
 
   /**
    * Mount shared assets into Storybook's static file server.
@@ -219,7 +270,10 @@ const baseConfig = {
    *
    * @type {Array<string|{from: string, to: string}>}
    */
-  staticDirs: buildAssetStaticDirs(resolvedStorybookEnv),
+  staticDirs: [
+    { from: resolve(_dirname, 'brand'), to: '/emulsify-theme' },
+    ...buildAssetStaticDirs(resolvedStorybookEnv),
+  ],
 
   /**
    * Enable the default addon set used by Emulsify.
@@ -277,7 +331,7 @@ const baseConfig = {
   managerHead: (head) => {
     const managerStyles = readOptionalHtmlFragment('./manager-head.css');
     const inlineStyles = managerStyles
-      ? `<style>
+      ? `<style id="emulsify-manager-theme">
 ${managerStyles}
 </style>`
       : '';
@@ -286,6 +340,8 @@ ${managerStyles}
     );
 
     return `${head}
+      <link rel="preload" href="${fontUrl}" as="font" type="font/woff2" crossorigin>
+      ${themeFont}
       ${inlineStyles}
       ${externalManagerHtml}`;
   },
@@ -300,11 +356,14 @@ ${managerStyles}
    * @returns {string} Preview head markup with optional project HTML appended.
    */
   previewHead: (head) => {
+    const docsStyles = readOptionalHtmlFragment('./docs-head.css');
     const externalHtml = readOptionalHtmlFragment(
       '../../../../config/emulsify-core/storybook/preview-head.html',
     );
 
     return `${head}
+      ${themeFont}
+      <style>${docsStyles}</style>
       ${externalHtml}`;
   },
 
@@ -325,6 +384,7 @@ const config = await applyStorybookConfigOverrides(
   baseConfig,
   safeConfigOverrides,
   { env: resolvedStorybookEnv },
+  includeDocs,
 );
 
 export default config;

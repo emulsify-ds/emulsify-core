@@ -61,6 +61,7 @@ const wordpressAdapter = freezeAdapter({
   },
   build: {
     mirrorDistComponentsToRoot: false,
+    globalOutputDirectory: 'global',
   },
 });
 

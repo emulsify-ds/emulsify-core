@@ -51,6 +51,12 @@ React libraries, custom element stories, and mixed design systems. It is not a
 break from the project history; it is the same shared-tooling idea updated for
 the way modern component libraries are built.
 
+## 5.x: Node.js 26 Runtime
+
+Core 5 raises the public Node.js floor to 26.13.0. Update the Node.js version
+in local tooling and CI before installing Core 5. Projects on Core 4 still
+follow the runtime requirements of their installed 4.x release.
+
 ## Compatibility And Support Policy
 
 ### Current Consumer Requirements
@@ -60,7 +66,7 @@ compatibility, not how long a release line receives maintenance.
 
 | Area          | Current contract                                                                                                                           | Source                                                                                                        |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| Node.js       | `>=24.13.0` for the current package; repository development recommends 24.18.0.                                                            | [`package.json`](../package.json), [`.nvmrc`](../.nvmrc), [runtime guide](../README.md#nodejs-runtime-policy) |
+| Node.js       | `>=26.13.0` for Core 5. Repository development uses 26.15.1 and npm 12.2.3.                                                                | [`package.json`](../package.json), [`.nvmrc`](../.nvmrc), [runtime guide](../README.md#nodejs-runtime-policy) |
 | React peers   | React and React DOM `^18.0.0` or `^19.0.0`.                                                                                                | [`package.json`](../package.json), [consumer matrix](dependency-contract.md#react-peer-matrix)                |
 | Installation  | Generated themes using Core as their only tooling dependency assume npm's flat `node_modules` layout.                                      | [Dependency contract](dependency-contract.md#installer-assumption)                                            |
 | Build output  | Paths depend on the configured structure and platform, including opt-in Drupal SDC mirroring.                                              | [Output matrix](project-structure.md#output-path-matrix)                                                      |
@@ -70,16 +76,40 @@ compatibility, not how long a release line receives maintenance.
 ### Maintenance And Security Reporting
 
 No maintenance window, backport entitlement, response-time commitment, or
-end-of-life date is established here for any release line. The existing
-compatibility rule below does not promise that a release line will receive
-future releases. Pending support decisions are recorded in the
+end-of-life date is established here for any release line. The compatibility
+rules below apply when a new release is made. Pending support decisions
+are recorded in the
 [maintainer decision register](maintainer-decisions.md#maintenance-commitments-and-backports).
 
-As checked September 9, 2026, no designated confidential Core reporting channel
-was verified in the repository or inherited security guidance. Public issue
-links are for ordinary bugs and feature requests; do not post vulnerability
-details there. The [reporting-status record](maintainer-decisions.md#security-reporting-for-older-lines)
-identifies the gap and next action, separately from older-line fix eligibility.
+Follow the [security policy](../SECURITY.md) for version guidance and private
+vulnerability reporting. If GitHub's private reporting button is missing,
+keep the details confidential and ask a maintainer to enable it.
+The [reporting-status record](maintainer-decisions.md#security-reporting-for-older-lines)
+tracks activation separately from eligibility for backports.
+
+### Compatibility within 5.x
+
+Use [Core 5.0.0](releases/5.0.0.md) as the baseline for subsequent 5.x
+releases. The [4.x to 5.x migration](migration-5x.md) explains the changes
+made at that major boundary, including the Node.js floor and output paths.
+
+Within 5.x, preserve the following contracts.
+
+- Keep Node.js `>=26.13.0`, both supported React and React DOM peer majors,
+  and the published peer floors. A contributor pin can move independently.
+- Preserve [output paths](project-structure.md#output-path-matrix) for each
+  platform and layout, including Drupal SDC mirroring, WordPress global
+  files and Storybook-only output. Keep generated BEM class names and SVG
+  sprite fragment IDs stable.
+- Keep public package imports, documented configuration defaults and
+  extension points working. Preserve the scripts and binaries called by
+  existing theme wrappers and the [audit JSON contract](audit.md#json-report-contract).
+
+A patch can correct a regression against those contracts. Optional features
+can ship in a minor release when existing projects keep their behavior.
+Raising a consumer floor, dropping a supported peer major, moving output or
+requiring projects to migrate needs a new major release. Document the old
+and new behavior, who is affected and the steps to upgrade.
 
 ### Compatibility Within 4.x
 
@@ -87,7 +117,7 @@ The existing 4.x compatibility rule, recorded in
 [`71426a8`](https://github.com/emulsify-ds/emulsify-core/commit/71426a81acf26986a30d502a2d52cd4bf550e32b),
 governs changes when another 4.x release is made:
 
-Subsequent 4.x releases preserve the current public Node.js floor of
+Subsequent 4.x releases preserve the 4.x public Node.js floor of
 `>=24.13.0`, React and React DOM peer floors of `^18.0.0 || ^19.0.0`, and all
 other published peer dependency floors. They also preserve:
 

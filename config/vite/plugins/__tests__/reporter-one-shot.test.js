@@ -59,9 +59,12 @@ describe('one-shot reporting', () => {
     const output = lines.join('\n');
     expect(output).toContain('core 4.2.1');
     expect(output).toContain('output');
-    expect(output).toContain('1 file · 5 B · largest theme.js 5 B');
-    expect(output).toContain('✓ built in 0ms');
+    expect(lines).toContain('      output     dist/  1 file       5 B');
+    expect(lines).toContain('                 └ largest    5 B  theme.js');
+    expect(output).toContain('✓ built in 0 ms');
     expect(output).not.toContain('watching');
+    expect(output).not.toContain('\n\n\n');
+    expect(lines.at(-1)).toBe('  ✓ built in 0 ms');
   });
 
   it('lists compiled files and sizes in detailed production output', () => {
@@ -94,7 +97,7 @@ describe('one-shot reporting', () => {
 
       plugin[hook](new Error('Production build fixture failed'));
 
-      expect(lines.join('\n')).toContain('✗ build failed after 0ms');
+      expect(lines.join('\n')).toContain('✗ build failed after 0 ms');
       plugin.closeBundle();
       plugin.closeBundle();
 
@@ -447,7 +450,7 @@ describe('strict asset mode', () => {
     expect(() => plugin.closeBundle()).toThrow(
       /CSS asset URL did not resolve:[\s\S]*\.\/missing\.svg \(imported by src\/components\/card\/card\.scss\)/,
     );
-    expect(lines.join('\n')).toContain('✗ build failed after 0ms');
+    expect(lines.join('\n')).toContain('✗ build failed after 0 ms');
     expect(lines.join('\n')).not.toContain('✓ built in');
   });
 

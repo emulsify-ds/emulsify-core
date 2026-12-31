@@ -53,12 +53,12 @@ function usage() {
     [
       '  --root <dir>              Project root to scan. Defaults to the current directory.',
       '  --json                    Print machine-readable JSON.',
-      '  --fix                     Rewrite unambiguous CSS asset URLs and legacy Storybook exports.',
+      '  --fix                     Apply safe fixes to asset paths, package versions, scripts and project settings.',
       '  --dry-run                 With --fix, report the rewrites without touching files.',
       '  --fail-on <severity>       Exit with code 1 for error, warn, info, or any findings at that threshold.',
       '  --fail-on-found           Compatibility alias for --fail-on any.',
       `  --twig-threshold <count>  Warn when Storybook roots contain more than this many Twig files. Default: ${DEFAULT_TWIG_THRESHOLD}.`,
-      '  --storybook-11            Include opt-in Storybook 11 readiness warnings.',
+      '  --storybook-11            Accepted for compatibility. Storybook 11 checks run by default.',
       '  --help                    Print this help text.',
     ],
   );
@@ -210,7 +210,12 @@ export function runCli(argv = process.argv.slice(2)) {
       // run removed the findings it fixed from the source, so the threshold
       // must be judged on what is left.
       if (!options.dryRun) {
-        result.findings = remainingFindings(findings, result.fixes.applied);
+        // A path edit can reveal another error at the new location, for
+        // example when the only build on disk still uses the old layout.
+        const { applied } = result.fixes;
+        result.findings = applied.some(({ finding }) => finding.fix?.recheck)
+          ? runAudits(options).findings
+          : remainingFindings(findings, applied);
         result.summary = summarizeFindings(result.findings);
         findings = result.findings;
       }

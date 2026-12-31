@@ -7,7 +7,11 @@
   },
   "variant": {
     "structureImplementations": [
-      { "name": "components", "directory": "./src/components/" },
+      {
+        "name": "components",
+        "directory": "./src/components/",
+        "storybook": ["catalog*.json"]
+      },
       { "name": "base", "directory": "./src/base/" },
       { "name": "layout", "directory": "./src/layout/" }
     ]

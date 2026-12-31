@@ -2,6 +2,7 @@
  * @file Story discovery audit check.
  */
 
+import { coreDocsUrl } from '../../../src/docs-url.js';
 import { collectStoryFiles } from '../../audit-twig-stories.js';
 import { makeFinding } from '../lib/findings.js';
 
@@ -26,7 +27,7 @@ export function auditStoryDiscovery(context) {
         filePath: storyFile,
         message:
           'Story file is outside the normalized Storybook roots and will not be discovered.',
-        docs: 'https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/project-structure.md',
+        docs: coreDocsUrl('project-structure.md'),
       }),
     );
   }

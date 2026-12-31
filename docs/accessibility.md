@@ -13,6 +13,11 @@ Run the theme's existing `npm run a11y` command. No theme regeneration,
 runtime change, or configuration migration is required. Consumers that do
 not import the preset retain their existing rule selection.
 
+By default, Core scans only stories discovered in the built Storybook's
+`.out/index.json`. It skips Docs pages. To add story IDs, set `components`
+in `config/emulsify-core/a11y.config.js`. Set `discoverStories: false` to
+scan only the IDs in that list.
+
 Each run attempts every selected story within the configured concurrency limit.
 Reports appear in story order, including completed scans when another browser
 check fails. Failed checks identify the story ID, requested URL, and original
@@ -22,6 +27,26 @@ count as reportable findings, and failed checks do not count as clean scans.
 
 Reportable findings or execution failures produce a nonzero exit status. The
 runner finishes its checks before closing the temporary Storybook server.
+
+## Storybook Manager Check
+
+Core checks its built manager in both Node jobs of the
+[release-readiness matrix](release.md#jobs-ci-runs) and during
+`npm run release:verify`. To repeat the check locally, run
+`npm run storybook-build` and then
+`node scripts/test-storybook-manager.js` with Chrome available to Puppeteer.
+
+The check exercises the sidebar, search, toolbar and Controls at 1280×800
+and 390×844. It checks that the manager CSS rules match, hover differs from
+selection, keyboard focus is visible and targets are large enough. It runs
+axe's color contrast and target size rules on the manager.
+
+At desktop width the check also opens Settings, hovers the Interactions
+help link and expands a passing Accessibility result. It checks the active
+toggle labels and the theme's white-on-blue color pair for the optional
+Controls JSON editor's Save button against a 4.5:1 minimum. The story
+iframe is outside this check. Continue to test project stories and
+optional Docs pages separately, including manual keyboard and visual review.
 
 ## Browser Lifecycle
 

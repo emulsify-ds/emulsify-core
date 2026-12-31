@@ -175,7 +175,7 @@ describe('audit-twig-stories', () => {
           'imports Twig templates without renderTwig()',
           'appears to return Twig HTML strings directly',
         ],
-        docs: 'https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/storybook.md#legacy-twig-story-compatibility',
+        docs: `https://github.com/emulsify-ds/emulsify-core/blob/v${corePackage.version}/docs/storybook.md#legacy-twig-story-compatibility`,
       },
     ]);
     expect(logSpy.mock.calls[0][0]).not.toContain(projectDir);
@@ -233,7 +233,7 @@ describe('audit-twig-stories', () => {
               message:
                 'Twig story appears to return an HTML string directly. This remains compatible, but renderTwig() is preferred for active migrations.',
               details: ['appears to return Twig HTML strings directly'],
-              docs: 'https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/storybook.md#legacy-twig-story-compatibility',
+              docs: `https://github.com/emulsify-ds/emulsify-core/blob/v${corePackage.version}/docs/storybook.md#legacy-twig-story-compatibility`,
             },
           ]
         : [];

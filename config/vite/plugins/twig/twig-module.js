@@ -112,9 +112,20 @@ const knownTwigFiles = new Set();
 let twigNamespacesCache = new WeakMap();
 
 /**
+ * @typedef {object} TwigPluginOptions
+ * @property {string} projectDir
+ * @property {string} root
+ * @property {Record<string, string>} namespaces
+ * @property {ReturnType<typeof getTwigFunctionMap>} functions
+ * @property {boolean} registerDrupalTwigFilters
+ * @property {(file?: string) => boolean} reload
+ * @property {{compileOptions?: object}} [options]
+ */
+
+/**
  * Cache Twig plugin options by environment object identity.
  *
- * @type {WeakMap<object, import('@vituum/vite-plugin-twig/types').PluginUserConfig>}
+ * @type {WeakMap<object, TwigPluginOptions>}
  */
 let twigPluginOptionsCache = new WeakMap();
 
@@ -740,7 +751,7 @@ export function makeTwigNamespaces(env) {
  *   structureOverrides?: boolean,
  *   structureRoots?: string[]
  * }} env
- * @returns {import('@vituum/vite-plugin-twig/types').PluginUserConfig}
+ * @returns {TwigPluginOptions}
  */
 export function makeTwigPluginOptions(env) {
   if (canMemoizeByEnv(env) && twigPluginOptionsCache.has(env)) {
@@ -763,9 +774,7 @@ export function makeTwigPluginOptions(env) {
     namespaces: makeTwigNamespaces(env),
     functions: getTwigFunctionMap(),
     registerDrupalTwigFilters: shouldRegisterDrupalTwigFilters(env),
-    // Twig updates are handled by emulsifyTwigModulePlugin.hotUpdate.
-    // Vituum's full reload would defeat HMR by reloading the whole iframe on
-    // every Twig save before module graph invalidation can update the story.
+    // Preserve the public reload callback. The module plugin handles Twig HMR.
     reload: () => false,
   };
 

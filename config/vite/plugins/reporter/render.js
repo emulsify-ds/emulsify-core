@@ -1,8 +1,8 @@
 /**
  * @file Line rendering for the Emulsify develop reporter.
  *
- * Every function here is pure: it takes a diagnostics snapshot and returns an
- * array of finished lines. Keeping rendering separate from the Vite plugin
+ * Each renderer returns complete lines. The facts block reads the available
+ * width at render time. Keeping rendering separate from the Vite plugin
  * lifecycle means the output can be asserted directly in tests without running
  * a build, and it enforces the append-only constraint by construction — there
  * is no stream to rewrite, only strings to hand back.
@@ -125,25 +125,40 @@ export function renderBanner({ version, unicode = true, styler }) {
     '',
     ...mark,
     `${INDENT}${styler('gray', `core ${version || '0.0.0'}`)}`,
-    '',
   ];
 }
 
-/**
- * Labels for the rows in the facts block.
- *
- * @type {{platform: string, input: string, output: string, packages: string}}
- */
-const FACT_LABELS = {
-  platform: 'platform',
-  input: 'input',
-  output: 'output',
-  packages: 'packages',
-};
+// Reserve the longest label plus three spaces, even if its group is absent.
+const LABEL_WIDTH = 'packages'.length + 3;
+const VALUE_COLUMN = DETAIL_INDENT.length + LABEL_WIDTH;
+
+function factRow(label, value, styler) {
+  return `${DETAIL_INDENT}${styler('gray', label.padEnd(LABEL_WIDTH))}${value}`;
+}
 
 /**
  * @typedef {{packageCount: number, totalBytes: number, largest: {fileName: string, bytes: number}}} PackageSummary
  */
+
+/**
+ * Collapse intermediate directories in long project and package file paths.
+ *
+ * @param {string} fileName - Relative path to the largest file.
+ * @param {boolean} unicode - Whether the terminal supports Unicode.
+ * @param {number} room - Remaining columns after the label and size.
+ * @param {number} prefixCount - Number of directory segments to retain.
+ * @returns {string} Path for the facts block.
+ */
+function shortenLargestPath(fileName, unicode, room, prefixCount) {
+  if (fileName.length <= room) return fileName;
+
+  const segments = fileName.split('/');
+  if (segments.length <= prefixCount + 1) return fileName;
+
+  const prefix = segments.slice(0, prefixCount).join('/');
+  const shortened = `${prefix}/${unicode ? '…' : '...'}/${segments.at(-1)}`;
+  return shortened.length < fileName.length ? shortened : fileName;
+}
 
 /**
  * Render the project facts block.
@@ -160,6 +175,8 @@ const FACT_LABELS = {
  *   outputRows?: Array<{path: string, write?: {fileCount: number, totalBytes: number, largest?: {fileName: string, bytes: number}}}>,
  *   packageSummary?: PackageSummary,
  *   write?: {fileCount: number, totalBytes: number, largest?: {fileName: string, bytes: number}},
+ *   unicode?: boolean,
+ *   stream?: {isTTY?: boolean, columns?: number},
  *   styler: (format: string|string[], text: string) => string
  * }} options - Facts inputs.
  * @returns {string[]} Facts lines.
@@ -171,133 +188,117 @@ export function renderFacts({
   outputRows = [],
   packageSummary,
   write,
+  unicode = true,
   styler,
+  stream = process.stdout,
 }) {
-  const labelWidth = Math.max(
-    ...Object.values(FACT_LABELS).map((label) => label.length),
+  const columns = stream.isTTY && stream.columns > 0 ? stream.columns : 80;
+  const row = (label, value) => factRow(label, value, styler);
+  const lines = [row('platform', platformLabel(platform))];
+  const destinations = outputRows.length
+    ? outputRows
+    : [{ path: outDir, write }];
+  const hasTotal = destinations.length > 1 && Boolean(write);
+  const tallies = [...destinations.map((entry) => entry.write), write].filter(
+    Boolean,
   );
 
-  /**
-   * Render one labelled row, or a continuation row when the label repeats.
-   *
-   * @param {string|undefined} label - Row label, omitted for continuations.
-   * @param {string} value - Rendered value.
-   * @returns {string} Finished line.
-   */
-  const row = (label, value) =>
-    `${DETAIL_INDENT}${styler('gray', (label || '').padEnd(labelWidth))}    ${value}`;
+  // Measure before styling so ANSI escapes never count towards a column.
+  const pathWidth = Math.max(
+    ...inputRows.map((entry) => entry.path.length),
+    ...destinations.map((entry) => entry.path.length),
+    hasTotal ? 'total'.length : 0,
+  );
+  const countWidth = Math.max(
+    1,
+    ...inputRows.map((entry) => String(entry.count).length),
+    ...tallies.map((tally) => String(tally.fileCount).length),
+  );
 
-  const lines = [row(FACT_LABELS.platform, platformLabel(platform))];
-
-  // Paths are padded to a shared width and counts are right-aligned on their
-  // digits, so both the paths and the numbers read as columns however many roots
-  // a project declares. Padding is applied before styling because ANSI escapes
-  // carry no display width and would skew every row by a different amount.
-  if (inputRows.length > 0) {
-    const pathWidth = Math.max(...inputRows.map((entry) => entry.path.length));
-    const countWidth = Math.max(
-      ...inputRows.map((entry) => String(entry.count).length),
-    );
-
+  if (inputRows.length) {
+    lines.push('');
     inputRows.forEach((entry, index) => {
-      // An overflow row names a count of directories rather than a directory, so
-      // it is dimmed to keep it from reading as a path.
       const path = styler(
         entry.overflow ? 'gray' : 'cyan',
         entry.path.padEnd(pathWidth),
       );
+      // A configured root that matched nothing warrants attention.
       const noun = entry.count === 1 ? 'entry' : 'entries';
       const count = styler(
-        // A configured root that matched nothing is the row most likely to be a
-        // misconfiguration, so it is the one row here that is not dim.
         entry.count === 0 ? 'yellow' : 'gray',
         `${String(entry.count).padStart(countWidth)} ${noun}`,
       );
-
-      lines.push(
-        row(index === 0 ? FACT_LABELS.input : '', `${path}  ${count}`),
-      );
+      lines.push(row(index === 0 ? 'input' : '', `${path}  ${count}`));
     });
   }
 
-  /**
-   * Render the numeric facts following one output path.
-   *
-   * @param {{fileCount: number, totalBytes: number, largest?: {fileName: string, bytes: number}}|undefined} summary - Bundle tally.
-   * @param {boolean} includeLargest - Whether to name the largest file.
-   * @returns {string} Styled facts with their leading column gap.
-   */
-  const outputSuffix = (summary, includeLargest = true) => {
-    if (!summary) return '';
+  const packages = packageSummary
+    ? pluralize(packageSummary.packageCount, 'package')
+    : '';
+  const countColumn = pathWidth + 2;
+  const sizeStart =
+    Math.max(countColumn + countWidth + ' files'.length, packages.length) + 3;
+  const sizeWidth = Math.max(
+    6,
+    ...tallies.map((tally) => formatBytes(tally.totalBytes).length),
+    packageSummary ? formatBytes(packageSummary.totalBytes).length : 0,
+  );
+  const size = (bytes) => formatBytes(bytes).padStart(sizeWidth);
 
-    const facts = [
-      pluralize(summary.fileCount, 'file'),
-      formatBytes(summary.totalBytes),
-    ];
-
-    if (includeLargest && summary.largest) {
-      facts.push(
-        `largest ${summary.largest.fileName} ${formatBytes(summary.largest.bytes)}`,
-      );
-    }
-
-    return styler('gray', `  ${facts.join(SEPARATOR)}`);
+  // Large sizes can exceed the usual six columns. Measure the rendered prefix.
+  const largestRow = ({ fileName, bytes }, prefixCount = 1) => {
+    const prefix = `${unicode ? '└' : '-'} largest ${formatBytes(bytes).padStart(6)}  `;
+    const room = columns - VALUE_COLUMN - prefix.length;
+    const path = shortenLargestPath(fileName, unicode, room, prefixCount);
+    return row('', styler('gray', prefix + path));
   };
 
-  const destinations =
-    outputRows.length > 0 ? outputRows : [{ path: outDir, write }];
-  const hasTotal = destinations.length > 1 && Boolean(write);
-  const pathWidth = Math.max(
-    ...destinations.map((entry) => entry.path.length),
-    hasTotal ? 'total'.length : 0,
-  );
-
-  destinations.forEach((entry, index) => {
-    const destinationWrite =
-      destinations.length === 1 && !entry.write ? write : entry.write;
-    const path = styler('cyan', entry.path.padEnd(pathWidth));
-
-    lines.push(
-      row(
-        index === 0 ? FACT_LABELS.output : '',
-        `${path}${outputSuffix(destinationWrite)}`,
-      ),
+  const outputRow = (label, path, tally, color) => {
+    if (!tally) return row(label, styler(color, path));
+    const noun = tally.fileCount === 1 ? 'file' : 'files';
+    const count = `${String(tally.fileCount).padStart(countWidth)} ${noun}`;
+    return row(
+      label,
+      styler(color, path.padEnd(countColumn)) +
+        styler(
+          'gray',
+          count.padEnd(sizeStart - countColumn) + size(tally.totalBytes),
+        ),
     );
+  };
+
+  lines.push('');
+  destinations.forEach((entry, index) => {
+    const tally =
+      entry.write ?? (destinations.length === 1 ? write : undefined);
+    lines.push(
+      outputRow(index === 0 ? 'output' : '', entry.path, tally, 'cyan'),
+    );
+    if (tally?.largest) lines.push(largestRow(tally.largest));
   });
 
   if (hasTotal) {
+    const rule = (unicode ? '─' : '-').repeat(sizeStart + sizeWidth);
     lines.push(
-      row(
-        '',
-        `${styler('gray', 'total'.padEnd(pathWidth))}${outputSuffix(write, false)}`,
-      ),
+      row('', styler('gray', rule)),
+      outputRow('', 'total', write, 'gray'),
     );
   }
 
   if (packageSummary) {
-    const { packageCount, totalBytes, largest } = packageSummary;
-    const facts = [
-      pluralize(packageCount, 'package'),
-      formatBytes(totalBytes),
-      `largest ${largest.fileName} ${formatBytes(largest.bytes)}`,
-    ];
+    const { totalBytes, largest } = packageSummary;
     lines.push(
-      row(FACT_LABELS.packages, styler('gray', facts.join(SEPARATOR))),
+      '',
+      row(
+        'packages',
+        styler('gray', packages.padEnd(sizeStart) + size(totalBytes)),
+      ),
+      largestRow(largest, largest.fileName.startsWith('@') ? 2 : 1),
     );
   }
 
   return lines;
 }
-
-/**
- * Labels for the URL rows printed beneath a ready headline.
- *
- * @type {{local: string, network: string}}
- */
-const URL_LABELS = {
-  local: 'local',
-  network: 'network',
-};
 
 /**
  * Render the ready state for a long-running service.
@@ -318,8 +319,10 @@ const URL_LABELS = {
  *
  * @param {{
  *   service?: string,
- *   urls?: {local?: string, network?: string},
+ *   unicode?: boolean,
+ *   urls?: {local?: string, network?: string|string[], networkUnexposed?: boolean},
  *   durationMs?: number,
+ *   timings?: {managerMs: number, previewMs: number},
  *   portDrift?: {requested: number|string, actual: number|string},
  *   styler: (format: string|string[], text: string) => string
  * }} options - Ready-state inputs.
@@ -329,6 +332,7 @@ export function renderReady({
   service = 'storybook',
   urls = {},
   durationMs,
+  timings,
   portDrift,
   unicode = true,
   styler,
@@ -337,6 +341,12 @@ export function renderReady({
     portDrift && String(portDrift.requested) !== String(portDrift.actual);
 
   const facts = [];
+  if (timings) {
+    facts.push(
+      `manager ${formatDuration(timings.managerMs)}`,
+      `preview ${formatDuration(timings.previewMs)}`,
+    );
+  }
   if (Number.isFinite(durationMs)) facts.push(formatDuration(durationMs));
   if (drifted) {
     facts.push(`port ${portDrift.requested} in use, using ${portDrift.actual}`);
@@ -345,84 +355,40 @@ export function renderReady({
   const symbol = drifted
     ? styler('yellow', SYMBOLS.warning)
     : styler('green', SYMBOLS.ok);
-  const headline = drifted
-    ? styler('yellow', `${service} ready`)
-    : `${service} ready`;
+  const headline = drifted ? styler('yellow', 'ready') : 'ready';
   const suffix =
     facts.length > 0 ? styler('gray', SEPARATOR + facts.join(SEPARATOR)) : '';
 
-  const lines = [`${INDENT}${symbol} ${headline}${suffix}`];
+  const lines = [
+    '',
+    renderDivider(service, unicode, styler),
+    '',
+    `${INDENT}${symbol} ${headline}${suffix}`,
+  ];
 
-  const rows = Object.entries(URL_LABELS).filter(([key]) => urls[key]);
+  const rows = [
+    { label: 'local', value: urls.local },
+    ...[urls.network].flat().map((value, index) => ({
+      label: index === 0 ? 'network' : '',
+      value,
+    })),
+  ].filter(({ value }) => value);
+  if (urls.networkUnexposed) {
+    rows.push({
+      label: 'network',
+      value: 'add --host to share on your network',
+      dim: true,
+    });
+  }
   if (rows.length === 0) return lines;
 
-  // Padding is applied before styling so ANSI escapes never skew the columns.
-  const labelWidth = Math.max(...rows.map(([, label]) => label.length));
-
-  const body = rows.map(
-    ([key, label]) =>
-      `${INDENT}${INDENT}${styler('gray', label.padEnd(labelWidth))}   ${styler(['bold', 'cyan'], urls[key])}`,
-  );
-
-  // The rules are measured from the longest row rather than fixed, so a long
-  // network address or an added row cannot punch through the panel. Width is
-  // taken from the unstyled text because ANSI escapes carry no display width.
-  const width =
-    Math.max(
-      ...rows.map(
-        ([key, label]) =>
-          INDENT.length * 2 +
-          label.padEnd(labelWidth).length +
-          3 +
-          urls[key].length,
-      ),
-    ) - INDENT.length;
-
   lines.push('');
-  lines.push(...renderPanel(body, width, drifted, unicode, styler));
-  // Storybook keeps logging after it announces itself — timing lines, and under
-  // `--ci` a migration notice or two. Closing with a blank line stops those from
-  // butting straight up against the panel's lower rule.
-  lines.push('');
-
+  for (const { label, value, dim } of rows) {
+    lines.push(
+      factRow(label, styler(dim ? 'dim' : ['bold', 'cyan'], value), styler),
+    );
+  }
   return lines;
-}
-
-/**
- * Frame a block of rows between two half-block rules.
- *
- * Storybook draws its ready state in a rounded box, which reads as a second
- * tool's output rather than as part of the build. The rules here are built from
- * the same half-block glyphs as the wordmark, so the panel belongs to Emulsify's
- * visual language instead of importing another tool's.
- *
- * The glyph choice is deliberate: `▄` sits on the baseline and `▀` sits at cap
- * height, so the pair encloses the rows without the corner joins that
- * box-drawing characters need — and without the alignment failures those joins
- * produce when a row contains a character the font renders at a different width.
- *
- * Terminals that cannot render block glyphs get the rows alone. The same
- * `supportsUnicode()` gate gives the wordmark its plain-text fallback, so a
- * terminal always gets both treatments or neither.
- *
- * @param {string[]} body - Rendered rows to enclose.
- * @param {number} width - Rule width in columns.
- * @param {boolean} warned - Whether the panel reports a problem.
- * @param {boolean} unicode - Whether block glyphs are safe to emit.
- * @param {(format: string|string[], text: string) => string} styler - Styling function.
- * @returns {string[]} Panel lines.
- */
-function renderPanel(body, width, warned, unicode, styler) {
-  if (!unicode) return body;
-
-  const color = warned ? 'yellow' : 'cyan';
-  const safeWidth = Math.max(1, Math.round(width));
-
-  return [
-    `${INDENT}${styler(color, '▄'.repeat(safeWidth))}`,
-    ...body,
-    `${INDENT}${styler(color, '▀'.repeat(safeWidth))}`,
-  ];
 }
 
 /**
@@ -945,7 +911,7 @@ function renderExternalizedModules(modules = [], styler) {
  * Import and syntax errors live in their own buckets rather than in
  * `snapshot.errors`, so a check against errors alone reads a stylesheet that
  * never compiled as a success. That is precisely how a mistyped `@use` used to
- * report "rebuilt in 1.69s" while dist/ kept the previous CSS.
+ * report "rebuilt in 1.69 s" while dist/ kept the previous CSS.
  *
  * @param {{errors?: object[], importErrors?: object[], syntaxErrors?: object[]}} snapshot - Diagnostics snapshot.
  * @returns {boolean} TRUE when the cycle produced no usable output.
@@ -1074,7 +1040,7 @@ const DIVIDER_WIDTH = 54;
  * Render a labelled section divider.
  *
  * Falls back to ASCII dashes where box-drawing characters would not render, on
- * the same gate as the wordmark and the ready panel.
+ * the same gate as the wordmark.
  *
  * @param {string} label - Section label.
  * @param {boolean} unicode - Whether box-drawing characters are safe to emit.
@@ -1352,6 +1318,7 @@ export function renderAssetSummary({ assetRows = [], rebases = [], styler }) {
  *   inputFiles?: Array<{path: string, bytes?: number}>,
  *   outputFiles?: Array<{fileName: string, bytes: number, gzipBytes?: number}>,
  *   unicode?: boolean,
+ *   stream?: {isTTY?: boolean, columns?: number},
  *   styler: (format: string|string[], text: string) => string
  * }} options - Summary inputs.
  * @returns {string[]} Summary lines.
@@ -1375,6 +1342,7 @@ export function renderSummary({
   write,
   inputFiles = [],
   outputFiles = [],
+  stream,
   unicode = true,
   styler,
 }) {
@@ -1400,8 +1368,8 @@ export function renderSummary({
   // of rows followed by some headings. The labels also give the facts block
   // somewhere to end: without one, `output` ran straight into the build result.
   //
-  // Storybook's startup lines land between the banner and this block, so it opens
-  // with a blank line rather than trusting whatever printed last to have left one.
+  // Either process can finish first. Each block owns its leading gap and
+  // leaves the next line free for another block or an immediate rebuild.
   return [
     '',
     renderDivider('project', unicode, styler),
@@ -1413,6 +1381,8 @@ export function renderSummary({
       outputRows,
       packageSummary,
       write,
+      stream,
+      unicode,
       styler,
     }),
     // The verbose listings expand the two rows above them, so they sit directly
@@ -1433,7 +1403,6 @@ export function renderSummary({
       syntaxErrors,
       unicode,
     ),
-    '',
   ];
 }
 

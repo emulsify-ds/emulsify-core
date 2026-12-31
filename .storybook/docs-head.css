@@ -1,0 +1,163 @@
+/* Stop at Storybook's inline story boundaries, even for nested headings and tables. */
+@scope (body) to (.docs-story, .sb-story, [data-story-block]) {
+  /* Keep space for heading links without wasting vertical space on phones. */
+  #storybook-docs .sbdocs-wrapper {
+    padding-block: clamp(2rem, 5vw, 4rem);
+  }
+
+  /* Give the page title breathing room above the first section. */
+  #storybook-docs .sbdocs-content h1 {
+    font-size: clamp(2rem, 4vw, 2.5rem);
+    line-height: 1.15;
+    margin-block-end: 2rem;
+    overflow-wrap: anywhere;
+  }
+
+  /* Separate sections with space in place of a heavy underline. */
+  #storybook-docs .sbdocs-content h2 {
+    font-size: clamp(1.5rem, 2.5vw, 1.75rem);
+    line-height: 1.25;
+    margin-block-start: 2rem;
+    padding-block-end: 0;
+    border-block-end: none;
+  }
+
+  /* Limit prose line length independently of wide previews. */
+  #storybook-docs .sbdocs-content :is(p, li):not(.sb-unstyled *) {
+    max-inline-size: 68ch;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  /* Wrap long inline examples without changing fenced code blocks. */
+  #storybook-docs :is(p, li, td) code:not(pre code) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* Keep wide control tables from scrolling the whole page on phones. */
+  #storybook-docs .sbdocs-content :has(> .docblock-argstable) {
+    overflow-x: auto;
+  }
+
+  /* Align the reset button inside the header and reserve room for it. */
+  #storybook-docs .docblock-argstable {
+    margin: 0;
+  }
+
+  /* Leave space for the reset action in the last column. */
+  #storybook-docs .docblock-argstable th:last-child {
+    padding-inline-end: 48px;
+  }
+
+  /* Keep table labels legible alongside the controls. */
+  #storybook-docs .sbdocs-content table {
+    font-size: 14px;
+    line-height: 1.5;
+    border-spacing: 0;
+  }
+
+  /* Remove the shadow from the args table body. */
+  #storybook-docs .docblock-argstable-body {
+    filter: none;
+  }
+
+  /* Replace boxed cells with a single light rule under each row. */
+  #storybook-docs table :is(th, td) {
+    padding: 0.625rem clamp(0.5rem, 1.5vw, 1rem);
+    border: none;
+    border-block-end: 1px solid #ccecfa;
+    text-align: start;
+  }
+
+  /* Distinguish headers without letter-spaced capitals. */
+  #storybook-docs table th {
+    background: #e6f5fc;
+    color: #00405b;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+
+  /* Keep the group chevron inside its cell even on the narrow layout. */
+  #storybook-docs .docblock-argstable tr[title] td:first-child {
+    padding-inline-start: 20px;
+  }
+
+  /* Give preview actions and Controls room for pointer and keyboard use. */
+  #storybook-docs .sbdocs-content button {
+    min-inline-size: 32px;
+    min-block-size: 32px;
+    font-size: 14px;
+  }
+
+  /* Restore sentence case and contrast on collapsed and expanded groups. */
+  #storybook-docs .docblock-argstable-body tr[title] td {
+    color: #00405b;
+    font-size: 14px;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+
+  /* Match editable values and switch labels to the rest of the table. */
+  #storybook-docs
+    .docblock-argstable
+    :is(textarea, select, input, [role='switch'] ~ span) {
+    font-size: 14px;
+  }
+
+  /* Draw a visible switch boundary around the full label target. */
+  #storybook-docs .docblock-argstable label:has(> [role='switch']) {
+    border: 1px solid #005f89;
+    background: #e6f5fc;
+    min-block-size: 32px;
+  }
+
+  /* Keep the unselected label readable without fading it to half opacity. */
+  #storybook-docs .docblock-argstable [role='switch'] ~ span {
+    color: #00405b;
+    font-weight: 500;
+    transition: none;
+  }
+
+  /* Add weight as well as color to distinguish the selected option. */
+  #storybook-docs
+    .docblock-argstable
+    :is(
+      [role='switch']:not(:checked) + span,
+      [role='switch']:checked ~ span:last-of-type
+    ) {
+    background: #005f89;
+    color: white;
+    font-weight: 700;
+  }
+
+  /* Keep links in the Controls table large enough to tap. */
+  #storybook-docs .docblock-argstable a {
+    min-block-size: 24px;
+    min-inline-size: 24px;
+  }
+
+  @media (max-width: 36rem) {
+    /* Leave the full width for the arguments on narrow screens. */
+    #storybook-docs .docblock-argstable {
+      margin-block-start: 44px;
+    }
+
+    /* Fit the headings without competing with the reset button above them. */
+    #storybook-docs .docblock-argstable tr:not([title]) :is(th, td) {
+      padding-inline: 4px !important;
+    }
+  }
+
+  /* Dark blue remains visible on both white and tinted table headers. */
+  #storybook-docs :focus-visible:not(input[role='switch']),
+  #storybook-docs label:has(> [role='switch']:focus-visible) {
+    outline: 2px solid #005f89;
+    outline-offset: 2px;
+  }
+
+  /* Group buttons span their cell, so their focus ring must fit inside it. */
+  #storybook-docs .docblock-argstable tr[title] button:focus-visible {
+    outline-offset: -2px;
+  }
+}

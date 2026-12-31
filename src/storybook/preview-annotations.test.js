@@ -99,7 +99,7 @@ describe('project preview annotations', () => {
     const module = { default: parameters, decorators };
     const coreParameters = {
       layout: 'fullscreen',
-      a11y: { config: { detailedReport: true, rules: [] } },
+      a11y: { config: { rules: [] } },
     };
 
     expect(normalizePreviewOverrideModule(module)).toBe(parameters);

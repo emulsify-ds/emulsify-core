@@ -71,6 +71,37 @@ describe('source file index helpers', () => {
     expect(index.all()).toHaveLength(2);
   });
 
+  it('excludes installed skin modules beside slots from normal discovery', () => {
+    projectDir = makeTempProject();
+    const write = (relativePath, contents = '') => {
+      const file = join(projectDir, relativePath);
+      fs.mkdirSync(join(file, '..'), { recursive: true });
+      fs.writeFileSync(file, contents);
+      return file;
+    };
+    write('src/skins/classic/skin.json', '{"name":"classic"}');
+    write('src/skins/classic/_standalone.scss');
+    write('src/components/card/skins/classic/card-skin/index.scss');
+    write('src/base/skins/classic/site-skin.scss');
+    const regular = write('src/components/card/card.scss');
+    const uninstalled = write(
+      'src/components/card/skins/ordinary/regular.scss',
+    );
+
+    const index = createSourceFileIndex({
+      projectDir,
+      componentRootRecords: [{ directory: join(projectDir, 'src/components') }],
+      globalRootRecords: [{ directory: join(projectDir, 'src') }],
+    });
+
+    expect(
+      index
+        .all()
+        .map(({ absPath }) => absPath)
+        .sort(),
+    ).toEqual([regular, uninstalled].sort());
+  });
+
   it('refreshes the indexed tree between watch cycles', () => {
     projectDir = makeTempProject();
     const componentRoot = join(projectDir, 'src/components');

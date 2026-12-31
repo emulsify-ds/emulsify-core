@@ -1,0 +1,4 @@
+card:
+  css:
+    component:
+      './dist/css/card/card.css?v=1': { weight: 2 } # Keep the cache key.

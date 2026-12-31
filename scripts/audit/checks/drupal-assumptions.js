@@ -2,6 +2,7 @@
  * @file Drupal assumption audit check.
  */
 
+import { coreDocsUrl } from '../../../src/docs-url.js';
 import { lineNumberAt } from '../../lib/text.js';
 import { makeFinding } from '../lib/findings.js';
 import { cachedReadFile } from '../lib/files.js';
@@ -39,7 +40,7 @@ export function auditDrupalAssumptions(context) {
         line: lineNumberAt(source, match.index || 0),
         message:
           'Drupal-specific Storybook/runtime code was found, but the active platform is not drupal.',
-        docs: 'https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/platform-adapters.md',
+        docs: coreDocsUrl('platform-adapters.md'),
       }),
     );
   }

@@ -23,12 +23,14 @@
  * - CSS assets keep their path and drop the internal `__style` suffix if present.
  */
 
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { escape } from 'glob';
 import { createLogger, defineConfig, mergeConfig } from 'vite';
-import path from 'node:path';
 
 import { resolveEnvironment } from './environment.js';
 import { makePlugins } from './plugins.js';
-import { buildInputs } from './entries.js';
+import { buildInputs, cssAssetFileName } from './entries.js';
 import { createSourceFileIndex } from './plugins/assets/source-file-index.js';
 import { createDiagnosticsCollector } from './plugins/reporter/diagnostics.js';
 import {
@@ -40,8 +42,50 @@ import {
   isVerbose,
 } from './plugins/reporter/vite-logger.js';
 import { isWatchInvocation } from './plugins/reporter/watch-mode.js';
+import { coerceToProjectPath } from './project-config.js';
+import {
+  findSourceRoot,
+  relativeFrom,
+  sourceAssetOutputPath,
+} from './project-structure.js';
 import { loadProjectExtensions } from './project-extensions.js';
+import { createSkinImporter } from './skins.js';
+import { resolveAssetRoots } from './utils/asset-roots.js';
+import { toPosixPath } from './utils/paths.js';
 import { mergeReactSingletonResolve } from './utils/react-singleton.js';
+
+// Vite 8 forwards polling options to Rolldown but drops Chokidar's ignore
+// list. Filter the native watcher itself, keeping linked packages watchable
+// at their real paths outside node_modules.
+function watchExclusions({ root, cacheDir, build }, structure) {
+  // Vite normally caches under node_modules, falling back to .vite in a
+  // standalone project without a package or a node_modules directory.
+  const cache =
+    cacheDir ||
+    (existsSync(resolve(root, 'package.json')) ||
+    existsSync(resolve(root, 'node_modules'))
+      ? 'node_modules/.vite'
+      : '.vite');
+  const directories = [resolve(root, cache), resolve(root, build.outDir)];
+  // Project structure already rules out mirrors that overlap source roots.
+  if (structure.mirrorComponentOutput) {
+    directories.push(
+      resolve(structure.projectDir, structure.output.components),
+    );
+  }
+
+  return [
+    '**/node_modules/**',
+    '**/.git/**',
+    ...directories.map(
+      (dir) =>
+        escape(toPosixPath(dir), {
+          windowsPathsNoEscape: true,
+          magicalBraces: true,
+        }) + '/**',
+    ),
+  ];
+}
 
 async function createViteConfig({ command, isStorybookBuild = false } = {}) {
   /**
@@ -63,6 +107,9 @@ async function createViteConfig({ command, isStorybookBuild = false } = {}) {
   /** @type {EmulsifyEnv} */
   const env = resolveEnvironment();
   const sourceFileIndex = createSourceFileIndex(env.projectStructure);
+  const assetRoots = resolveAssetRoots(env, { existingOnly: false }).map(
+    (directory) => ({ name: 'assets', directory }),
+  );
 
   // Watch mode controls compilation settings and quiet logging. Theme builds
   // share the banner and summary in both modes; static Storybook builds keep
@@ -190,9 +237,14 @@ async function createViteConfig({ command, isStorybookBuild = false } = {}) {
       // one deduplicated tally per develop session or standalone Storybook
       // build, so the debt stays visible without the repetition.
       // `shouldQuietSass` owns which invocations get this.
-      ...(shouldQuietSass({ watching, command, verbose: isVerbose() })
-        ? { preprocessorOptions: { scss: createSassOptions(diagnostics) } }
-        : {}),
+      preprocessorOptions: {
+        scss: {
+          importers: [createSkinImporter({ projectDir: env.projectDir })],
+          ...(shouldQuietSass({ watching, command, verbose: isVerbose() })
+            ? createSassOptions(diagnostics)
+            : {}),
+        },
+      },
     },
 
     build: {
@@ -238,28 +290,31 @@ async function createViteConfig({ command, isStorybookBuild = false } = {}) {
             const file = assetInfo.name || assetInfo.fileName || '';
             if (file.endsWith('.css')) {
               // Drop the CSS key suffix used to avoid JS/CSS entry collisions.
-              return file.replace(/__style(?=\.css$)/, '');
+              return cssAssetFileName(file);
             }
             const [original] = Array.isArray(assetInfo.originalFileNames)
               ? assetInfo.originalFileNames
               : assetInfo.originalFileName
                 ? [assetInfo.originalFileName]
                 : [];
-            if (original) {
-              const normalizedOriginal = path.normalize(original);
-              const relativeToProject = path.isAbsolute(normalizedOriginal)
-                ? path.relative(env.projectDir, normalizedOriginal)
-                : normalizedOriginal.replace(/^[/\\]+/, '');
-              const normalizedRelative = relativeToProject
-                .split(path.sep)
-                .join('/');
-              // Prevent traversing above dist/ if a relative path climbs directories.
-              const safePath = normalizedRelative.startsWith('..')
-                ? normalizedRelative.replace(/^(\.\.\/)+/g, '')
-                : normalizedRelative;
-              if (safePath) {
-                return safePath;
-              }
+            const source =
+              original &&
+              coerceToProjectPath(env.projectDir, toPosixPath(original));
+            if (source) {
+              const projectPath = relativeFrom(source, env.projectDir);
+              if (isStorybookBuild) return projectPath;
+
+              // Vite emits imported files independently of Core's static
+              // copy pass. Use the same destination for both.
+              const output = sourceAssetOutputPath(
+                source,
+                env.projectStructure,
+              );
+              if (output) return output;
+              const assetRoot = findSourceRoot(source, assetRoots);
+              if (assetRoot)
+                return 'assets/' + relativeFrom(source, assetRoot.directory);
+              return projectPath.replace(/^src\//, '');
             }
             return 'assets/[name][extname]';
           },
@@ -284,27 +339,23 @@ async function createViteConfig({ command, isStorybookBuild = false } = {}) {
       ? mergeConfig(base, extensionPatch)
       : base;
 
-  // A project extension can enable watch mode without a CLI flag. Apply the
-  // same development defaults in that case while preserving any explicit
-  // sourcemap or minification choices in the extension itself.
-  if (!watching && patched.build?.watch) {
-    const extensionBuild = extensionPatch.build || {};
-    return {
-      ...patched,
-      build: {
-        ...patched.build,
-        ...(!Object.hasOwn(extensionBuild, 'sourcemap')
-          ? { sourcemap: true }
-          : {}),
-        ...(!Object.hasOwn(extensionBuild, 'minify') ? { minify: false } : {}),
-        ...(!Object.hasOwn(extensionBuild, 'cssMinify')
-          ? { cssMinify: false }
-          : {}),
-      },
-    };
-  }
+  // Even an empty watch object starts a persistent build. Merge exclusions
+  // only after extensions have chosen their watch options and output paths.
+  if (!watching && !patched.build?.watch) return patched;
 
-  return patched;
+  // An extension can enable watch without a CLI flag. Supply the development
+  // defaults in that case, preserving any explicit compilation choices.
+  const extensionBuild = extensionPatch.build || {};
+  return mergeConfig(patched, {
+    build: {
+      watch: { exclude: watchExclusions(patched, env.projectStructure) },
+      ...(!watching && {
+        sourcemap: extensionBuild.sourcemap ?? true,
+        minify: extensionBuild.minify ?? false,
+        cssMinify: extensionBuild.cssMinify ?? false,
+      }),
+    },
+  });
 }
 
 export default defineConfig(createViteConfig);

@@ -55,7 +55,11 @@ const releaseRules = [
 ];
 
 const parserOpts = {
+  // The main PR check analyzes the title as a possible squash commit.
+  breakingHeaderPattern: /^(\w+)(?:\((.*)\))?!: (.*)$/,
   noteKeywords: ['BREAKING CHANGE', 'BREAKING CHANGES', 'BREAKING'],
+  // Keep the parser's optional bullet and colon, but require uppercase keywords.
+  notesPattern: (keywords) => new RegExp(`^(?:\\*\\s+)?(${keywords}):\\s*(.*)`),
 };
 
 const commitAnalyzerOptions = {

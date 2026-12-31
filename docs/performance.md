@@ -14,6 +14,19 @@ story. The default concurrency of two checks limits how many pages are scanned
 at the same time. The browser benchmark measures run duration and sampled peak
 browser memory. [Browser benchmark instructions](../scripts/benchmarks/README.md#run-the-workloads)
 
+## Development Rebuilds
+
+The Vite build in `npm run develop` watches project sources. Core excludes
+`node_modules/`, `.git/`, Vite's cache and the build output so a timestamp
+change in an installed package cannot start another build. Core also excludes
+`components/` when it holds mirrored output. Projects that use `components/`
+as a source root still get rebuilds there.
+
+Restart `npm run develop` after changing installed dependencies, as you would
+with Vite's dev server. Vite follows symlinks to their real paths, so edits to
+linked packages outside `node_modules/` still trigger
+[rebuilds](develop-reporter.md#rebuilds).
+
 ## Development Sourcemaps
 
 `vite build --watch` leaves JavaScript and CSS readable and emits external maps
@@ -38,12 +51,63 @@ that value without changing the selector or declaration's source line.
 Development maps remain on disk for devtools but are excluded from reporter
 counts, sizes, largest-file summaries, verbose listings, and rebuild details.
 
+## Storybook Startup
+
+On December 22, 2026, the [startup benchmark](../scripts/benchmarks/README.md#measure-storybook-startup)
+compared packed Core 4.6.1 (`v4.6.1`, Storybook 10.6.10) and Core 5.0.0
+(`7a8aa5b`, Storybook 11.1.0). Both used Node 26.15.1 and npm 12.2.3 on
+the same Apple M2 Max with 12 CPU cores and 64 GiB of memory, running
+macOS 27.2.1 on arm64.
+
+Each cell shows median **manager / preview / wall to ready** in milliseconds,
+rounded to the nearest millisecond. The runner discarded one priming start
+per case, then measured five warm and three cold starts. It cleared the
+Storybook and Vite application caches before each cold start. The operating
+system's file cache stayed warm. Wall time starts at process launch and
+ends at Storybook's readiness line, before browser rendering.
+
+| Project              | Core 4.6.1 warm |   Core 5 warm |  Core 4.6.1 cold |   Core 5 cold |
+| -------------------- | --------------: | ------------: | ---------------: | ------------: |
+| Mixed Storybook      | 94 / 81 / 1,001 | 82 / 59 / 747 | 101 / 83 / 1,055 | 81 / 59 / 745 |
+| Large Twig Storybook | 90 / 90 / 1,006 | 79 / 65 / 752 |    84 / 88 / 997 | 74 / 64 / 737 |
+
+[Raw samples, medians and ranges for all 19 cases](../scripts/benchmarks/results/5.0.0.json)
+
+### What changed startup time
+
+On the mixed fixture, changing only Core 4's Storybook packages to 11.1.0
+brought the warm wall median from 1,001 to 762 ms. Changing only Vite from
+8.4.1 to 8.4.5 gave 1,010 ms. The plain React-Vite controls also reached
+readiness sooner on Storybook 11.1.0, with a warm wall median of 642 ms
+compared with 926 ms on 10.6.10. These comparisons point to the Storybook
+upgrade as the largest measured contributor on this machine.
+
+Skipping the skins plugin gave warm medians of 749 ms for mixed and
+789 ms for large Twig. The samples show no consistent gain from removing
+it. With Storybook's default docgen server enabled, varying
+`typescript.reactDocgen` between `false` and `'react-docgen'` moved the
+warm preview median by 2 ms in each fixture.
+With the server disabled, enabling `react-docgen` in the mixed fixture
+raised the preview median from 62 to 146 ms warm and from 63 to 144 ms cold.
+
+### Deferred axe rules
+
+Core 5 initializes axe-core when the preview first requests its rules.
+Each pair below compares eager initialization with the shipped deferred
+behavior, holding the installation and project files fixed. The benchmark
+ends before the browser requests the module.
+
+| Packed Core 5 project | Warm preview (ms) | Cold preview (ms) | Warm wall to ready (ms) | Cold wall to ready (ms) |
+| --------------------- | ----------------: | ----------------: | ----------------------: | ----------------------: |
+| Mixed Storybook       |           75 → 59 |           74 → 59 |               761 → 747 |               762 → 745 |
+| Large Twig Storybook  |           82 → 65 |           82 → 64 |               769 → 752 |               761 → 737 |
+
 ## Storybook Accessibility
 
-Core computes the default accessibility rule list in Node when it configures
-Storybook. The preview receives the rule data from Vite, and Storybook's
-accessibility addon loads the axe engine when it runs a scan. Projects can
-continue to override `parameters.a11y` in their preview configuration.
+Core computes the default accessibility rule list in Node when the preview
+first requests the rules from Vite. Storybook's accessibility addon loads
+the axe engine when it runs a scan. Projects can continue to override
+`parameters.a11y` in their preview configuration.
 
 ## Storybook Twig Imports
 

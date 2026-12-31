@@ -1,40 +1,120 @@
 # Extension Points
 
-Emulsify Core provides shared Vite and Storybook conventions. Project-specific framework tooling should live in the consuming project and connect through documented extension points.
+| Tool                                                   | Project file                                       | Smallest example                                                                                                                        |
+| ------------------------------------------------------ | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| [Vite](#vite-plugins-and-config-patches)               | `config/emulsify-core/vite/plugins.mts`            | `import tailwindcss from '@tailwindcss/vite'; export default [tailwindcss()];`                                                          |
+| [Sass](#vite-plugins-and-config-patches)               | `config/emulsify-core/vite/plugins.mts`            | `export const extendConfig = () => ({ css: { preprocessorOptions: { scss: { additionalData: '$badge-space: 12px;' } } } });`            |
+| [PostCSS](#postcss)                                    | `postcss.config.mjs`                               | `import autoprefixer from 'autoprefixer'; export default { plugins: [autoprefixer({ overrideBrowserslist: ['Safari 15'] })] };`         |
+| [Storybook main](#storybook-main-overrides-and-addons) | `config/emulsify-core/storybook/main.js`           | `export default { addons: ['@storybook/addon-docs'] };`                                                                                 |
+| [Storybook preview](#storybook-preview-overrides)      | `config/emulsify-core/storybook/preview.js`        | `export const parameters = { layout: 'centered' };`                                                                                     |
+| [Storybook theme](#storybook-manager-theme)            | `config/emulsify-core/storybook/theme.js`          | `import { createEmulsifyTheme } from '@emulsify/core/storybook'; export default createEmulsifyTheme({ brandTitle: 'Design library' });` |
+| [Preview head](#preview-and-manager-head-html)         | `config/emulsify-core/storybook/preview-head.html` | `<meta name="project-preview" content="badge" />`                                                                                       |
+| [Manager head](#preview-and-manager-head-html)         | `config/emulsify-core/storybook/manager-head.html` | `<meta name="project-manager" content="library" />`                                                                                     |
+| [Twig](#storybook-twigjs-extensions)                   | `config/emulsify-core/twig/extensions.js`          | `export default (Twig) => Twig.extendFunction('greeting', () => 'Hello');`                                                              |
+| [ESLint](#eslint-stylelint-and-prettier)               | `eslint.config.js`                                 | `import core from '@emulsify/core/eslint'; export default [...core, { rules: { 'no-alert': 'error' } }];`                               |
+| [Stylelint](#eslint-stylelint-and-prettier)            | `.stylelintrc.json`                                | `{ "extends": ["@emulsify/core/stylelint"], "rules": { "color-named": "never" } }`                                                      |
+| [Prettier](#eslint-stylelint-and-prettier)             | `prettier.config.mjs`                              | `import core from '@emulsify/core/prettier' with { type: 'json' }; export default { ...core, printWidth: 100 };`                        |
+| [Jest](#jest)                                          | `config/jest.config.js`                            | `export default { rootDir: '..', testEnvironment: '@emulsify/core/jest-environment-jsdom', transform: {} };`                            |
+| [Pa11y](#accessibility-scan-concurrency)               | `config/emulsify-core/a11y.config.js`              | `export default { concurrency: 4 };`                                                                                                    |
 
 ## Directory Conventions
 
-Project-level extension locations live under `config/emulsify-core`:
+All paths start at the project root. The examples use ES modules
+(`"type": "module"` in `package.json`) and Core's [npm dependency layout](https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/docs/dependency-contract.md#what-to-declare-in-a-project).
+Keep the files in your own project. If two rows name the same file, put
+both exports in it. Core reads just one Vite plugin file.
 
-| Extension Type              | Directory                             | Why                                                                                |
-| --------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------- |
-| Vite plugins/config patches | `config/emulsify-core/vite/`          | Build-time Vite extensions are loaded only by Node/Vite.                           |
-| Storybook overrides         | `config/emulsify-core/storybook/...`  | Storybook preview/head overrides are project-facing assets that Storybook imports. |
-| A11y config                 | `config/emulsify-core/a11y.config.js` | Configure Pa11y ignores, manual Storybook IDs, and Storybook discovery behavior.   |
+The [working project](https://github.com/emulsify-ds/emulsify-core/tree/v5.0.0/.github/fixtures/consumer/tool-customization) combines
+the examples in one Twig badge story. Its [package.json](https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/.github/fixtures/consumer/tool-customization/package.json)
+shows the commands and project dependencies. Use your installed Core version
+in place of the fixture's tarball placeholder. Tailwind and Storybook Docs
+are optional. Install them only if you use those examples. Declare `prettier`
+in your project if you run its CLI. The preview
+decorator imports React, so the project declares React and React DOM together.
 
-Vite extensions should use `config/emulsify-core/vite/`. Storybook overrides should continue using `config/emulsify-core/storybook/`, and the a11y script continues to read `config/emulsify-core/a11y.config.js`.
+Core contributors can check the guide with
+`npm run fixtures:consumer -- --fixture tool-customization`. The runner packs
+Core, installs it in a temporary project, checks formatting, linting and Jest,
+builds the theme and Storybook, runs Pa11y and opens the story in both the
+static build and the dev server.
 
-### Accessibility scan concurrency
+## ESLint, Stylelint And Prettier
 
-Accessibility scans run at most two Pa11y checks (and their browsers) at once.
-Projects can optionally set a positive integer `concurrency` in
-`config/emulsify-core/a11y.config.js`:
+Keep Core's ESLint flat config first so your rules take precedence. For
+Stylelint, use `extends` so relative plugin paths resolve from Core's config.
+Prettier's shared config is JSON and needs the import attribute shown below.
+
+**`eslint.config.js`**
+
+```js
+import core from '@emulsify/core/eslint';
+
+export default [...core, { rules: { 'no-alert': 'error' } }];
+```
+
+**`.stylelintrc.json`**
+
+```json
+{
+  "extends": ["@emulsify/core/stylelint"],
+  "rules": { "color-named": "never" }
+}
+```
+
+**`prettier.config.mjs`**
+
+```js
+import core from '@emulsify/core/prettier' with { type: 'json' };
+
+export default { ...core, printWidth: 100 };
+```
+
+Run `eslint`, `stylelint` and `prettier` from the project root. If your
+scripts pass `--config`, point it at your project file. Existing relative
+paths into Core still work. The public imports above avoid depending on the
+layout under `node_modules`.
+
+## Jest
+
+Run `jest --config config/jest.config.js`. Jest resolves `rootDir` relative
+to the config file. The badge test uses the DOM and needs no transform.
+Keep any transforms your own tests use.
+
+**`config/jest.config.js`**
 
 ```js
 export default {
-  concurrency: 4,
+  rootDir: '..',
+  testEnvironment: '@emulsify/core/jest-environment-jsdom',
+  transform: {},
 };
 ```
 
-Every configured and discovered story is still scanned, and reports retain
-story input order. The runner waits for active checks before closing its
-temporary Storybook server, including when a check rejects. Any reported issue
-or failed check produces exit status 1. This bounds browser count; it is not
-a claim about elapsed time or memory savings on a particular consumer.
+**`src/components/badge/badge.test.js`**
 
-For optional rule selection, see the
-[WCAG 2.2 accessibility preset](accessibility.md). Importing the preset is
-independent of the concurrency setting and is not required for existing themes.
+```js
+it('provides the project DOM environment', () => {
+  const badge = document.createElement('span');
+  badge.textContent = 'Hello';
+  expect(badge.textContent).toBe('Hello');
+});
+```
+
+## Accessibility scan concurrency
+
+Core runs two Pa11y checks at a time by default. Set `concurrency` to a
+positive integer in `config/emulsify-core/a11y.config.js` to change that
+limit. The example in the table allows four. It does not change which
+stories run or the order of their results. The runner waits for active
+checks to finish before it closes the temporary Storybook server.
+
+Build Storybook first, then run
+`node node_modules/@emulsify/core/scripts/a11y.js -r`. The
+[fixture's scan](https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/.github/fixtures/consumer/tool-customization/config/emulsify-core/a11y.config.js)
+waits for its badge to appear. For a library with many stories, use a
+selector shared by every story or keep the default wait action. Any issue
+or failed check produces exit status 1. See [Accessibility](https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/docs/accessibility.md)
+for story discovery, manual IDs, ignores and the optional WCAG 2.2 preset.
 
 ## Vite Plugins And Config Patches
 
@@ -50,46 +130,50 @@ The default export can be a Vite `PluginOption` or a factory that receives
 the project context and returns one. Plugin options include individual plugins,
 nested arrays, falsy entries such as `false`, and promises.
 
-```js
-export default [myVitePlugin()];
+Use the default export to add plugins. Return a partial Vite config from
+the named `extendConfig(config, { env })` hook. Core merges that patch into
+its base config. For example, setting Sass `additionalData` keeps Core's
+skin importer in place. The factory and hook run for both the theme build
+and Storybook.
+
+This example uses the [optional Tailwind packages](#tailwind-css). For
+Sass alone, keep just `extendConfig`. Sass prepends the variable declaration
+to each SCSS entry. Avoid injecting CSS rules here because each entry would
+emit its own copy.
+
+**`config/emulsify-core/vite/plugins.mts`**
+
+```ts
+import type { PluginOption } from 'vite';
+
+export default async function plugins(): Promise<PluginOption[]> {
+  const { default: tailwindcss } = await import('@tailwindcss/vite');
+  return [tailwindcss()];
+}
+
+export function extendConfig() {
+  return {
+    css: {
+      preprocessorOptions: {
+        scss: { additionalData: '$badge-space: 12px;' },
+      },
+    },
+  };
+}
 ```
 
-```js
-export default ({ env }) => [myVitePlugin({ env })];
+**`src/components/badge/badge.scss`**
+
+```scss
+.badge {
+  padding: $badge-space;
+  user-select: all;
+}
 ```
-
-Projects can also export `extendConfig()` when they need to patch Vite config beyond adding plugins:
-
-```js
-export const extendConfig = (config, { env }) => ({
-  define: {
-    __PROJECT_NAME__: JSON.stringify(env.machineName),
-  },
-});
-```
-
-Use plugin arrays for normal framework integration. Use `extendConfig()` only when a plugin does not expose the needed config directly.
 
 ### TypeScript extensions
 
-A `plugins.ts` file can use type annotations and type-only imports.
-
-```ts
-import type { Plugin } from 'vite';
-
-type ProjectContext = { env: { machineName: string } };
-
-export default ({ env }: ProjectContext): Plugin => ({
-  name: 'project-name',
-  config: () => ({
-    define: {
-      __PROJECT_NAME__: JSON.stringify(env.machineName),
-    },
-  }),
-});
-```
-
-Node 24 loads these files with native type stripping. Use erasable syntax
+Node.js loads `.mts` and `.ts` files with native type stripping. Use erasable syntax
 such as annotations and interfaces. Enums, namespaces with runtime code, and
 constructor parameter properties require transpilation. Use `import type` for
 type-only imports and explicit file extensions for relative imports. Node
@@ -97,89 +181,67 @@ ignores `tsconfig.json` path aliases.
 
 A `.mts` file is always an ES module. A `.ts` file follows the same module
 rules as a `.js` file. Choose `.mts` for an ES module extension in a CommonJS
-package or a package without a declared module type. [Node.js TypeScript documentation](https://nodejs.org/download/release/v24.18.0/docs/api/typescript.html#type-stripping)
+package or a package without a declared module type. [Node.js TypeScript documentation](https://github.com/nodejs/node/blob/v26.15.1/doc/api/typescript.md#type-stripping)
 
 ### Async extensions
 
-Core awaits the plugin factory and the `extendConfig()` patch. For example,
-an extension can load a local plugin and read build-time settings.
+Core awaits both the plugin factory and the config patch. The factory
+above imports the Tailwind plugin asynchronously. A factory can also
+accept `{ env }` and use `env.projectDir` to locate a project file.
+
+## PostCSS
+
+Vite reads the project's PostCSS config from its root. This example asks
+Autoprefixer to support Safari 15 so the badge's `user-select` declaration
+also gets a `-webkit-` prefix. Choose targets appropriate to your project.
+
+**`postcss.config.mjs`**
 
 ```js
-import { readFile } from 'node:fs/promises';
+import autoprefixer from 'autoprefixer';
 
-export default async ({ env }) => {
-  const { default: projectPlugin } = await import('./project-plugin.mjs');
-  return [projectPlugin({ env })];
-};
-
-export const extendConfig = async () => {
-  const tokens = await readFile(
-    new URL('./tokens.json', import.meta.url),
-    'utf8',
-  );
-
-  return {
-    define: {
-      __PROJECT_TOKENS__: JSON.stringify(JSON.parse(tokens)),
-    },
-  };
+export default {
+  plugins: [autoprefixer({ overrideBrowserslist: ['Safari 15'] })],
 };
 ```
 
 ## Tailwind CSS
 
-For Tailwind CSS v4, install Tailwind in the project:
+Install `tailwindcss@4` and `@tailwindcss/vite@4` in the project and use the
+[Vite plugin above](#vite-plugins-and-config-patches). This example scans
+only `src/components`. Tailwind resolves `@source` from the stylesheet, so
+`../components` points to that directory. For a project with `./components`
+as its source, use `../../components`. Add one `@source` per additional
+source root. Keep generated files and dependencies out of the scan.
 
-```sh
-npm install tailwindcss @tailwindcss/vite
-```
-
-Add the Tailwind Vite plugin from the project extension file:
-
-```js
-// config/emulsify-core/vite/plugins.mjs
-import tailwindcss from '@tailwindcss/vite';
-
-export default () => [tailwindcss()];
-```
-
-Create a CSS file that imports Tailwind. This example places it under `src/global`, but the file can live anywhere that makes sense for the project:
+**`src/global/tailwind.css`**
 
 ```css
-/* src/global/tailwind.css */
-@import 'tailwindcss';
-
-/* Choose the source roots your project uses. */
+@import 'tailwindcss' source(none);
 @source "../components";
-@source "../../components";
-@source "../foundation";
-@source "../layout";
-@source "../tokens";
 ```
 
-The `@source` lines are optional when Tailwind's automatic detection already sees the right files, but they make multi-root Emulsify projects explicit. Use `../components` for `src/components`, `../../components` for root `./components`, and add one line for each `variant.structureImplementations` root that should be scanned. Keep `@source` paths focused on active component source directories so Tailwind does not scan generated output, archived templates, or dependency folders.
+Import the stylesheet from a JavaScript entry that Core discovers.
 
-For production builds, import the Tailwind CSS file from a discovered JavaScript entry:
+**`src/global/tailwind.js`**
 
 ```js
-// src/global/tailwind.js
 import './tailwind.css';
 ```
 
-For Storybook development, import the same CSS file from the project preview override so Twig and React stories see the same utility classes:
+**Load `dist/tailwind.css` in the application.** This is the compiled
+stylesheet containing utilities such as `.flex`. The copy at
+`dist/global/tailwind.css` still contains the source directives.
+Run the theme build before starting Storybook. Core's preview
+[imports the built CSS](https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/docs/performance.md#storybook-css-loading). If you manage
+your own preview CSS, include the compiled utilities there too.
 
-```js
-// config/emulsify-core/storybook/preview.js
-import '../../../src/global/tailwind.css';
-
-export const parameters = {};
-```
-
-Tailwind detects complete class names in Twig, React, and other templates. Avoid constructing utility class fragments dynamically, such as `text-${color}-600`; map variants to complete class strings instead.
+Tailwind needs complete class names in templates. Map variants to full
+class strings instead of constructing fragments such as `text-${color}-600`.
 
 ## Other Vite Frameworks
 
-Other Vite-based framework integrations follow the same pattern:
+Use the same approach for other Vite-based frameworks.
 
 1. Install the framework package in the consuming project.
 2. Return its Vite plugin from `config/emulsify-core/vite/plugins.*`.
@@ -190,85 +252,121 @@ Emulsify Core should not carry optional framework dependencies for every consumi
 
 ## Storybook Main Overrides And Addons
 
-Projects can provide `config/emulsify-core/storybook/main.js` to extend the shared Storybook main configuration. Use this for Storybook features that belong in Node-side config, such as addons, additional static directories, or final config shaping.
+Use a default object or a factory receiving `{ env }`. Core merges the
+returned fields shallowly, with special handling for addons and three hooks.
 
-Use a default export for an override object or config factory. The named
-`extendConfig` hook also works on its own. When a main module has no default
-export and contains unrecognized exports, Storybook lists them in the terminal.
-If your file exports the legacy `configOverrides` name, review those settings
-before exporting them as the default. The default export makes the settings
-take effect.
+- Core runs `viteFinal`, `previewHead` and `managerHead` first. Each project
+  hook gets Core's result as its first argument and the same remaining
+  Storybook arguments. Return the updated Vite config or head HTML. Keep
+  existing plugins, definitions and markup that your project needs.
+- Core appends project addons to its a11y, links and themes addons. An
+  object with the same package name replaces that addon's options in place.
+  Export `replaceAddons = true` to supply the entire list.
+- The named `extendConfig(config, { env })` hook runs last. Return the full
+  config here. To replace a hook completely, assign the replacement in
+  this step. A named `extendConfig` can also stand alone.
 
-Project addons are appended to the Emulsify Core defaults, so a project can add one addon without repeating `@storybook/addon-a11y`, `@storybook/addon-links`, or `@storybook/addon-themes`.
+For Docs, list both `@storybook/addon-docs` and `storybook` at Core's exact
+Storybook version in the project. The direct Storybook pin prevents npm from
+installing a second copy to satisfy the addon's peer range. Follow the
+[Docs installation steps](https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/docs/dependency-contract.md#optional-storybook-docs),
+then add the addon to the main override.
 
-```sh
-npm install @storybook/addon-viewport
-```
+Create `public/sample.txt` in the project before using this example. Storybook
+resolves relative static directories from Core's installed `.storybook`
+directory. Use `path.resolve(env.projectDir, 'public')` to serve the project's
+file at `/sample.txt` and keep the static directories Core already mounted.
+
+**`config/emulsify-core/storybook/main.js`**
 
 ```js
-// config/emulsify-core/storybook/main.js
-export default {
-  addons: ['@storybook/addon-viewport'],
-};
-```
+import path from 'node:path';
 
-Addon objects are also supported. If a project provides the same addon package name as a default addon, the project entry replaces the default entry so options can be customized without creating duplicates.
-
-```js
-// config/emulsify-core/storybook/main.js
 export default {
   addons: [
-    {
-      name: '@storybook/addon-a11y',
-      options: {
-        manual: true,
-      },
-    },
+    '@storybook/addon-docs',
+    { name: '@storybook/addon-a11y', options: {} },
   ],
+  viteFinal(config) {
+    return {
+      ...config,
+      define: { ...config.define, __PROJECT_LABEL__: JSON.stringify('Core') },
+    };
+  },
+  previewHead: (head) => head + '<meta name="preview-hook" content="badge">',
+  managerHead: (head) => head + '<meta name="manager-hook" content="library">',
 };
-```
 
-When a project intentionally wants to replace the full addon list, export `replaceAddons`.
-
-```js
-// config/emulsify-core/storybook/main.js
-export const replaceAddons = true;
-
-export default {
-  addons: ['@storybook/addon-viewport'],
-};
-```
-
-For advanced cases, export `extendConfig()`. It receives the already-merged Storybook config and the resolved Emulsify environment.
-
-```js
-// config/emulsify-core/storybook/main.js
 export function extendConfig(config, { env }) {
-  const staticDirs = [...(config.staticDirs || [])];
-  if (env.platform === 'none') {
-    staticDirs.push('public');
-  }
-
   return {
     ...config,
-    staticDirs,
+    staticDirs: [...config.staticDirs, path.resolve(env.projectDir, 'public')],
   };
 }
 ```
 
-## Storybook Preview Overrides
+Core checks for `@storybook/addon-docs` after applying your default export
+or config factory and running `extendConfig`. It recognizes the package name
+or a resolved path, either as a string or in an addon object's `name`.
+With Docs enabled, Core's story globs also match [MDX pages](storybook.md#optional-mdx-guides).
 
-Projects can provide `config/emulsify-core/storybook/preview.js` to override or extend Storybook preview parameters. Missing override files are ignored. Default a11y parameters remain in place unless explicitly overridden.
+Core keeps project globs as written. If you replace `stories`, include your
+own MDX patterns. If you append an MDX glob that overlaps a Core root, Core
+adds only the other pages in that root at startup. Restart Storybook after
+adding pages outside that glob, or remove the redundant glob.
+
+If a main module has no default export and contains unrecognized exports,
+Storybook lists them in the terminal. Review a legacy `configOverrides`
+object before making it the default export.
+
+## Storybook Manager Theme
+
+The default export of `config/emulsify-core/storybook/theme.js` sets the
+manager theme. Export the result of `createEmulsifyTheme()` from
+`@emulsify/core/storybook` to change the brand title, image, link or link
+target while keeping Core's theme. To control the whole manager theme,
+export a complete Storybook theme instead. See the
+[branding examples](storybook.md#manager-theme-and-branding).
+
+**`config/emulsify-core/storybook/theme.js`**
 
 ```js
+import { createEmulsifyTheme } from '@emulsify/core/storybook';
+
+export default createEmulsifyTheme({ brandTitle: 'Design library' });
+```
+
+## Storybook Preview Overrides
+
+The preview runs in the browser. Use ESM imports and keep Node APIs in
+the main config. This example centers the story, sets the axe application
+name and adds a density toolbar. The decorator gives the isolated badge a
+main landmark. If your stories already include a main landmark, use a
+different wrapper to avoid nesting them.
+
+**`config/emulsify-core/storybook/preview.js`**
+
+```js
+import { createElement } from 'react';
+
 export const parameters = {
   layout: 'centered',
-  a11y: {
-    config: {
-      detailedReport: false,
-    },
+  a11y: { config: { branding: 'design-system' } },
+};
+
+export const decorators = [
+  (Story, { globals }) =>
+    createElement('main', { 'data-density': globals.density }, Story()),
+];
+
+export const globalTypes = {
+  density: {
+    description: 'Vertical spacing',
+    toolbar: { items: ['comfortable', 'compact'] },
   },
 };
+
+export const initialGlobals = { density: 'comfortable' };
 ```
 
 Core accepts the following preview annotations as named exports or in a default
@@ -289,24 +387,6 @@ including keys such as `args` or `decorators`. To apply annotations, use named
 exports or a default object with a plain `parameters` object, such as
 `{ parameters: { layout: 'centered' }, decorators: [frame] }`.
 
-```js
-import { createElement } from 'react';
-
-export const decorators = [
-  (Story, { globals }) =>
-    createElement('div', { 'data-density': globals.density }, Story()),
-];
-
-export const globalTypes = {
-  density: {
-    description: 'Vertical spacing',
-    toolbar: { items: ['comfortable', 'compact'] },
-  },
-};
-
-export const initialGlobals = { density: 'comfortable' };
-```
-
 If an existing preview module has no supported parameters or annotations, the
 browser console lists its exports and the supported shapes. Rename the legacy
 `overrideParams` export to `parameters` after reviewing the settings that will
@@ -318,80 +398,101 @@ and a sibling such as `preview.ts`, `preview.mjs`, `main.ts`, or `main.mjs`
 exists, Storybook names the ignored file. Review its contents and use the `.js`
 filename when you want Core to load the override.
 
-Preview overrides are loaded in the browser-bundled Storybook preview through Vite-safe imports. They should not rely on CommonJS `require()`.
-
-Drupal projects can use the same preview override to add project-specific browser settings. Emulsify Core's Drupal Storybook shim provides neutral `window.drupalSettings` defaults, then merges existing project-provided values when the shim loads:
-
-```js
-window.drupalSettings = {
-  ...(window.drupalSettings || {}),
-  exampleModule: {
-    apiUrl: '/example-endpoint',
-  },
-};
-```
+Drupal projects can also set browser settings in this file.
+Core's shim merges existing `window.drupalSettings` with its defaults.
 
 ## Storybook Twig.js Extensions
 
+Put a synchronous default export in `config/emulsify-core/twig/extensions.js`.
+Core calls it with each Twig instance after installing native helpers and any
+enabled Drupal filters. This includes the Node compiler, the shared preview
+runtime and each imported template in both development and static Storybook.
+Keep the installer usable in Node and the browser. Registering a filter on
+one Twig import in `preview.js` cannot update the other instances.
+
+**`config/emulsify-core/twig/extensions.js`**
+
+```js
+export default function install(Twig) {
+  Twig.extendFunction('greeting', () => 'Hello');
+  Twig.extendFilter('shout', (value) => value.toUpperCase() + '!');
+}
+```
+
+Use the function and filter in the template. The story receives
+`__PROJECT_LABEL__` from [the project's Vite hook](#storybook-main-overrides-and-addons)
+and passes it to Twig. The rendered badge reads **Hello CORE!**.
+
+**`src/components/badge/badge.twig`**
+
+```twig
+<span id="project-badge" class="badge flex">{{ greeting() }} {{ label|shout }}</span>
+```
+
+**`src/components/badge/badge.stories.js`**
+
+```js
+/* global __PROJECT_LABEL__ */
+import { renderTwig } from '@emulsify/core/storybook';
+import template from './badge.twig';
+
+export default {
+  title: 'Examples/Badge',
+  render: renderTwig(template),
+  args: { label: __PROJECT_LABEL__ },
+};
+
+export const Default = {};
+```
+
+### Drupal filters
+
 Emulsify Core registers its native Twig.js helpers automatically. Some projects
 also need Drupal-compatible Twig.js filters and stubs from
-[`@forumone/twig-drupal-filters`](https://github.com/forumone/twig-drupal-filters), such
+[`@forumone/twig-drupal-filters`](https://github.com/forumone/twig-drupal-filters/blob/935fc1892c30008819656b575e609c5541fc106e/README.md), such
 as `clean_class`, `clean_id`, `without`, `render`, `path`, `url`, `link()`, or
 `attach_library()`, so Drupal-authored templates can compile in Storybook.
 
-Projects using the `drupal` platform adapter get those filters automatically:
-
-```json
-{
-  "project": {
-    "platform": "drupal"
-  }
-}
-```
-
-`none` and `wordpress` projects can opt into only the Twig.js filters without
-enabling Drupal behavior attachment, mirrored SDC output, or other Drupal
-adapter behavior:
-
-```json
-{
-  "project": {
-    "platform": "wordpress"
-  },
-  "storybook": {
-    "registerDrupalTwigFilters": true
-  }
-}
-```
-
-Restart Storybook after changing `project.emulsify.json`. The setting applies to
-Storybook's shared Twig runtime and to imported `.twig` modules generated by
-Emulsify Core's Vite plugin.
+The `drupal` adapter enables these filters automatically. Projects using
+`none` or `wordpress` can set `storybook.registerDrupalTwigFilters` to
+`true` in `project.emulsify.json` to enable just the filters. Set it to
+`false` to disable them even on Drupal. Restart Storybook after adding
+an installer or changing the project config.
 
 `@forumone/twig-drupal-filters` helps Twig.js compile and render Drupal-style filters in
 Storybook, but it does not provide Drupal services. Stub functions such as
-`attach_library()` keep templates from failing during Storybook rendering; the
-real Drupal runtime still owns library attachment and server-side behavior.
+`attach_library()` keep templates from failing during Storybook rendering. The
+Drupal runtime still owns library attachment and server-side behavior.
 
 ## Preview And Manager Head HTML
 
-Preview head and manager head HTML remain separate extension points through:
+Core appends each optional HTML file to its own document before calling
+the project's corresponding head hook. Put fonts, scripts and metadata for
+rendered components in the preview head. Manager markup applies to the
+Storybook interface.
 
-- `config/emulsify-core/storybook/preview-head.html`
-- `config/emulsify-core/storybook/manager-head.html`
+**`config/emulsify-core/storybook/preview-head.html`**
 
-Use preview head for markup needed inside the story iframe, such as fonts, meta tags, or scripts that rendered components depend on. Use manager head for Storybook chrome only.
+```html
+<meta name="project-preview" content="badge" />
+```
+
+**`config/emulsify-core/storybook/manager-head.html`**
+
+```html
+<meta name="project-manager" content="library" />
+```
 
 ## Public Imports
 
-Emulsify Core exposes stable public package paths:
+Import the Storybook helpers from `@emulsify/core/storybook` and the shared
+lint and format settings from `@emulsify/core/eslint`,
+`@emulsify/core/stylelint` and `@emulsify/core/prettier`. Vite consumers can
+import the shared config from `@emulsify/core/vite` and public plugin helpers
+from `@emulsify/core/vite/plugins`.
 
-`defineReactExtension` is reserved for future React extension support. It currently returns the input unchanged. Adopting the import path is safe; the runtime is intentionally a no-op until the registry lands.
-
-```js
-import { renderTwig } from '@emulsify/core/storybook';
-import { registerTwigExtensions } from '@emulsify/core/extensions/twig';
-import { defineReactExtension } from '@emulsify/core/extensions/react';
-```
-
-Vite consumers can import the shared config from `@emulsify/core/vite` and public Vite plugin helpers from `@emulsify/core/vite/plugins`.
+`@emulsify/core/extensions/twig` exports `registerTwigExtensions` for native
+helpers. Use the [project installer](#storybook-twigjs-extensions) to add
+your own. The `defineReactExtension` export from
+`@emulsify/core/extensions/react` is reserved for future support and
+currently returns its input unchanged.

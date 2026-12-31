@@ -3,6 +3,7 @@
  */
 
 import { resolve } from 'node:path';
+import { coreDocsUrl } from '../../../src/docs-url.js';
 import { displayPath, makeFinding } from '../lib/findings.js';
 import { safeIsDirectory } from '../lib/files.js';
 
@@ -23,7 +24,7 @@ export function auditProjectConfig(context) {
         severity: 'error',
         message:
           'project.emulsify.json is missing, so platform and structure defaults may not match the project.',
-        docs: 'https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/project-structure.md',
+        docs: coreDocsUrl('project-structure.md'),
       }),
     );
   }
@@ -45,6 +46,8 @@ export function auditProjectConfig(context) {
   }
 
   for (const implementation of env.structureImplementations || []) {
+    // A Storybook-only root can be absent until the first guide is installed.
+    if (implementation.storybook === true) continue;
     if (!safeIsDirectory(implementation.directory)) {
       findings.push(
         makeFinding({
@@ -55,7 +58,7 @@ export function auditProjectConfig(context) {
             projectDir,
             implementation.directory,
           )}`,
-          docs: 'https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/project-structure.md',
+          docs: coreDocsUrl('project-structure.md'),
         }),
       );
     }
@@ -68,7 +71,7 @@ export function auditProjectConfig(context) {
         severity: 'warn',
         filePath: resolve(projectDir, 'project.emulsify.json'),
         message: `Configured asset root "${root}" was ignored because it resolves outside the project root.`,
-        docs: 'https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/project-structure.md#asset-roots',
+        docs: coreDocsUrl('project-structure.md#asset-roots'),
       }),
     );
   }

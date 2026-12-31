@@ -4,6 +4,7 @@
 
 import { resolve } from 'node:path';
 import { globSync } from 'glob';
+import { coreDocsUrl } from '../../../src/docs-url.js';
 import { directorySize } from '../../lib/fs.js';
 import { makeFinding } from '../lib/findings.js';
 import { DEFAULT_IGNORES, safeIsDirectory } from '../lib/files.js';
@@ -48,7 +49,7 @@ export function auditTwigVolume(context) {
       details: [
         `Approximate Twig root size: ${Math.round(totalBytes / 1024)} KB.`,
       ],
-      docs: 'https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/performance.md#storybook-twig-imports',
+      docs: coreDocsUrl('performance.md#storybook-twig-imports'),
     }),
   ];
 }

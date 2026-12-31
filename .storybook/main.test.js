@@ -3,8 +3,131 @@
  */
 
 import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
 
 describe('Storybook main config', () => {
+  const themeAssets = {
+    from: expect.stringMatching(/[/\\]\.storybook[/\\]brand$/),
+    to: '/emulsify-theme',
+  };
+  describe('guide discovery in a project', () => {
+    function loadStories(override) {
+      const script = `
+        import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+        import { tmpdir } from 'node:os';
+        import { join } from 'node:path';
+        import { pathToFileURL } from 'node:url';
+        import { normalizeStories } from 'storybook/internal/common';
+        const repo = process.cwd();
+        const dir = mkdtempSync(join(tmpdir(), 'emulsify-guides-'));
+        const scope = join(dir, 'node_modules/@emulsify');
+        const configDir = join(scope, 'core/.storybook');
+        try {
+          mkdirSync(scope, { recursive: true });
+          symlinkSync(repo, join(scope, 'core'), 'junction');
+          process.chdir(dir);
+          const workingDir = process.cwd();
+          mkdirSync('config/emulsify-core/storybook', { recursive: true });
+          writeFileSync('config/emulsify-core/storybook/main.js', ${JSON.stringify(override)});
+          writeFileSync('project.emulsify.json', JSON.stringify({
+            variant: { structureImplementations: [
+              { name: 'components', directory: './src/components/' },
+              { name: 'examples', directory: './src/storybook/', storybook: true },
+            ] },
+          }));
+          mkdirSync('src/components', { recursive: true });
+          mkdirSync('src/storybook/guides', { recursive: true });
+          const files = [
+            'src/components/card.stories.tsx', 'src/storybook/guides/start.stories.js',
+            'src/components/card.mdx', 'src/storybook/guides/start.mdx', 'src/storybook/other.mdx',
+          ];
+          for (const file of files) writeFileSync(file, '');
+          const { default: config } = await import(pathToFileURL(join(configDir, 'main.js')));
+          const entries = normalizeStories(config.stories, { workingDir, configDir });
+          const matches = files.map(file =>
+            entries.filter(entry => entry.importPathMatcher.test('./' + file)).length
+          );
+          console.log(JSON.stringify({ stories: config.stories, matches }));
+        } finally {
+          process.chdir(repo);
+          rmSync(dir, { recursive: true, force: true });
+        }
+      `;
+      return JSON.parse(
+        execFileSync(process.execPath, [
+          '--preserve-symlinks',
+          '--input-type=module',
+          '--eval',
+          script,
+        ]).toString(),
+      );
+    }
+
+    it.each([
+      [
+        'default export',
+        'export default { addons: ["@storybook/addon-docs"] };',
+      ],
+      [
+        'config factory',
+        'export default async () => ({ addons: [{ name: "@storybook/addon-docs", options: {} }] });',
+      ],
+      [
+        'extendConfig',
+        'export function extendConfig(config) { config.addons.push("/app/node_modules/@storybook/addon-docs"); }',
+      ],
+      [
+        'Windows path',
+        String.raw`export default { addons: [{ name: 'C:\\app\\node_modules\\@storybook\\addon-docs\\dist\\index.js' }] };`,
+      ],
+    ])('includes MDX once with Docs from %s', (_name, override) => {
+      expect(loadStories(override).matches).toEqual([1, 1, 1, 1, 1]);
+    });
+
+    it.each([
+      'export default {};',
+      'export default { addons: ["@storybook/addon-docs-extra"] };',
+      'export default { addons: ["@storybook/addon-docs"] }; export function extendConfig(config) { return { ...config, addons: [] }; }',
+    ])(
+      'keeps story-only discovery without Docs in the final addons (%s)',
+      (override) => {
+        expect(loadStories(override).matches).toEqual([1, 1, 0, 0, 0]);
+      },
+    );
+
+    it('preserves a project replacement for stories', () => {
+      const stories = [
+        '../../../../src/components/**/*.stories.tsx',
+        { directory: '../../../../src/storybook', files: '**/*.stories.js' },
+      ];
+      expect(
+        loadStories(
+          `export default { addons: ['@storybook/addon-docs'], stories: ${JSON.stringify(stories)} };`,
+        ).stories,
+      ).toEqual(stories);
+    });
+
+    it('respects a factory that replaces stories with a single story-only root', () => {
+      const { matches } = loadStories(`
+        export default ({ env }) => ({
+          addons: ['@storybook/addon-docs'],
+          stories: [env.projectDir.replaceAll('\\\\', '/') + '/src/components/**/*.stories.@(js|jsx|ts|tsx)'],
+        });
+      `);
+      expect(matches).toEqual([1, 0, 0, 0, 0]);
+    });
+
+    it('keeps an explicit MDX glob and discovers other pages exactly once', () => {
+      const glob = '../../../../src/storybook/guides/**/*.mdx';
+      const { stories, matches } = loadStories(`
+        export default { addons: ['@storybook/addon-docs'] };
+        export function extendConfig(config) { config.stories.push('${glob}'); }
+      `);
+      expect(stories.at(-1)).toBe(glob);
+      expect(matches).toEqual([1, 1, 1, 1, 1]);
+    });
+  });
+
   it.each([false, true])(
     'reports alternate extensions only when the .js override is absent (%s)',
     (hasJsOverride) => {
@@ -198,6 +321,14 @@ describe('Storybook main config', () => {
     expect(previewHead).not.toContain('preview-override');
     expect(managerHead).toContain('<meta name="existing-manager">');
     expect(managerHead).not.toContain('manager-override');
+    expect(managerHead).toContain('rel="preload"');
+    expect(managerHead).toContain('font-display: swap');
+    expect(managerHead).toContain('./emulsify-theme/MonaSans-Roman.woff2');
+    expect(managerHead).toContain('id="emulsify-manager-theme"');
+    expect(previewHead).not.toContain('rel="preload"');
+    expect(previewHead).toContain('font-display: swap');
+    expect(previewHead).toContain('@scope (body) to (.docs-story');
+    expect(previewHead).not.toContain('emulsify-manager-theme');
   });
 
   it('serves project root assets at the /assets URL prefix', () => {
@@ -263,12 +394,13 @@ describe('Storybook main config', () => {
     const { staticDirs, projectRoot } = JSON.parse(output.toString());
 
     expect(staticDirs).toEqual([
+      themeAssets,
       {
-        from: `${projectRoot}/custom-assets`,
+        from: join(projectRoot, 'custom-assets'),
         to: '/assets',
       },
       {
-        from: `${projectRoot}/src/assets`,
+        from: join(projectRoot, 'src/assets'),
         to: '/assets',
       },
     ]);
@@ -305,16 +437,17 @@ describe('Storybook main config', () => {
     const { staticDirs, projectRoot } = JSON.parse(output.toString());
 
     expect(staticDirs).toEqual([
+      themeAssets,
       {
-        from: `${projectRoot}/assets`,
+        from: join(projectRoot, 'assets'),
         to: '/assets',
       },
       {
-        from: `${projectRoot}/dist/assets`,
+        from: join(projectRoot, 'dist/assets'),
         to: '/assets',
       },
       {
-        from: `${projectRoot}/dist/assets`,
+        from: join(projectRoot, 'dist/assets'),
         to: '/',
       },
     ]);
@@ -672,7 +805,7 @@ describe('Storybook main config', () => {
     ]);
     const result = JSON.parse(output.toString());
 
-    expect(result.staticDirs).toEqual([]);
+    expect(result.staticDirs).toEqual([themeAssets]);
     expect(result.results).toEqual([
       {
         body: '<svg></svg>',
@@ -689,7 +822,7 @@ describe('Storybook main config', () => {
     ]);
   });
 
-  it('serves the original axe rule list from the Storybook Vite virtual module', () => {
+  it('loads the original axe rule list only when the preview requests it', () => {
     const script = `
       const { createRequire } = await import('node:module');
       const { default: config } = await import('./.storybook/main.js');
@@ -698,10 +831,15 @@ describe('Storybook main config', () => {
       const plugin = finalConfig.plugins.find(({ name }) => name === 'emulsify-axe-rules');
       if (!plugin) throw new Error('The axe rules virtual module plugin is missing');
       const resolved = plugin.resolveId(id);
+      const requireFromPreview = createRequire(new URL('./.storybook/preview.js', import.meta.url));
+      const axePath = requireFromPreview.resolve('axe-core');
+      const unrelatedSource = plugin.load('axe-core');
+      const loadedBeforeRequest = Object.hasOwn(requireFromPreview.cache, axePath);
       const source = plugin.load(resolved);
+      const loadedAfterRequest = Object.hasOwn(requireFromPreview.cache, axePath);
       const { axeRules } = await import('data:text/javascript,' + encodeURIComponent(source));
 
-      const { getRules } = createRequire(new URL('./.storybook/preview.js', import.meta.url))('axe-core');
+      const { getRules } = requireFromPreview('axe-core');
       const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
       const expected = getRules().map((rule) =>
         tags.some((tag) => rule.tags.includes(tag))
@@ -713,7 +851,9 @@ describe('Storybook main config', () => {
         axeRules,
         expected,
         unrelatedResolution: plugin.resolveId('axe-core'),
-        unrelatedSource: plugin.load('axe-core'),
+        unrelatedSource,
+        loadedBeforeRequest,
+        loadedAfterRequest,
       }));
     `;
     const output = execFileSync(process.execPath, [
@@ -724,9 +864,49 @@ describe('Storybook main config', () => {
     const result = JSON.parse(output.toString());
 
     expect(result.resolved).toBe('\0virtual:emulsify-axe-rules');
+    expect(result.loadedBeforeRequest).toBe(false);
+    expect(result.loadedAfterRequest).toBe(true);
     expect(result.axeRules).toEqual(result.expected);
     expect(result.unrelatedResolution).toBeNull();
     expect(result.unrelatedSource).toBeNull();
+  });
+
+  it('transforms JSX only in project JavaScript before Vite parses it', () => {
+    const script = `
+      import { join } from 'node:path';
+      import config from './.storybook/main.js';
+      const { plugins } = await config.viteFinal({ mode: 'development' });
+      const plugin = plugins.find(({ name }) => name === 'emulsify-storybook-jsx');
+      const file = join(process.cwd(), 'src', 'example.js');
+      const jsx = 'export const Decorator = Story => <Story />;';
+      const transformed = await plugin.transform(jsx, file + '?t=1');
+      const fragment = await plugin.transform('export const view = <>text</>;', file);
+      const ignored = await Promise.all([
+        plugin.transform('export const text = "<h2>Example</h2>";', file),
+        plugin.transform('/* <Story /> */ export const less = (a,b) => a<b;', file),
+        plugin.transform(jsx, file + 'x'),
+        plugin.transform(jsx, join(process.cwd(), 'node_modules', 'dep', 'a.js')),
+        plugin.transform(jsx, join(process.cwd() + '-other', 'a.js')),
+        plugin.transform(jsx, 'virtual:story.js'),
+      ]);
+      console.log(JSON.stringify({
+        enforce: plugin.enforce,
+        element: transformed.code,
+        fragment: fragment.code,
+        ignored: ignored.every(result => result === null),
+      }));
+    `;
+    const output = execFileSync(process.execPath, [
+      '--input-type=module',
+      '--eval',
+      script,
+    ]);
+    expect(JSON.parse(output.toString())).toEqual({
+      enforce: 'pre',
+      element: expect.stringContaining('react/jsx-runtime'),
+      fragment: expect.stringContaining('react/jsx-runtime'),
+      ignored: true,
+    });
   });
 
   // Keep Core virtual modules available to Vite after prebundling.
@@ -786,6 +966,7 @@ describe('Storybook main config', () => {
     ]);
     expect(finalConfig.exclude).toEqual([
       'virtual:emulsify-axe-rules',
+      'virtual:emulsify-skins',
       'virtual:emulsify-twig-globs',
       'virtual:emulsify-twig-asset-sources',
       'virtual:emulsify-twig-asset-source-runtime',
@@ -801,6 +982,7 @@ describe('Storybook main config', () => {
       'emulsify-twig-browser-modules',
     );
     expect(finalConfig.pluginNames).toContain('emulsify-twig-browser-modules');
+    expect(finalConfig.pluginNames).toContain('emulsify-storybook-skins');
     expect(finalConfig.moduleTypes).toEqual({ '.js': 'jsx' });
     // Vite 8 optimizes with Rolldown; setting esbuildOptions logs a deprecation.
     expect(finalConfig.usesDeprecatedEsbuildOptions).toBe(false);

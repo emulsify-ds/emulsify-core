@@ -121,6 +121,34 @@ describe('audit orchestrator', () => {
     ).toMatchSnapshot();
   });
 
+  it.each([
+    [true, 0],
+    [false, 1],
+    [undefined, 1],
+    [['**/*.mdx'], 1],
+  ])('checks missing roots with storybook set to %j', (storybook, errors) => {
+    writeFile(
+      projectDir,
+      'project.emulsify.json',
+      JSON.stringify({
+        variant: {
+          structureImplementations: [
+            { name: 'examples', directory: './src/storybook/', storybook },
+          ],
+        },
+      }),
+    );
+
+    const missing = runAudits({ projectDir });
+    expect(missing.summary.error).toBe(errors);
+    expect(missing.findings.map(({ id }) => id)).toEqual(
+      errors ? ['missing-structure-implementation'] : [],
+    );
+
+    writeFile(projectDir, 'src/storybook/guide.mdx', '# Guide');
+    expect(runAudits({ projectDir }).findings).toEqual([]);
+  });
+
   it('prints a machine-readable JSON report', () => {
     writeLegacyTwigStory();
     const logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
@@ -373,7 +401,7 @@ describe('audit orchestrator', () => {
               message:
                 'Twig story appears to return an HTML string directly. This remains compatible, but renderTwig() is preferred for active migrations.',
               details: ['appears to return Twig HTML strings directly'],
-              docs: 'https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/storybook.md#legacy-twig-story-compatibility',
+              docs: `https://github.com/emulsify-ds/emulsify-core/blob/v${corePackage.version}/docs/storybook.md#legacy-twig-story-compatibility`,
             },
           ]
         : [];

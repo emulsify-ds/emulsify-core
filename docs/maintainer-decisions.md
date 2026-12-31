@@ -54,32 +54,14 @@ no automated gate and does not authorize publication.
 - **Why it matters:** A reporter needs a safe destination even when backport
   coverage is undecided. A general issue link or package-author address is
   not evidence of a designated security contact.
-- **Evidence:** On September 9, neither the
-  [Core tree](https://github.com/emulsify-ds/emulsify-core/tree/3750022a47a8f862015ffbce4a7215ebe92f7365)
-  nor the [organization fallback tree](https://github.com/emulsify-ds/.github/tree/89866b0dbe4258d879469128af75997b0f56c7c3)
-  contained `SECURITY.md`. GitHub's
+- **Reporting route:** Follow the [security policy](../SECURITY.md) to
+  [report a vulnerability privately](https://github.com/emulsify-ds/emulsify-core/security/advisories)
+  for any affected version. Keep sensitive information out of public issues.
+- **Evidence:** On December 31, 2026 (UTC), GitHub's
   [private-reporting endpoint](https://api.github.com/repos/emulsify-ds/emulsify-core/private-vulnerability-reporting)
-  returned `{"enabled":false}`. The inherited
-  [contribution guide](https://github.com/emulsify-ds/.github/blob/89866b0dbe4258d879469128af75997b0f56c7c3/CONTRIBUTING.md)
-  gives general contribution routes, not a vulnerability process. The
-  [conduct contact](../CODE_OF_CONDUCT.md) and package-author address do not
-  designate security intake. No confidential Core reporting channel was
-  verified; this does not rule out private or off-platform arrangements. The
-  [security assessment](security-4.5.0.md) is a dependency-exposure record,
-  not a disclosure or response-time policy.
-- **Options:** Enable and document a monitored private GitHub reporting route;
-  designate a private contact or existing organization process; and state
-  separately whether older-line reports are accepted for triage, backported,
-  or addressed through an upgrade. Each option needs verified access and
-  monitoring; none implies a response deadline or fix entitlement.
-- **Status:** Unresolved. **Release treatment:** The intake gap needs an explicit
-  release-review disposition. Older-line fix eligibility can be a separate
-  follow-up; it is not a technical failure of the unchanged package.
-- **Next action:** Confirm and test a confidential reporting route, publish it
-  in repository security guidance, and state older-line triage scope. Do not
-  send vulnerability details to a public issue tracker while this is unresolved.
-
-<!-- MAINTAINER DECISION REQUIRED: Name the destination and reporting process for 3.x security reports. -->
+  confirmed that private vulnerability reporting is enabled.
+- **Status:** Maintainers decide separately whether to backport a fix.
+- **Next action:** Confirm who monitors incoming reports.
 
 ## Residual Browser-Chain Acceptance
 
@@ -162,26 +144,13 @@ no automated gate and does not authorize publication.
 
 ## Package Metadata And License File
 
-- **Question:** How should the existing inconsistency between package license
-  metadata and the repository license text be resolved with proper authority?
-- **Why it matters:** Consumers may be unable to complete a license review when
-  the distributed materials disagree.
-- **Evidence:** [`package.json`](../package.json) declares `GPL-2.0` while
-  [`LICENSE`](../LICENSE) contains the GNU GPL version 3 text. The
-  [September 8 verification record](releases/4.5.0-verification.md#unresolved-maintainer-decisions)
-  already recorded this inconsistency. `LICENSE` is unchanged from the
-  [initial commit](https://github.com/emulsify-ds/emulsify-core/commit/29b0e8887b7cfad73477882079ee19039c63aa3a);
-  package metadata [changed from ISC to GPL-2.0](https://github.com/emulsify-ds/emulsify-core/commit/c0f3af594fc2a92ba80b6f0162512928dc3b6972)
-  without a corresponding license-file edit. These are observed records, not
-  a conclusion about which terms legally govern.
-- **Options:** After reviewing project history and the relevant authority,
-  correct metadata to the authorized terms, correct the distributed text to
-  the authorized terms, or pursue any separately authorized licensing change.
-  No option is selected. Licensing cannot be settled by a dependency audit,
-  GitHub's detected label, or runtime compatibility tests.
-- **Status:** Unresolved. **Release treatment:** Maintainer disposition pending;
-  this may block a consumer's license review, but this register does not invent
-  a repository-wide release prohibition or a legal conclusion.
-- **Next action:** Obtain an authorized determination and record its source
-  before changing license metadata or text. Identify whether the unresolved
-  inconsistency blocks publication as part of release review.
+On December 29, 2026, the maintainer chose `GPL-2.0-or-later` for
+[Core 5.0.0](releases/5.0.0.md#what-changes-for-projects). The
+[package metadata](../package.json) and [README](../README.md#license)
+state that choice. [`LICENSE`](../LICENSE) contains the same GPL version 2
+text as [Emulsify CLI](https://github.com/emulsify-ds/emulsify-cli/blob/develop/LICENSE).
+
+The [4.5.0 verification record](releases/4.5.0-verification.md#unresolved-maintainer-decisions)
+documents the earlier mismatch. The [metadata change](https://github.com/emulsify-ds/emulsify-core/commit/c0f3af594fc2a92ba80b6f0162512928dc3b6972)
+left the [original license file](https://github.com/emulsify-ds/emulsify-core/commit/29b0e8887b7cfad73477882079ee19039c63aa3a)
+unchanged. The Core 5 decision does not change earlier releases.

@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`Storybook 11 readiness CLI keeps default JSON and exit status at the base behavior 1`] = `
+exports[`Storybook 11 readiness CLI reports all readiness findings by default and accepts the compatibility flag 1`] = `
 {
   "files": {
     "code": 12,
@@ -10,45 +10,23 @@ exports[`Storybook 11 readiness CLI keeps default JSON and exit status at the ba
   },
   "findings": [
     {
-      "docs": "https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/extension-points.md",
+      "docs": "https://github.com/emulsify-ds/emulsify-core/blob/v<core-version>/docs/extension-points.md",
       "id": "ignored-storybook-override-export",
       "line": 7,
       "message": "Storybook ignores the overrideParams export. Rename it to parameters. Applying this change makes the settings take effect, so review them first.",
       "path": "config/emulsify-core/storybook/preview.js",
       "severity": "warn",
     },
-  ],
-  "root": ".",
-  "schemaVersion": 1,
-  "status": 0,
-  "summary": {
-    "error": 0,
-    "info": 0,
-    "warn": 1,
-  },
-  "tool": {
-    "name": "@emulsify/core",
-    "version": "<core-version>",
-  },
-}
-`;
-
-exports[`Storybook 11 readiness CLI reports all opt-in findings in the existing schema with file and line 1`] = `
-{
-  "files": {
-    "code": 12,
-    "stories": 12,
-    "styles": 0,
-    "twig": 0,
-  },
-  "findings": [
     {
-      "docs": "https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/extension-points.md",
-      "id": "ignored-storybook-override-export",
+      "details": [
+        "Regenerate the lockfile with npm install after updating package.json.",
+      ],
+      "docs": "https://github.com/emulsify-ds/emulsify-core/blob/v<core-version>/docs/migration-5x.md",
+      "id": "storybook-version-mismatch",
       "line": 7,
-      "message": "Storybook ignores the overrideParams export. Rename it to parameters. Applying this change makes the settings take effect, so review them first.",
-      "path": "config/emulsify-core/storybook/preview.js",
-      "severity": "warn",
+      "message": "devDependencies declares @storybook/test-runner at "^0.24.0". Storybook 11 dropped support for this package. Migrate Vite projects to @storybook/addon-vitest.",
+      "path": "package.json",
+      "severity": "error",
     },
     {
       "docs": "https://github.com/storybookjs/storybook/blob/v11.0.3/MIGRATION.md#test-runner-support-removed",
@@ -253,9 +231,9 @@ exports[`Storybook 11 readiness CLI reports all opt-in findings in the existing 
   ],
   "root": ".",
   "schemaVersion": 1,
-  "status": 1,
+  "status": 0,
   "summary": {
-    "error": 0,
+    "error": 1,
     "info": 0,
     "warn": 26,
   },

@@ -103,6 +103,33 @@ describe('cssAssetUrlRelativizer', () => {
     ).toBe('.a{background:url(../../assets/x.svg)}');
   });
 
+  it.each([
+    ['./', '../../build/assets/x.svg'],
+    ['', '../../build/assets/x.svg'],
+    ['/', '../../assets/x.svg'],
+  ])('accounts for Vite base "%s" when moving component CSS', (base, url) => {
+    const file = 'components/card/card.css';
+    const css =
+      '.a{background:url(../../assets/x.svg?v=2#icon),url(../../assets/missing.svg)}';
+    const bundle = runOn(
+      {
+        ...cssAsset(file, css),
+        'assets/x.svg': { type: 'asset', source: '<svg/>' },
+      },
+      {
+        config: { base },
+        build: { outDir: 'build' },
+        env: {
+          projectDir: '/p',
+          projectStructure: { mirrorComponentOutput: true },
+        },
+        publishedAssetSources: new Map(),
+      },
+    );
+
+    expect(bundle[file].source).toBe(css.replace('../../assets/x.svg', url));
+  });
+
   it('honors a custom output directory', () => {
     expect(
       sourceOf(

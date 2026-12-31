@@ -1,5 +1,5 @@
 /**
- * @file Ownership and cleanup for the additive Drupal SDC output.
+ * @file Ownership and cleanup for declared Drupal SDC output, compatible with 4.6.1.
  */
 
 import { createHash, randomUUID } from 'node:crypto';
@@ -14,7 +14,7 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-const stateName = '.emulsify-sdc-copies.json';
+export const SDC_STATE_FILE = '.emulsify-sdc-copies.json';
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 function lstat(path) {
@@ -26,7 +26,7 @@ function pathParts(name) {
   if (
     name.includes('\\') ||
     parts.some((part) => !part || part === '..' || part === '.') ||
-    parts[0] === stateName
+    parts[0] === SDC_STATE_FILE
   ) {
     throw new Error(`Invalid Drupal SDC output path "${name}".`);
   }
@@ -35,22 +35,31 @@ function pathParts(name) {
 
 // Inspect each directory without following symlinks, including any planted at
 // a component path on a later build. Also treat non-file leaves as protected.
-function destination(root, name) {
+export function safeSdcPath(root, name) {
   const parts = pathParts(name);
   let path = root;
   for (const [index, part] of parts.entries()) {
     path = join(path, part);
     const stat = lstat(path);
-    if (!stat) return { path: join(root, ...parts) };
+    if (!stat) return join(root, ...parts);
     const supported =
       index === parts.length - 1 ? stat.isFile() : stat.isDirectory();
     if (!supported) return null;
   }
-  return { path, fingerprint: digest(readFileSync(path)) };
+  return path;
+}
+
+function destination(root, name) {
+  const path = safeSdcPath(root, name);
+  if (!path) return null;
+  return {
+    path,
+    fingerprint: lstat(path) ? digest(readFileSync(path)) : undefined,
+  };
 }
 
 function readState(root) {
-  const file = join(root, stateName);
+  const file = join(root, SDC_STATE_FILE);
   const stat = lstat(file);
   if (!stat) return new Map();
   if (!stat.isFile())
@@ -93,7 +102,7 @@ function writeAtomic(path, contents) {
 
 function writeState(root, files) {
   writeAtomic(
-    join(root, stateName),
+    join(root, SDC_STATE_FILE),
     JSON.stringify({ version: 1, files: Object.fromEntries(files) }) + '\n',
   );
 }
@@ -119,15 +128,28 @@ function removeOwnedFile(root, name, hashes) {
   }
 }
 
-/** Reconcile only files this addon owns. The split build is never written here. */
-export function syncSdcCopies(root, copies, warn) {
+/**
+ * Keep the 4.6.1 ownership record while publishing the single Core 5 copy.
+ * Staged assets stay on disk. Only rebased maps need replacement contents.
+ */
+export function syncSdcCopies(
+  root,
+  copies,
+  { unchangedOutputs, publish, warn },
+) {
   const previous = readState(root);
-  const owned = new Map();
+  // Watch builds omit identical assets and templates from the staging tree.
+  const owned = new Map(
+    [...previous].filter(
+      ([name]) =>
+        !copies.has(name) && unchangedOutputs.has('components/' + name),
+    ),
+  );
   const pending = new Map(previous);
   const writes = new Map();
-  for (const [name, bytes] of copies) {
+  for (const [name, file] of copies) {
     const output = destination(root, name);
-    const fingerprint = digest(bytes);
+    const fingerprint = digest(file.contents ?? readFileSync(file.source));
     const oldHashes = previous.get(name) || [];
     if (
       !output ||
@@ -142,15 +164,17 @@ export function syncSdcCopies(root, copies, warn) {
     owned.set(name, [fingerprint]);
     if (output.fingerprint === fingerprint) continue;
     pending.set(name, [...new Set([...oldHashes, fingerprint])]);
-    writes.set(output.path, bytes);
+    writes.set(output.path, file);
   }
 
-  const removals = [...previous].filter(([name]) => !copies.has(name));
+  const removals = [...previous].filter(
+    ([name]) => !copies.has(name) && !owned.has(name),
+  );
   if (writes.size) {
     // Record both possible versions before replacing a file so an interrupted
     // build can still recognize any bytes it successfully wrote.
     writeState(root, pending);
-    for (const [path, bytes] of writes) writeAtomic(path, bytes);
+    for (const [path, file] of writes) publish(file, path);
   }
   for (const [name, hashes] of removals) removeOwnedFile(root, name, hashes);
   if (
@@ -158,19 +182,21 @@ export function syncSdcCopies(root, copies, warn) {
     previous.size !== owned.size ||
     [...owned].some(
       ([name, hashes]) =>
-        previous.get(name)?.length !== 1 || previous.get(name)[0] !== hashes[0],
+        previous.get(name) !== hashes &&
+        (previous.get(name)?.length !== 1 ||
+          previous.get(name)[0] !== hashes[0]),
     )
   )
     writeState(root, owned);
+  return owned;
 }
 
 /** Clean paths for authored files removed during a watch session. */
-export function pruneSdcCopies(root, removed) {
+export function pruneSdcCopies(root, shouldRemove) {
   const files = readState(root);
   let changed = false;
-  for (const name of removed) {
-    const hashes = files.get(name);
-    if (!hashes) continue;
+  for (const [name, hashes] of files) {
+    if (!shouldRemove('components/' + name)) continue;
     removeOwnedFile(root, name, hashes);
     files.delete(name);
     changed = true;

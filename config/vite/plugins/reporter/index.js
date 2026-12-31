@@ -27,6 +27,7 @@ import { join, relative } from 'node:path';
 
 import { existsSync } from 'node:fs';
 
+import { isMirroredComponentPath } from '../../project-structure.js';
 import {
   buildAssetRows,
   buildImportRows,
@@ -677,6 +678,8 @@ export function developReporterPlugin({
               mirrorComponentOutput:
                 env.projectStructure?.mirrorComponentOutput,
               componentOutput: env.projectStructure?.output?.components,
+              isMirrored: (fileName) =>
+                isMirroredComponentPath(fileName, env.projectStructure),
             });
           }
 

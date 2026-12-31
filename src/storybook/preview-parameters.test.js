@@ -13,8 +13,8 @@ describe('preview parameter overrides', () => {
     actions: { argTypesRegex: '^on[A-Z].*' },
     a11y: {
       config: {
-        detailedReport: true,
-        detailedReportOptions: { html: true },
+        branding: 'core',
+        disableOtherRules: false,
         rules: [{ id: 'color-contrast', enabled: true }],
       },
     },
@@ -72,7 +72,7 @@ describe('preview parameter overrides', () => {
       mergePreviewParameters(defaultParams, {
         a11y: {
           config: {
-            detailedReport: false,
+            branding: 'design-system',
           },
         },
       }),
@@ -80,8 +80,8 @@ describe('preview parameter overrides', () => {
       ...defaultParams,
       a11y: {
         config: {
-          detailedReport: false,
-          detailedReportOptions: { html: true },
+          branding: 'design-system',
+          disableOtherRules: false,
           rules: [{ id: 'color-contrast', enabled: true }],
         },
       },

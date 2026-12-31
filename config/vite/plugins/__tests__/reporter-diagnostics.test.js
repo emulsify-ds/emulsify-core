@@ -2,6 +2,7 @@
  * @file Tests for develop reporter diagnostic collection and the Sass logger.
  */
 
+import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { createDiagnosticsCollector } from '../reporter/diagnostics.js';
@@ -378,9 +379,10 @@ describe('sass preprocessor options', () => {
 
 describe('sass span helpers', () => {
   it('converts file URLs to filesystem paths', () => {
-    const url = pathToFileURL('/project/src/a.scss');
-    expect(spanUrlToPath(url)).toBe('/project/src/a.scss');
-    expect(spanUrlToPath(url.href)).toBe('/project/src/a.scss');
+    const file = resolve('/project/src/a.scss');
+    const url = pathToFileURL(file);
+    expect(spanUrlToPath(url)).toBe(file);
+    expect(spanUrlToPath(url.href)).toBe(file);
   });
 
   it('passes non-file URLs through unchanged', () => {

@@ -1,0 +1,14 @@
+{
+  "project": {
+    "platform": "none",
+    "name": "storybook-only-root",
+    "machineName": "storybook_only_root"
+  },
+  "variant": {
+    "structureImplementations": [
+      { "name": "components", "directory": "./src/components/" },
+      { "name": "foundation", "directory": "./src/design/system/" },
+      { "name": "previews", "directory": "./src/demos/", "storybook": true }
+    ]
+  }
+}

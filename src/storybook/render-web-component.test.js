@@ -44,7 +44,7 @@ describe('custom element Storybook helpers', () => {
   it('exports the precise public helper name without the unreleased alias', () => {
     expect(typeof defineCustomElement).toBe('function');
     expect(typeof renderWebComponent).toBe('function');
-    expect(storybookHelpers.defineComponent).toBeUndefined();
+    expect(storybookHelpers).not.toHaveProperty('defineComponent');
   });
 
   it('defines a custom element once without warning for the same constructor', () => {

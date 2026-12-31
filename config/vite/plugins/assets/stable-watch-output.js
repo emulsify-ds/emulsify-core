@@ -3,15 +3,9 @@
  *
  * ## The problem
  *
- * Saving one component during `npm run develop` used to rewrite every file in
- * the output tree. Measured on a real theme, one edit produced:
- *
- *     [vite] hot updated: /dist/global/layout/layout.css
- *     [vite] hot updated: /dist/storybook/components/atoms/textures/cl-textures.css
- *
- * Neither file was touched by the edit, and the edited component's own
- * stylesheet is not in the list. Storybook then reloaded the preview iframe
- * instead of swapping the stylesheet in place.
+ * During `npm run develop`, rewriting unchanged stylesheets triggers unrelated
+ * hot updates. Deleting and recreating those files can make Storybook reload
+ * the preview iframe instead of swapping the edited stylesheet in place.
  *
  * ## Why every file changed
  *
@@ -68,6 +62,7 @@ import { bytesAlreadyOnDisk, resolveFinalPath } from './output-freshness.js';
  * @param {{
  *   projectDir?: string,
  *   mirrorComponentOutput?: boolean,
+ *   isMirrored?: (fileName: string) => boolean,
  *   unchangedOutputs?: Set<string>
  * }} [opts={}] - Plugin options. `unchangedOutputs` is shared with the develop
  *   reporter so a skipped file is not reported as a deleted one.
@@ -76,6 +71,7 @@ import { bytesAlreadyOnDisk, resolveFinalPath } from './output-freshness.js';
 export function stableWatchOutputPlugin({
   projectDir = process.cwd(),
   mirrorComponentOutput = false,
+  isMirrored = () => mirrorComponentOutput,
   unchangedOutputs = new Set(),
 } = {}) {
   let outDir = 'dist';
@@ -152,7 +148,7 @@ export function stableWatchOutputPlugin({
         const finalPath = resolveFinalPath(fileName, {
           outDir,
           projectDir,
-          mirrored: mirrorComponentOutput,
+          mirrored: isMirrored(fileName),
         });
 
         if (bytesAlreadyOnDisk(finalPath, output.source)) {

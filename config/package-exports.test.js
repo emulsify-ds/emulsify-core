@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { runNpm } from '../scripts/lib/proc.js';
+import { parseNpmPackOutput, runNpm } from '../scripts/lib/proc.js';
 import { toPosixPath } from './vite/utils/paths.js';
 
 const require = createRequire(import.meta.url);
@@ -83,7 +83,7 @@ function dryRunPackFiles() {
     cwd: packageRoot,
     mode: 'exec',
   });
-  const [pack] = JSON.parse(output);
+  const pack = parseNpmPackOutput(output);
 
   return pack.files.map(({ path: filePath }) => normalizePackagePath(filePath));
 }
@@ -97,6 +97,26 @@ function matchesForbiddenPackagePath(filePath, prefixes, suffixes, segments) {
 }
 
 describe('@emulsify/core package exports', () => {
+  it('declares GPL-2.0-or-later consistently in the package and documentation', () => {
+    const spdx = 'GPL-2.0-or-later';
+    const lock = require('../package-lock.json');
+    const license = readFileSync(join(packageRoot, 'LICENSE'), 'utf8');
+    const readme = readFileSync(join(packageRoot, 'README.md'), 'utf8');
+    const notice = readme
+      .match(/^## License\s+([^#]+)/m)?.[1]
+      .replace(/\s+/g, ' ');
+
+    expect(packageJson.license).toBe(spdx);
+    expect(lock.packages[''].license).toBe(spdx);
+    expect(license).toMatch(
+      /^\s*GNU GENERAL PUBLIC LICENSE\s+Version 2, June 1991\s/,
+    );
+    expect(notice).toContain(spdx);
+    expect(notice).toContain(
+      '[GNU General Public License](LICENSE), version 2 or, at your option, any later version.',
+    );
+  });
+
   it('resolves every public export with native Node ESM', () => {
     const specifiers = Object.keys(packageJson.exports).map((exportPath) =>
       exportPath === '.'
@@ -133,6 +153,7 @@ describe('@emulsify/core package exports', () => {
       [
         '@emulsify/core/storybook',
         [
+          'createEmulsifyTheme',
           'defineCustomElement',
           'renderHtmlStoryResult',
           'renderTwig',
@@ -147,6 +168,10 @@ describe('@emulsify/core package exports', () => {
       ],
       ['@emulsify/core/storybook/twig/drupal-filters', ['default']],
       ['@emulsify/core/vite', ['default']],
+      [
+        '@emulsify/core/skins',
+        ['createSkinImporter', 'listSkins', 'resolveActiveSkin'],
+      ],
       [
         '@emulsify/core/vite/plugins',
         ['makePlugins', 'makeTwigNamespaces', 'makeTwigPluginOptions'],
@@ -189,6 +214,26 @@ describe('@emulsify/core package exports', () => {
     expect(() => {
       execFileSync(process.execPath, ['--input-type=module', '--eval', script]);
     }).not.toThrow();
+  });
+
+  it('shares the same lint and format configs through public and file imports', () => {
+    const script = `
+      import { strictEqual } from 'node:assert';
+      import eslint from '@emulsify/core/eslint';
+      import stylelint from '@emulsify/core/stylelint' with { type: 'json' };
+      import prettier from '@emulsify/core/prettier' with { type: 'json' };
+      import eslintFile from './config/eslint.config.js';
+      import stylelintFile from './config/.stylelintrc.json' with { type: 'json' };
+      import prettierFile from './config/.prettierrc.json' with { type: 'json' };
+
+      strictEqual(eslint, eslintFile);
+      strictEqual(stylelint, stylelintFile);
+      strictEqual(prettier, prettierFile);
+    `;
+
+    execFileSync(process.execPath, ['--input-type=module', '--eval', script], {
+      cwd: packageRoot,
+    });
   });
 
   it('exposes renderTwig from the Storybook public entry', async () => {
@@ -252,11 +297,17 @@ describe('@emulsify/core package exports', () => {
       'package.json',
       'README.md',
       'LICENSE',
+      '.storybook/brand/OFL.txt',
+      '.storybook/brand/MonaSans-Roman.woff2',
+      'config/postcss.config.js',
+      'config/vite/plugins/sass-glob-import.js',
       '.cli/init.js',
       '.storybook/main.js',
       '.storybook/preview.js',
       'config/vite/vite.config.js',
       'config/vite/plugins.js',
+      'config/stylelint/structure-skin.js',
+      'config/vite/empty-skin.scss',
       'scripts/audit.js',
       'scripts/audit-twig-stories.js',
       'scripts/audit/index.js',
@@ -271,6 +322,8 @@ describe('@emulsify/core package exports', () => {
     ];
     const forbiddenFiles = [
       '.github/workflows/lint.yml',
+      'config/babel.config.js',
+      'config/vite/plugins/twig/vituum-patch.js',
       'config/jest.config.js',
       'config/jest-transform-import-meta-url.js',
       'config/release-analysis.cjs',

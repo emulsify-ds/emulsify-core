@@ -34,11 +34,16 @@ const write = (filePath, contents) => {
 };
 
 describe('resolveFinalPath', () => {
-  const paths = { outDir: '/p/dist', projectDir: '/p', mirrored: false };
+  const projectDir = join('/', 'p');
+  const paths = {
+    outDir: join(projectDir, 'dist'),
+    projectDir,
+    mirrored: false,
+  };
 
   it('places ordinary output under the output directory', () => {
     expect(resolveFinalPath('global/base/css/base.css', paths)).toBe(
-      '/p/dist/global/base/css/base.css',
+      join(paths.outDir, 'global/base/css/base.css'),
     );
   });
 
@@ -51,7 +56,7 @@ describe('resolveFinalPath', () => {
         ...paths,
         mirrored: true,
       }),
-    ).toBe('/p/components/card/css/card.css');
+    ).toBe(join(projectDir, 'components/card/css/card.css'));
   });
 
   it('leaves non-component output in dist even when mirroring', () => {
@@ -60,12 +65,12 @@ describe('resolveFinalPath', () => {
         ...paths,
         mirrored: true,
       }),
-    ).toBe('/p/dist/global/base/css/base.css');
+    ).toBe(join(paths.outDir, 'global/base/css/base.css'));
   });
 
   it('leaves component output in dist when not mirroring', () => {
     expect(resolveFinalPath('components/card/css/card.css', paths)).toBe(
-      '/p/dist/components/card/css/card.css',
+      join(paths.outDir, 'components/card/css/card.css'),
     );
   });
 });

@@ -11,6 +11,7 @@ import { dirname, isAbsolute, join, resolve } from 'path';
 import {
   copiedComponentOutputPath,
   copiedGlobalOutputPath,
+  isMirroredComponentPath,
 } from '../../project-structure.js';
 import {
   filesHaveSameBytes,
@@ -25,11 +26,12 @@ import {
 /**
  * Copy Twig templates and component metadata to `dist/`.
  *
- * @param {{ structure: object, sourceFileIndex?: object, diagnostics?: object, outputChanges?: Map<string, {kind: 'written'|'removed', bytes?: number}> }} opts - Plugin options.
+ * @param {{ structure: object, unchangedOutputs?: Set<string>, sourceFileIndex?: object, diagnostics?: object, outputChanges?: Map<string, {kind: 'written'|'removed', bytes?: number}> }} opts - Plugin options.
  * @returns {import('vite').PluginOption} Copy plugin.
  */
 export function copyTwigFilesPlugin({
   structure,
+  unchangedOutputs,
   sourceFileIndex = createSourceFileIndex(structure),
   diagnostics,
   outputChanges,
@@ -70,19 +72,15 @@ export function copyTwigFilesPlugin({
         continue;
       }
 
-      plan.push({
-        absPath: file.absPath,
-        relDest: copiedComponentOutputPath(file.absPath, structure),
-      });
+      const relDest = copiedComponentOutputPath(file.absPath, structure);
+      if (relDest) plan.push({ absPath: file.absPath, relDest });
     }
 
     for (const file of sourceFileIndex.globalFiles()) {
       if (!file.absPath.endsWith('.twig')) continue;
 
-      plan.push({
-        absPath: file.absPath,
-        relDest: copiedGlobalOutputPath(file.absPath, structure),
-      });
+      const relDest = copiedGlobalOutputPath(file.absPath, structure);
+      if (relDest) plan.push({ absPath: file.absPath, relDest });
     }
 
     return plan;
@@ -121,6 +119,10 @@ export function copyTwigFilesPlugin({
     writeBundle() {
       for (const { absPath, relDest } of copyPlan()) {
         const copyResult = copyToOutDir(absPath, relDest);
+        // Keep the last good mirror copy if this cycle skipped or failed a copy.
+        if (structure.sdcDirectories && copyResult.status !== 'written') {
+          unchangedOutputs?.add(relDest);
+        }
         if (watching && copyResult.status === 'written') {
           outputChanges?.set(relDest, {
             kind: 'written',
@@ -172,7 +174,7 @@ export function copyTwigFilesPlugin({
           resolveFinalPath(relDest, {
             outDir: absoluteOutDir(),
             projectDir,
-            mirrored: structure?.mirrorComponentOutput,
+            mirrored: isMirroredComponentPath(relDest, structure),
           }),
         )
       ) {

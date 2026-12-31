@@ -1,10 +1,14 @@
 export default {
-  testEnvironment: 'jsdom',
-  testMatch: ['<rootDir>/{components,src}/**/*.{test,spec}.{js,mjs,cjs}'],
-  collectCoverageFrom: [
-    'components/**/*.{js,mjs,cjs}',
-    'src/**/*.{js,mjs,cjs}',
-  ],
+  rootDir: '..',
+  testEnvironment: '@emulsify/core/jest-environment-jsdom',
   coverageDirectory: '.coverage',
-  passWithNoTests: true,
+  // Execute the project's native ESM without converting imports to CommonJS.
+  transform: {},
+  coverageProvider: 'v8',
+  collectCoverageFrom: [
+    '**/*.{js,mjs,cjs,jsx}',
+    '!**/{node_modules,config,dist,.out,.coverage}/**',
+    '!**/*.{test,spec,stories}.{js,mjs,cjs,jsx}',
+    '!**/__tests__/**',
+  ],
 };

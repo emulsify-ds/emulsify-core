@@ -29,6 +29,36 @@ describe('consumer dependency contract', () => {
     ]),
   );
 
+  it('resolves a single copy of Twig 3 for the compiler and Drupal filters', () => {
+    const { packages } = readJson('package-lock.json');
+    const copies = Object.keys(packages).filter((path) =>
+      path.endsWith('node_modules/twig'),
+    );
+    expect(copies).toEqual(['node_modules/twig']);
+    expect(packages['node_modules/twig'].version).toMatch(/^3\./);
+  });
+
+  it('pins the Storybook toolchain and the Docs fixture to the same patch', () => {
+    const { storybook } = packageJson.dependencies;
+    expect(storybook).toMatch(/^\d+\.\d+\.\d+$/);
+    for (const name of [
+      '@storybook/addon-a11y',
+      '@storybook/addon-links',
+      '@storybook/addon-themes',
+      '@storybook/react',
+      '@storybook/react-vite',
+      'eslint-plugin-storybook',
+    ]) {
+      expect(packageJson.dependencies[name]).toBe(storybook);
+    }
+    expect(
+      fixturePackages.get('tool-customization').dependencies,
+    ).toMatchObject({
+      storybook,
+      '@storybook/addon-docs': storybook,
+    });
+  });
+
   it('keeps every consumer-contract package in dependencies', () => {
     expect(() =>
       assertContractDependencies(contract, packageJson, fixturePackages),
@@ -96,6 +126,25 @@ describe('consumer dependency contract', () => {
     ]);
   });
 
+  it('keeps the full extension examples in sync with the packed consumer', () => {
+    const { directory } = contract.fixtures['tool-customization'];
+    const read = (file) =>
+      readFileSync(resolve(process.cwd(), file), 'utf8').replace(/\r\n/g, '\n');
+    const guide = read('docs/extension-points.md');
+    // Each complete example is labelled with its project-relative filename.
+    const examples = [
+      ...guide.matchAll(/\*\*`([^`]+)`\*\*\n\n```\w+\n([\s\S]*?)\n```/g),
+    ];
+    expect(examples.length).toBeGreaterThan(0);
+    expect(examples).toHaveLength(guide.match(/^```\w+/gm).length);
+    for (const [, file, example] of examples) {
+      expect({ file, example }).toEqual({
+        file,
+        example: read(`${directory}/${file}`).trimEnd(),
+      });
+    }
+  });
+
   it('reports the affected scripts and fixtures for a removed dependency', () => {
     const packageWithoutVite = {
       ...packageJson,
@@ -108,7 +157,7 @@ describe('consumer dependency contract', () => {
     ).toThrow(
       [
         'Missing consumer-contract dependencies in package.json#dependencies:',
-        '- vite (scripts: build, vite, develop; fixtures: whisk-drupal, none, wordpress-twig)',
+        '- vite (scripts: build, vite, develop; fixtures: whisk-drupal, none, wordpress-twig, tool-customization)',
       ].join('\n'),
     );
   });

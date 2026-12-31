@@ -29,11 +29,12 @@
  * the only model of `files` that cannot drift from npm.
  */
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toPosixPath } from '../config/vite/utils/paths.js';
-import { runNpm } from './lib/proc.js';
+import { coreDocsUrl } from '../src/docs-url.js';
+import { parseNpmPackOutput, runNpm } from './lib/proc.js';
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -86,7 +87,7 @@ function packedPaths() {
     cwd: packageRoot,
     mode: 'exec',
   });
-  const [pack] = JSON.parse(output);
+  const pack = parseNpmPackOutput(output);
 
   packedPathCache = new Set(
     pack.files.map(({ path: filePath }) =>
@@ -185,8 +186,147 @@ const entryPoints = [
   ),
 ];
 
+// Keep the installed reading list independent of the manifest being checked.
+const USAGE_GUIDES = [
+  'docs/audit.md',
+  'docs/coding-agents.md',
+  'docs/component-authoring.md',
+  'docs/extension-points.md',
+  'docs/migration-5x.md',
+  'docs/project-structure.md',
+  'docs/skins.md',
+  'docs/storybook.md',
+];
+
+const VERSIONED_GITHUB =
+  /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:(?:blob|tree)\/(?:[a-f0-9]{40}|v?\d+\.\d+\.\d+)\/[^\s]+|releases\/tag\/v?\d+\.\d+\.\d+)$/;
+
+/** Ignore examples, including sample audit JSON containing literal URLs. */
+function readGuide(file) {
+  const prose = readFileSync(join(packageRoot, file), 'utf8').replace(
+    /^(`{3,}|~{3,}).*\r?\n[\s\S]*?^\1\s*$/gm,
+    '',
+  );
+  const headings = new Set(
+    [...prose.matchAll(/^#+ (.+)$/gm)].map(([, heading]) =>
+      heading
+        .toLowerCase()
+        .replace(/[^\w -]/g, '')
+        .replace(/ /g, '-'),
+    ),
+  );
+  // Inline links, reference definitions, HTML links and bare URLs.
+  const links = prose
+    .replace(/`[^`\n]*`/g, '')
+    .matchAll(
+      /(?:\]\(\s*|^ {0,3}\[[^\]\n]+\]:\s*|\b(?:href|src)=["'])<?([^\s)>"']+)|https?:\/\/[^\s)>]+/gm,
+    );
+  return {
+    headings,
+    links: [...links].map(([match, target]) => target || match),
+  };
+}
+
+// Check Core's tagged resources locally before the release tag exists.
+// Third-party links may still pin a commit from the upstream repository.
+function validGitHubLink(link) {
+  if (!VERSIONED_GITHUB.test(link)) return false;
+  const { pathname, hash } = new URL(link);
+  const [, owner, repo, kind, ref, ...parts] = pathname.split('/');
+  if (
+    `${owner}/${repo}`.toLowerCase() !== 'emulsify-ds/emulsify-core' ||
+    kind === 'releases'
+  ) {
+    return true;
+  }
+  if (!ref.startsWith('v')) return false;
+
+  const file = parts.join('/');
+  const target = statSync(join(packageRoot, file), { throwIfNoEntry: false });
+  if (kind === 'tree') return target?.isDirectory() && !hash;
+  return (
+    target?.isFile() && (!hash || readGuide(file).headings.has(hash.slice(1)))
+  );
+}
+
+describe('installed usage guides', () => {
+  it('ships only the eight project guides under docs/', () => {
+    const docs = [...packedPaths()].filter((file) => file.startsWith('docs/'));
+    expect(docs.sort()).toEqual(USAGE_GUIDES);
+  });
+
+  it('links to installed sections, tagged Core resources or pinned upstream resources', () => {
+    const guides = new Map(USAGE_GUIDES.map((file) => [file, readGuide(file)]));
+    const invalid = [];
+    const packed = packedPaths();
+    for (const [source, { links }] of guides) {
+      for (const link of links) {
+        if (validGitHubLink(link)) continue;
+        const [file, anchor] = link.split('#');
+        const target = file ? `docs/${file.replace(/^\.\//, '')}` : source;
+        const guide = guides.get(target);
+        if (
+          !guide ||
+          !packed.has(target) ||
+          (anchor && !guide.headings.has(anchor))
+        ) {
+          invalid.push(`${source} -> ${link}`);
+        }
+      }
+    }
+    expect(invalid).toEqual([]);
+  });
+});
+
 describe('published files allowlist', () => {
   const isPublished = createPublishedCheck();
+
+  it('uses the installed Core version for documentation links', () => {
+    expect(isPublished('src/docs-url.js')).toBe(true);
+    expect(coreDocsUrl('audit.md#failure-thresholds')).toBe(
+      `https://github.com/emulsify-ds/emulsify-core/blob/v${packageJson.version}/docs/audit.md#failure-thresholds`,
+    );
+  });
+
+  it('links shipped code to existing Core guides and headings', () => {
+    const invalid = [];
+    const targets = new Set();
+    for (const source of packedPaths()) {
+      if (!/\.[cm]?js$/.test(source) || source === 'src/docs-url.js') continue;
+      const code = readFileSync(join(packageRoot, source), 'utf8');
+      if (
+        /github\.com\/emulsify-ds\/emulsify-core\/(?:blob|tree)\//.test(code)
+      ) {
+        invalid.push(`${source} bypasses coreDocsUrl`);
+      }
+
+      // Require literal destinations so every link can be checked without
+      // running every diagnostic or reaching GitHub before the tag exists.
+      for (const [, target] of code.matchAll(
+        /\bcoreDocsUrl\s*\(\s*(?:['"]([^'"]+)['"]\s*,?\s*\))?/g,
+      )) {
+        if (target) targets.add(target);
+        else invalid.push(`${source} needs a literal documentation path`);
+      }
+    }
+    for (const target of targets) {
+      const [file, anchor] = target.split('#');
+      const guide = `docs/${file}`;
+      if (
+        !/^[\w.-]+\.md(?:#[\w-]+)?$/.test(target) ||
+        !existsSync(join(packageRoot, guide)) ||
+        (anchor && !readGuide(guide).headings.has(anchor))
+      ) {
+        invalid.push(target);
+      }
+    }
+    expect(invalid).toEqual([]);
+    expect(targets.size).toBeGreaterThan(0);
+  });
+
+  it('ships the Storybook project record with the shared config', () => {
+    expect(isPublished('.storybook/storybook.lock')).toBe(true);
+  });
 
   it('resolves the entry points it claims to export', () => {
     // A guard that silently walked nothing would pass forever.

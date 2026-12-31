@@ -1,0 +1,41 @@
+{
+  "reviewedAt": "2026-12-31T03:34:13.787Z",
+  "sourceCommit": "fa68e8809955496eec684b3706c83c130f0f6c3a",
+  "trackedClean": true,
+  "node": "v26.15.1",
+  "npm": "12.2.3",
+  "platform": "darwin",
+  "arch": "arm64",
+  "pack": {
+    "version": "5.0.0",
+    "filename": "emulsify-core-5.0.0.tgz",
+    "integrity": "sha512-58zX68E2/+2HnGNpF6je1yiouvKWaeX3kZ/98XWNnwNPnYO19lm2v15RvTjeinUnYtneoGMBquJq96RCD5IrVw=="
+  },
+  "consumerLockSha256": "77510b1dd1c5b78a75055ca4ea6b2fd7003d6f0209113887d78bd274e3ae262a",
+  "audits": [
+    {
+      "file": "consumer-audit.json",
+      "exitCode": 1,
+      "counts": {
+        "info": 0,
+        "low": 0,
+        "moderate": 21,
+        "high": 0,
+        "critical": 0,
+        "total": 21
+      }
+    },
+    {
+      "file": "consumer-audit-omit-dev.json",
+      "exitCode": 1,
+      "counts": {
+        "info": 0,
+        "low": 0,
+        "moderate": 21,
+        "high": 0,
+        "critical": 0,
+        "total": 21
+      }
+    }
+  ]
+}

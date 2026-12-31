@@ -1,0 +1,26 @@
+{
+  "name": "consumer-tool-customization",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint-js": "eslint src/components/badge/badge.stories.js",
+    "lint-styles": "stylelint src/components/badge/badge.scss",
+    "format-check": "prettier --check src/components/badge/badge.stories.js",
+    "test": "jest --config config/jest.config.js --runInBand",
+    "build": "vite build --config node_modules/@emulsify/core/config/vite/vite.config.js",
+    "check-output": "node check-output.js",
+    "storybook-build": "storybook build -c node_modules/@emulsify/core/.storybook -o .out",
+    "a11y": "node node_modules/@emulsify/core/scripts/a11y.js -r"
+  },
+  "dependencies": {
+    "@emulsify/core": "0.0.0-packed-fixture",
+    "@storybook/addon-docs": "11.1.2",
+    "@tailwindcss/vite": "4.3.5",
+    "prettier": "3.10.3",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "storybook": "11.1.2",
+    "tailwindcss": "4.3.5"
+  }
+}

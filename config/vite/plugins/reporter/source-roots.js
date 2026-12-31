@@ -1,11 +1,8 @@
 /**
  * @file Source root attribution for the Emulsify develop reporter.
  *
- * The reporter's facts block answers a question nothing in the previous output
- * answered: which directories is Emulsify actually reading, and how much did it
- * find in each. On a misconfigured project that is the first thing worth
- * knowing, and a total entry count cannot tell you — 39 entries looks healthy
- * whether or not `src/layout/` was discovered at all.
+ * The reporter lists each source root and its entry count. A total alone can
+ * hide a missing directory or a root where the build found no entries.
  *
  * Everything here is derived from data the build already resolved. The entry map
  * is built before the reporter runs, and `sourceRootRecords` comes from the
@@ -125,7 +122,7 @@ export function sharedRootPath(paths = []) {
  * this list controls — an unlisted directory still gets a row.
  *
  * This is a reporting distinction only. The build already treats every directory
- * under a global root the same way, emitting each to `dist/global/<name>/`, and
+ * under a global root the same way, emitting each to `dist/<name>/`, and
  * nothing here changes that.
  *
  * @type {string[]}
@@ -135,10 +132,9 @@ export const GLOBAL_DIRECTORY_ORDER = ['foundation', 'base', 'global'];
 /**
  * Maximum number of directories broken out of one global root.
  *
- * Only directories that produced build entries get a row, which on a real
- * project is a handful. The cap is what keeps that a guarantee rather than an
- * observation, so an unconventional `src/` cannot push the build result off the
- * top of the terminal.
+ * Only directories with build entries get their own rows. The reporter groups
+ * directories beyond the cap into one row to keep the summary short while
+ * preserving the total entry count.
  *
  * @type {number}
  */
@@ -642,11 +638,8 @@ export function summarizePackageFiles(bundle, root) {
 /**
  * Reduce a written bundle to the facts worth keeping from Rolldown's table.
  *
- * Raising `logLevel` to quiet the develop loop also discards Rolldown's per-file
- * asset report, which is around seventy lines on a real project. Three of its
- * facts are worth keeping — how many files landed, how much they weigh, and
- * which one is heaviest — and those fit on one line. Source maps are excluded
- * from all three because they are watch-only debugging artifacts.
+ * Quiet mode hides Rolldown's per-file report. Summarize the file count,
+ * total bytes and largest non-package file, excluding development source maps.
  *
  * Sizes are computed from the emitted content rather than by reading `dist/`
  * back off disk, so this adds no I/O to the cycle.
@@ -695,6 +688,7 @@ export function summarizeBundle(bundle, packageOutputs) {
  *   outDir?: string,
  *   mirrorComponentOutput?: boolean,
  *   componentOutput?: string,
+ *   isMirrored?: (fileName: string) => boolean,
  *   packageOutputs?: Set<string>
  * }} [options] - Output routing inputs.
  * @returns {Array<{path: string, write?: {fileCount: number, totalBytes: number, largest?: {fileName: string, bytes: number}}}>} Destination rows.
@@ -704,6 +698,7 @@ export function buildOutputSummaryRows({
   outDir = 'dist',
   mirrorComponentOutput = false,
   componentOutput = 'components',
+  isMirrored,
   packageOutputs,
 } = {}) {
   if (!mirrorComponentOutput) {
@@ -718,7 +713,10 @@ export function buildOutputSummaryRows({
   for (const [fileName, output] of Object.entries(bundle || {})) {
     const normalizedFileName = fileName.split('\\').join('/');
 
-    if (normalizedFileName.startsWith(componentPath)) {
+    if (
+      normalizedFileName.startsWith(componentPath) &&
+      (!isMirrored || isMirrored(normalizedFileName))
+    ) {
       const componentFileName = normalizedFileName.slice(componentPath.length);
       componentBundle[componentFileName] = output;
       if (packageOutputs?.has(fileName)) {

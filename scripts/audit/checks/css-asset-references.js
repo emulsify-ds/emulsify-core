@@ -11,6 +11,7 @@
  */
 
 import { dirname, resolve } from 'node:path';
+import { coreDocsUrl } from '../../../src/docs-url.js';
 import { assetTailFor } from '../../../config/vite/plugins/assets/asset-url-rebase.js';
 import { resolveAssetTail } from '../../../config/vite/utils/asset-roots.js';
 import { isNonFilesystemCssUrl } from '../../../config/vite/utils/css-urls.js';
@@ -32,8 +33,7 @@ import {
   styleRuntimeDirectories,
 } from '../lib/css.js';
 
-const ASSET_DOCS =
-  'https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/asset-references.md#sass-and-css';
+const ASSET_DOCS = coreDocsUrl('asset-references.md#sass-and-css');
 
 /**
  * Build the fix payload an autofix can apply to the authored stylesheet.

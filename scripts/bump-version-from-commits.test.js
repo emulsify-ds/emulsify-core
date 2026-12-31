@@ -211,6 +211,23 @@ describe('develop version bump history', () => {
     expect(readVersions(cwd)).toEqual(['1.0.1', '1.0.1', '1.0.1']);
   });
 
+  it.each([
+    ['fix: update text\n\nBreaking changes: none', '1.0.1'],
+    ['fix: update text\n\nbreaking: no', '1.0.1'],
+    ['fix: update text\n\n* Breaking changes: none', '1.0.1'],
+    ['fix: update text\n\nBREAKING CHANGE without a colon', '1.0.1'],
+    ['fix: update text\n\n* BREAKING CHANGES: remove an option', '2.0.0'],
+    ['fix: update text\n\nBREAKING: remove an option', '2.0.0'],
+    ['feat!: replace public API', '2.0.0'],
+  ])('predicts the release for %s', (message, expected) => {
+    cwd = createReleaseRepository();
+    addCommit(cwd, message);
+
+    const result = runBumper(cwd);
+    expect(result.status).toBe(0);
+    expect(readVersions(cwd)).toEqual([expected, expected, expected]);
+  });
+
   it('predicts a major release from a breaking change', () => {
     cwd = createReleaseRepository();
     addCommit(

@@ -11,7 +11,7 @@ import { dirname, isAbsolute, join, resolve } from 'path';
 import {
   copiedComponentOutputPath,
   copiedGlobalOutputPath,
-  findSourceRoot,
+  isMirroredComponentPath,
 } from '../../project-structure.js';
 import {
   filesHaveSameBytes,
@@ -26,13 +26,22 @@ import {
 /**
  * Copy non-code assets from source roots to `dist/`.
  *
- * @param {{ structure: object, sourceFileIndex?: object, diagnostics?: object, outputChanges?: Map<string, {kind: 'written'|'removed', bytes?: number}> }} opts - Plugin options.
+ * @param {{
+ *   structure: object,
+ *   sourceFileIndex?: object,
+ *   diagnostics?: object,
+ *   unchangedOutputs?: Set<string>,
+ *   publishedAssetSources?: Map<string,string>,
+ *   outputChanges?: Map<string, {kind: 'written'|'removed', bytes?: number}>
+ * }} opts - Plugin options.
  * @returns {import('vite').PluginOption} Copy plugin.
  */
 export function copyAllSrcAssetsPlugin({
   structure,
   sourceFileIndex = createSourceFileIndex(structure),
   diagnostics,
+  unchangedOutputs,
+  publishedAssetSources,
   outputChanges,
 }) {
   let outDir = 'dist';
@@ -61,21 +70,24 @@ export function copyAllSrcAssetsPlugin({
     for (const file of sourceFileIndex.componentFiles()) {
       if (!isStaticSourceAsset(file.absPath)) continue;
 
-      plan.push({
-        absPath: file.absPath,
-        relDest: copiedComponentOutputPath(file.absPath, structure),
-      });
+      const relDest = copiedComponentOutputPath(file.absPath, structure);
+      if (!relDest) continue;
+      // Keep the declared-root SDC file set from 4.6.1. Ordinary static
+      // directories may still publish Markdown as a project asset.
+      if (
+        structure.sdcDirectories &&
+        /\.(md|markdown)$/i.test(file.absPath) &&
+        isMirroredComponentPath(relDest, structure)
+      )
+        continue;
+      plan.push({ absPath: file.absPath, relDest });
     }
 
     for (const file of sourceFileIndex.globalFiles()) {
       if (!isStaticSourceAsset(file.absPath)) continue;
-      if (findSourceRoot(file.absPath, structure.componentRootRecords))
-        continue;
 
-      plan.push({
-        absPath: file.absPath,
-        relDest: copiedGlobalOutputPath(file.absPath, structure),
-      });
+      const relDest = copiedGlobalOutputPath(file.absPath, structure);
+      if (relDest) plan.push({ absPath: file.absPath, relDest });
     }
 
     return plan;
@@ -108,9 +120,21 @@ export function copyAllSrcAssetsPlugin({
     },
 
     /** Copy before the mirror plugin moves dist/components to the project root. */
-    writeBundle() {
+    writeBundle(_options, bundle = {}) {
       for (const { absPath, relDest } of copyPlan()) {
+        // A fallback src/assets file can share a destination with a Vite
+        // asset. Respect both watch deduplication and lean CSS redirects.
+        if (
+          Object.hasOwn(bundle, relDest) ||
+          unchangedOutputs?.has(relDest) ||
+          publishedAssetSources?.has(relDest)
+        )
+          continue;
         const copyResult = copyToOutDir(absPath, relDest);
+        // Keep the last good mirror copy if this cycle skipped or failed a copy.
+        if (structure.sdcDirectories && copyResult.status !== 'written') {
+          unchangedOutputs?.add(relDest);
+        }
         if (watching && copyResult.status === 'written') {
           outputChanges?.set(relDest, {
             kind: 'written',
@@ -161,7 +185,7 @@ export function copyAllSrcAssetsPlugin({
           resolveFinalPath(relDest, {
             outDir: absoluteOutDir(),
             projectDir,
-            mirrored: structure?.mirrorComponentOutput,
+            mirrored: isMirroredComponentPath(relDest, structure),
           }),
         )
       ) {

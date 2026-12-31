@@ -9,6 +9,11 @@ import { readdirSync } from 'fs';
 import { join, relative, sep } from 'path';
 
 import { relativeFrom } from '../../project-structure.js';
+import {
+  findBesideSkinRoot,
+  listSkins,
+  resolveSkinsDirectory,
+} from '../../skins.js';
 import { DEFAULT_SKIP_DIRS } from '../../utils/source-directory-skips.js';
 
 /**
@@ -89,7 +94,7 @@ export const isComponentMetadataFile = (filePath) =>
  * @returns {boolean} TRUE for non-code source assets.
  */
 export const isStaticSourceAsset = (filePath) =>
-  !/\.([cm]?[jt]sx?|scss|twig|map|php\d?|phtml|inc|module|theme|install|profile|engine)$/i.test(
+  !/\.([cm]?[jt]sx?|scss|twig|mdx|map|php\d?|phtml|inc|module|theme|install|profile|engine)$/i.test(
     filePath,
   ) && !isComponentMetadataFile(filePath);
 
@@ -134,19 +139,44 @@ export function createSourceFileIndex(structure) {
   let componentFilesArr = null;
   let globalFilesArr = null;
 
-  const indexRoot = (root, rootType, options = {}) =>
-    walkFiles(root.directory, options).map((absPath) => ({
+  // Skin styles are loaded through Sass slots. Preserve ordinary source
+  // directories with the same name when they are not installed skins.
+  const installedNames = new Set(
+    structure.projectDir
+      ? listSkins(structure.projectDir).map(({ name }) => name)
+      : [],
+  );
+  const skinRoot = installedNames.size
+    ? resolveSkinsDirectory(structure.projectDir)
+    : null;
+  const isInSkinRoot = (directory) =>
+    skinRoot &&
+    (isSameOrInsideDir(directory, skinRoot) ||
+      findBesideSkinRoot(directory, installedNames, structure.projectDir));
+
+  const indexRoot = (root, rootType, { shouldSkipDir } = {}) => {
+    if (isInSkinRoot(root.directory)) return [];
+    return walkFiles(root.directory, {
+      shouldSkipDir: (directory) =>
+        isInSkinRoot(directory) || shouldSkipDir?.(directory),
+    }).map((absPath) => ({
       absPath,
       relPath: relativeFrom(absPath, root.directory),
       root,
       rootType,
     }));
+  };
 
   const build = () => {
     if (indexedFiles) return indexedFiles;
 
+    const roots = new Set(
+      structure.componentRootRecords.map((root) => root.directory),
+    );
     componentFilesArr = structure.componentRootRecords.flatMap((root) =>
-      indexRoot(root, 'component'),
+      indexRoot(root, 'component', {
+        shouldSkipDir: (directory) => roots.has(directory),
+      }),
     );
     globalFilesArr = structure.globalRootRecords.flatMap((root) => {
       const skipRoots = globalTraversalSkipRoots(

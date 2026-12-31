@@ -2,10 +2,10 @@
  * @file Presentation helpers for the Emulsify develop reporter.
  *
  * `npm run develop` runs Vite and Storybook under `concurrently`, which means
- * this process writes to a pipe rather than a terminal. Two consequences shape
- * everything here:
+ * the child processes can inherit a terminal or write to pipes. Two
+ * consequences shape everything here:
  *
- *  1. Cursor control is unavailable. Anything that rewrites a line in place
+ *  1. Cursor control is unavailable in a pipe. Rewriting a line in place
  *     degrades into concatenated garbage — that is the cause of the
  *     `pages.scssDeprecation Warning` collisions in the default output. Every
  *     helper below produces complete, append-only lines.
@@ -131,9 +131,9 @@ export function platformLabel(platform) {
  * @returns {string} Formatted duration.
  */
 export function formatDuration(milliseconds) {
-  if (!Number.isFinite(milliseconds) || milliseconds < 0) return '0ms';
-  if (milliseconds < 1000) return `${Math.round(milliseconds)}ms`;
-  return `${(milliseconds / 1000).toFixed(2)}s`;
+  if (!Number.isFinite(milliseconds) || milliseconds < 0) return '0 ms';
+  if (milliseconds < 1000) return `${Math.round(milliseconds)} ms`;
+  return `${(milliseconds / 1000).toFixed(2)} s`;
 }
 
 /**

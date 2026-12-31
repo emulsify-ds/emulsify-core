@@ -3,6 +3,7 @@
  */
 
 import { resolve } from 'node:path';
+import { coreDocsUrl } from '../../../src/docs-url.js';
 import {
   safeExists,
   safeReadJson,
@@ -13,15 +14,16 @@ import {
   packageUsesEmulsifyCore,
 } from '../lib/package-json.js';
 
-const GENERATED_PACKAGE_SCRIPT_DOCS =
-  'https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/migration-4x.md#manual-packagejson-updates';
+const GENERATED_PACKAGE_SCRIPT_DOCS = coreDocsUrl(
+  'audit.md#generated-theme-scripts',
+);
 
 /**
  * Audit generated-theme package scripts that must be updated manually.
  *
  * Generated themes copy their root package.json from the starter at creation
  * time. Whisk updates do not automatically flow into existing themes, so the
- * audit flags stale Webpack-era scripts and missing Core 4 audit/Vite scripts.
+ * audit flags stale Webpack-era scripts and missing audit/Vite scripts.
  *
  * @param {object} context - Audit context.
  * @returns {object[]} Findings.
@@ -102,7 +104,7 @@ export function auditGeneratedPackageScripts(context) {
         severity: 'warn',
         filePath: packagePath,
         message:
-          'package.json does not match the generated-theme scripts expected by Emulsify Core 4.',
+          'Review the generated-theme scripts in package.json for compatibility with the installed Core version.',
         details,
         docs: GENERATED_PACKAGE_SCRIPT_DOCS,
       }),

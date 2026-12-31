@@ -213,7 +213,7 @@ describe('Twig reference calls through the combined audit executable', () => {
           path: probePath,
           line,
           message: expect.stringContaining(`${type}()`),
-          docs: 'https://github.com/emulsify-ds/emulsify-core/blob/4.x/docs/storybook.md#include',
+          docs: `https://github.com/emulsify-ds/emulsify-core/blob/v${corePackage.version}/docs/storybook.md#include`,
         }),
       ),
     });

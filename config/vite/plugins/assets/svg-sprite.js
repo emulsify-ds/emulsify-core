@@ -15,10 +15,14 @@ import { unique } from '../../../../src/extensions/shared/lists.js';
 /**
  * Builds a single SVG sprite file from a set of icon globs.
  *
- * @param {{ include: string|string[], symbolId?: string }} options - Plugin options.
+ * @param {{ include: string|string[], symbolId?: string, filter?: (file: string) => boolean }} options - Plugin options.
  * @returns {import('vite').PluginOption} SVG sprite plugin.
  */
-export function svgSpriteFilePlugin({ include, symbolId = '[name]' }) {
+export function svgSpriteFilePlugin({
+  include,
+  symbolId = '[name]',
+  filter = Boolean,
+}) {
   const toArray = (x) => (Array.isArray(x) ? x : [x]).filter(Boolean);
 
   /** @type {string[]} */
@@ -30,7 +34,7 @@ export function svgSpriteFilePlugin({ include, symbolId = '[name]' }) {
   const collectIconFiles = () => {
     if (iconFilesResolved) return iconFiles;
     iconFiles = unique(
-      patterns.flatMap((p) => globSync(p)).filter(Boolean),
+      patterns.flatMap((p) => globSync(p)).filter(filter),
     ).sort((a, b) => toPosixPath(a).localeCompare(toPosixPath(b)));
     iconFilesResolved = true;
     return iconFiles;

@@ -107,6 +107,10 @@ function isBareStackTrace(message) {
  */
 const HMR_UPDATE_PATTERN = /(^|\s)hmr update\s/;
 
+/** Matches Vite's dependency optimizer progress before the logger adds a prefix. */
+const OPTIMIZER_PROGRESS_PATTERN =
+  /^\[optimizer\] (?:scanning|bundling) dependencies\.\.\.$/;
+
 /**
  * Matches the `File:` line Vite appends to a transform failure.
  *
@@ -245,7 +249,7 @@ export function compactDevServerError(message) {
 }
 
 /**
- * Wrap the Storybook dev server's logger to drop HMR notices.
+ * Wrap the Storybook dev server's logger to drop HMR and optimizer progress.
  *
  * These come from Storybook's Vite dev server, not from the watch build, and
  * there are a lot of them. The watch build rewrites every file in `dist/` on
@@ -260,7 +264,9 @@ export function compactDevServerError(message) {
  * Nothing there is actionable, and the reporter has already printed the rebuild
  * line that says the same thing more precisely. Under `concurrently` both
  * processes share one pipe, so these interleave with the build's output and are
- * the last thing making one command look like two.
+ * the last thing making one command look like two. Optimizer scanning and
+ * bundling also report progress. A dependency reload is left visible because
+ * it tells the developer why the browser refreshed.
  *
  * Transform failures are compacted for the same reason. The dev server prints
  * the error, then repeats it out of `err.stack`, then lists thirty frames
@@ -291,8 +297,14 @@ export function createDevServerLogger({ baseLogger, verbose } = {}) {
     },
 
     info(message, options) {
-      if (!passThrough && HMR_UPDATE_PATTERN.test(stripAnsi(String(message)))) {
-        return;
+      if (!passThrough) {
+        const plain = stripAnsi(message);
+        if (
+          HMR_UPDATE_PATTERN.test(plain) ||
+          OPTIMIZER_PROGRESS_PATTERN.test(plain.trim())
+        ) {
+          return;
+        }
       }
       baseLogger.info(message, options);
     },

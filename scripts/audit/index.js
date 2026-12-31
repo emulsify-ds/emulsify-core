@@ -5,12 +5,16 @@
 import { resolve } from 'node:path';
 import { resolveProjectConfig } from '../../config/vite/project-config.js';
 import { safeExists } from '../../config/vite/utils/fs-safe.js';
+import { auditCompiledReferences } from './checks/compiled-references.js';
 import { auditCoreImports } from './checks/core-imports.js';
 import { auditCssAssetReferences } from './checks/css-asset-references.js';
 import { auditDrupalAssumptions } from './checks/drupal-assumptions.js';
 import { auditFilesOutsideRoots } from './checks/files-outside-roots.js';
 import { auditGeneratedPackageScripts } from './checks/generated-package-scripts.js';
+import { auditJestEnvironment } from './checks/jest-environment.js';
 import { auditLegacyTwigStories } from './checks/legacy-twig-stories.js';
+import { auditLintConfig } from './checks/lint-config.js';
+import { auditPackageVersions } from './checks/package-versions.js';
 import { auditProjectConfig } from './checks/project-config.js';
 import { auditStoryDiscovery } from './checks/story-discovery.js';
 import { auditStorybook11 } from './checks/storybook-11.js';
@@ -35,15 +39,20 @@ export const auditChecks = [
   auditProjectConfig,
   auditStorybookOverrides,
   auditGeneratedPackageScripts,
+  auditJestEnvironment,
+  auditPackageVersions,
+  auditLintConfig,
   auditStoryDiscovery,
   auditLegacyTwigStories,
   auditTwigReferences,
   auditCssAssetReferences,
+  auditCompiledReferences,
   auditWebpackPatterns,
   auditCoreImports,
   auditDrupalAssumptions,
   auditFilesOutsideRoots,
   auditTwigVolume,
+  auditStorybook11,
 ];
 
 /**
@@ -77,7 +86,7 @@ function resolveAuditEnvironment(projectDir) {
 /**
  * Build the shared context passed to every audit check.
  *
- * @param {{projectDir?: string, twigThreshold?: number, storybook11?: boolean}} [options={}] - Options.
+ * @param {{projectDir?: string, twigThreshold?: number}} [options={}] - Options.
  * @returns {object} Audit context.
  */
 export function createAuditContext(options = {}) {
@@ -123,7 +132,6 @@ export function createAuditContext(options = {}) {
     codeFiles,
     twigFiles,
     styleFiles,
-    ...(options.storybook11 === true && { storybook11: true }),
     twigThreshold: Number.isFinite(options.twigThreshold)
       ? options.twigThreshold
       : DEFAULT_TWIG_THRESHOLD,
@@ -137,16 +145,13 @@ export function createAuditContext(options = {}) {
  * @returns {object[]} Findings.
  */
 export function runAuditChecks(context) {
-  const findings = auditChecks.flatMap((check) => check(context));
-  return context.storybook11
-    ? findings.concat(auditStorybook11(context))
-    : findings;
+  return auditChecks.flatMap((check) => check(context));
 }
 
 /**
  * Run the combined Emulsify audit.
  *
- * @param {{projectDir?: string, twigThreshold?: number, storybook11?: boolean}} [options={}] - Options.
+ * @param {{projectDir?: string, twigThreshold?: number}} [options={}] - Options.
  * @returns {{projectDir: string, sourceRoots: string[], summary: object, files: object, findings: object[]}} Audit result.
  */
 export function runAudits(options = {}) {

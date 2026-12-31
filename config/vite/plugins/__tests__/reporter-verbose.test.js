@@ -297,6 +297,8 @@ describe('detailed summary rendering', () => {
     expect(output).toContain('── output files ');
     expect(output).toContain('a.css');
     expect(output).toContain('0.25 kB');
+    expect(output).not.toContain('\n\n\n');
+    expect(output.endsWith('✓ built in 1.00 s · watching src/')).toBe(true);
   });
 
   it('keeps the listings between the totals and the build result', () => {

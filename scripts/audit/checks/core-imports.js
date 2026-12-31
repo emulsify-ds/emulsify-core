@@ -2,20 +2,11 @@
  * @file Core import audit check.
  */
 
+import { coreDocsUrl } from '../../../src/docs-url.js';
+import corePackage from '../../../package.json' with { type: 'json' };
 import { lineNumberAt } from '../../lib/text.js';
 import { makeFinding } from '../lib/findings.js';
 import { cachedReadFile } from '../lib/files.js';
-
-const PUBLIC_CORE_IMPORTS = new Set([
-  '@emulsify/core',
-  '@emulsify/core/extensions',
-  '@emulsify/core/extensions/react',
-  '@emulsify/core/extensions/twig',
-  '@emulsify/core/package.json',
-  '@emulsify/core/storybook',
-  '@emulsify/core/vite',
-  '@emulsify/core/vite/plugins',
-]);
 
 /**
  * Extract import specifiers from JavaScript source.
@@ -58,8 +49,9 @@ export function auditCoreImports(context) {
 
     for (const item of findImportSpecifiers(source)) {
       const { specifier } = item;
-      if (!specifier.startsWith('@emulsify/core/')) continue;
-      if (PUBLIC_CORE_IMPORTS.has(specifier)) continue;
+      if (!specifier.startsWith(`${corePackage.name}/`)) continue;
+      const exportKey = `.${specifier.slice(corePackage.name.length)}`;
+      if (Object.hasOwn(corePackage.exports, exportKey)) continue;
 
       findings.push(
         makeFinding({
@@ -68,7 +60,7 @@ export function auditCoreImports(context) {
           filePath,
           line: lineNumberAt(source, item.index),
           message: `Import "${specifier}" uses an internal Emulsify Core path. Prefer a public package export.`,
-          docs: 'https://github.com/emulsify-ds/emulsify-core/blob/4.x/README.md#public-imports',
+          docs: coreDocsUrl('extension-points.md#public-imports'),
         }),
       );
     }
