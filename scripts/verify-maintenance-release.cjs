@@ -2,21 +2,24 @@ const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 
-// Exercise the documented analysis plugin without invoking publishing hooks or
-// creating commits/tags. The final merge must retain a conventional fix subject.
+// Check the maintenance history without invoking any publishing hooks.
 async function main() {
   const cwd = path.resolve(__dirname, '..');
   const config = require('../release.config.cjs');
   const manifest = require('../package.json');
-  const baseline = execFileSync(
-    'git',
-    ['describe', '--tags', '--match', 'v3.*', '--abbrev=0'],
-    {
-      cwd,
-      encoding: 'utf8',
-    },
-  ).trim();
-  assert.equal(baseline, 'v3.5.0');
+  const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' });
+  // Pick the highest stable version reachable from the checked-out branch.
+  const baseline = git(
+    'tag',
+    '--merged',
+    'HEAD',
+    '--sort=-version:refname',
+    '--list',
+    'v3.*',
+  )
+    .split('\n')
+    .find((tag) => /^v3\.\d+\.\d+$/.test(tag));
+  assert.ok(baseline, 'No stable v3.x tag is reachable from HEAD');
   const maintenance = config.branches.find((branch) => branch.name === '3.x');
   assert.deepEqual(maintenance, {
     name: '3.x',
@@ -32,43 +35,43 @@ async function main() {
     (plugin) => Array.isArray(plugin) && plugin[0] === '@semantic-release/npm',
   );
   assert.equal(npmPlugin[1].npmPublish, true);
-  const analyzer = config.plugins.find(
+  const [, analyzerOptions] = config.plugins.find(
     (plugin) =>
       Array.isArray(plugin) &&
       plugin[0] === '@semantic-release/commit-analyzer',
   );
   const { analyzeCommits } = await import('@semantic-release/commit-analyzer');
-  const message =
-    'fix(deps): refresh 3.x dependencies and repair resolver installation';
-  const messages = execFileSync(
-    'git',
-    ['log', '--format=%B%x00', `${baseline}..HEAD`],
-    {
-      cwd,
-      encoding: 'utf8',
-    },
-  )
+  const commits = git('log', '-z', '--format=%B', `${baseline}..HEAD`)
     .split('\0')
     .map((entry) => entry.trim())
-    .filter(Boolean);
-  const type = await analyzeCommits(analyzer[1], {
-    cwd,
-    commits: (messages.length ? messages : [message]).map((entry) => ({
-      message: entry,
-    })),
-    logger: { log() {} },
-  });
-  assert.equal(type, 'patch');
+    .filter(Boolean)
+    .map((message) => ({ message }));
+  const type = await analyzeCommits(
+    {
+      ...analyzerOptions,
+      parserOpts: {
+        ...analyzerOptions.parserOpts,
+        // The Angular preset recognizes breaking footers but misses feat!: titles.
+        breakingHeaderPattern: /^([\w-]+)(?:\((.*)\))?!: (.+)$/,
+      },
+    },
+    { cwd, commits, logger: { log() {} } },
+  );
+  assert.notEqual(type, 'major', 'A breaking change cannot ship on 3.x');
   const [major, minor, patch] = baseline.slice(1).split('.').map(Number);
-  const version = `${major}.${minor}.${patch + 1}`;
-  assert.equal(version, '3.5.1');
-  assert.equal(manifest.version, version);
+  let version = baseline.slice(1);
+  if (type === 'patch') version = `${major}.${minor}.${patch + 1}`;
+  if (type === 'minor') version = `${major}.${minor + 1}.0`;
+  assert.equal(
+    manifest.version,
+    version,
+    `Expected package.json version ${version} after ${baseline}, found ${manifest.version}`,
+  );
   console.log(
     JSON.stringify(
       {
         baseline,
-        prospectiveCommit: messages.length ? null : message,
-        analyzedCommitCount: messages.length || 1,
+        analyzedCommitCount: commits.length,
         type,
         version,
         branch: maintenance.name,

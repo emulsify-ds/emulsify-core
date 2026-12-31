@@ -5,11 +5,12 @@ const fs = require('node:fs');
 const { createRequire } = require('node:module');
 const os = require('node:os');
 const path = require('node:path');
+const { version: expectedVersion } = require('../package.json');
 
 const tarball = path.resolve(process.argv[2] || '');
 assert.ok(
   process.argv[2] && fs.statSync(tarball).isFile(),
-  'Usage: node scripts/verify-maintenance-consumer.cjs /absolute/path/core-3.5.1.tgz [new-fixture-directory]',
+  'Usage: node scripts/verify-maintenance-consumer.cjs /absolute/path/core.tgz [new-fixture-directory]',
 );
 const fixture = process.argv[3]
   ? path.resolve(process.argv[3])
@@ -66,7 +67,7 @@ function chain(cwd) {
       postinstall: manifest.scripts?.postinstall,
     });
     if (name === '@emulsify/core') {
-      assert.equal(manifest.version, '3.5.1');
+      assert.equal(manifest.version, expectedVersion);
       assert.ok(
         /^\^30\.5\.[1-9]\d*$/.test(manifest.dependencies.jest),
         'Core must raise the direct Jest minimum',
