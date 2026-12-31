@@ -1,6 +1,6 @@
 # Upgrade from Emulsify Core 4.x to 5.x
 
-If you use Core 3, follow the [4.x migration](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/docs/migration-4x.md) first. The
+If you use Core 3, follow the [4.x migration](https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/docs/migration-4x.md) first. The
 examples below compare Core 4.6.1 with 5.0. Keep a copy of the last successful
 build's file list and Storybook `index.json` so you can check deployed paths
 and story IDs after the upgrade.
@@ -61,7 +61,7 @@ For Pa11y and browser checks, provision Chrome and set
 Core's shared ESLint configuration now counts both the project and Core
 when checking imports. For example, a project can remove a duplicate
 `js-yaml` declaration and keep `import { load } from 'js-yaml'`. Check
-[what to declare in a project](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/docs/dependency-contract.md#what-to-declare-in-a-project)
+[what to declare in a project](https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/docs/dependency-contract.md#what-to-declare-in-a-project)
 before pruning. Keep packages your code uses that Core does not supply.
 Projects importing React should declare `react` and `react-dom` together on
 major 18 or 19.
@@ -105,7 +105,7 @@ Review proposed changes before running [`npm audit fix --force`](https://github.
 It can downgrade a tool outside its declared range. A project-wide
 [npm override](https://github.com/npm/cli/blob/v12.2.3/docs/lib/content/configuring-npm/package-json.md#overrides)
 such as `"glob": "^13.0.6"` would also replace Core's `glob` 15 with an
-unsupported major. Check the [Core 5 consumer review](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/docs/security-5.0.0.md)
+unsupported major. Check the [Core 5 consumer review](https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/docs/security-5.0.0.md)
 and update the affected parent packages when compatible releases are available.
 
 ## Update your Jest environment
@@ -135,7 +135,7 @@ Rerun your tests, including assertions that rely on DOM behavior.
 ## Prepare Storybook projects
 
 Match `storybook` and packages published with it to Core's exact Storybook
-version. If you use [Docs](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/docs/dependency-contract.md#optional-storybook-docs),
+version. If you use [Docs](https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/docs/dependency-contract.md#optional-storybook-docs),
 replace a standalone `@storybook/addon-docs` dependency with this pair to
 avoid installing a second copy of Storybook.
 

@@ -20,12 +20,12 @@
 ## Directory Conventions
 
 All paths start at the project root. The examples use ES modules
-(`"type": "module"` in `package.json`) and Core's [npm dependency layout](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/docs/dependency-contract.md#what-to-declare-in-a-project).
+(`"type": "module"` in `package.json`) and Core's [npm dependency layout](https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/docs/dependency-contract.md#what-to-declare-in-a-project).
 Keep the files in your own project. If two rows name the same file, put
 both exports in it. Core reads just one Vite plugin file.
 
-The [working project](https://github.com/emulsify-ds/emulsify-core/tree/b0910e2997e581e4ac95e4bfb924eae822fc7964/.github/fixtures/consumer/tool-customization) combines
-the examples in one Twig badge story. Its [package.json](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/.github/fixtures/consumer/tool-customization/package.json)
+The [working project](https://github.com/emulsify-ds/emulsify-core/tree/v5.0.0/.github/fixtures/consumer/tool-customization) combines
+the examples in one Twig badge story. Its [package.json](https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/.github/fixtures/consumer/tool-customization/package.json)
 shows the commands and project dependencies. Use your installed Core version
 in place of the fixture's tarball placeholder. Tailwind and Storybook Docs
 are optional. Install them only if you use those examples. Declare `prettier`
@@ -110,10 +110,10 @@ checks to finish before it closes the temporary Storybook server.
 
 Build Storybook first, then run
 `node node_modules/@emulsify/core/scripts/a11y.js -r`. The
-[fixture's scan](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/.github/fixtures/consumer/tool-customization/config/emulsify-core/a11y.config.js)
+[fixture's scan](https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/.github/fixtures/consumer/tool-customization/config/emulsify-core/a11y.config.js)
 waits for its badge to appear. For a library with many stories, use a
 selector shared by every story or keep the default wait action. Any issue
-or failed check produces exit status 1. See [Accessibility](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/docs/accessibility.md)
+or failed check produces exit status 1. See [Accessibility](https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/docs/accessibility.md)
 for story discovery, manual IDs, ignores and the optional WCAG 2.2 preset.
 
 ## Vite Plugins And Config Patches
@@ -233,7 +233,7 @@ import './tailwind.css';
 stylesheet containing utilities such as `.flex`. The copy at
 `dist/global/tailwind.css` still contains the source directives.
 Run the theme build before starting Storybook. Core's preview
-[imports the built CSS](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/docs/performance.md#storybook-css-loading). If you manage
+[imports the built CSS](https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/docs/performance.md#storybook-css-loading). If you manage
 your own preview CSS, include the compiled utilities there too.
 
 Tailwind needs complete class names in templates. Map variants to full
@@ -269,7 +269,7 @@ returned fields shallowly, with special handling for addons and three hooks.
 For Docs, list both `@storybook/addon-docs` and `storybook` at Core's exact
 Storybook version in the project. The direct Storybook pin prevents npm from
 installing a second copy to satisfy the addon's peer range. Follow the
-[Docs installation steps](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/docs/dependency-contract.md#optional-storybook-docs),
+[Docs installation steps](https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/docs/dependency-contract.md#optional-storybook-docs),
 then add the addon to the main override.
 
 Create `public/sample.txt` in the project before using this example. Storybook

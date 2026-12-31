@@ -59,7 +59,7 @@ npm run storybook-build
 ```
 
 Look for the button in `components[]`. The
-[inspector](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/docs/component-inspector.md#json-output)
+[inspector](https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/docs/component-inspector.md#json-output)
 lists `source`, template
 references in `namespaces` and the expected output directory in `location`.
 It can predict that directory before the first build. Check the actual
@@ -116,7 +116,7 @@ NO_COLOR=1 EMULSIFY_NO_UNICODE=1 npm run build
 NO_COLOR=1 EMULSIFY_NO_UNICODE=1 EMULSIFY_VERBOSE=2 npm run build
 ```
 
-The first command gives plain [Core logs](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/docs/develop-reporter.md#environment-variables).
+The first command gives plain [Core logs](https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/docs/develop-reporter.md#environment-variables).
 Check the platform and input roots,
 then the output destinations, file counts and largest files. The second
 adds per-file listings. For a missing asset, trace the source to its
