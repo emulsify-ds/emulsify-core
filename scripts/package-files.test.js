@@ -29,7 +29,7 @@
  * the only model of `files` that cannot drift from npm.
  */
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toPosixPath } from '../config/vite/utils/paths.js';
@@ -227,19 +227,41 @@ function readGuide(file) {
   };
 }
 
+// Check Core's tagged resources locally before the release tag exists.
+// Third-party links may still pin a commit from the upstream repository.
+function validGitHubLink(link) {
+  if (!VERSIONED_GITHUB.test(link)) return false;
+  const { pathname, hash } = new URL(link);
+  const [, owner, repo, kind, ref, ...parts] = pathname.split('/');
+  if (
+    `${owner}/${repo}`.toLowerCase() !== 'emulsify-ds/emulsify-core' ||
+    kind === 'releases'
+  ) {
+    return true;
+  }
+  if (!ref.startsWith('v')) return false;
+
+  const file = parts.join('/');
+  const target = statSync(join(packageRoot, file), { throwIfNoEntry: false });
+  if (kind === 'tree') return target?.isDirectory() && !hash;
+  return (
+    target?.isFile() && (!hash || readGuide(file).headings.has(hash.slice(1)))
+  );
+}
+
 describe('installed usage guides', () => {
   it('ships only the eight project guides under docs/', () => {
     const docs = [...packedPaths()].filter((file) => file.startsWith('docs/'));
     expect(docs.sort()).toEqual(USAGE_GUIDES);
   });
 
-  it('links to installed sections or versioned GitHub resources', () => {
+  it('links to installed sections, tagged Core resources or pinned upstream resources', () => {
     const guides = new Map(USAGE_GUIDES.map((file) => [file, readGuide(file)]));
     const invalid = [];
     const packed = packedPaths();
     for (const [source, { links }] of guides) {
       for (const link of links) {
-        if (VERSIONED_GITHUB.test(link)) continue;
+        if (validGitHubLink(link)) continue;
         const [file, anchor] = link.split('#');
         const target = file ? `docs/${file.replace(/^\.\//, '')}` : source;
         const guide = guides.get(target);

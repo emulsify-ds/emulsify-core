@@ -1,13 +1,27 @@
 # 5.0.0 Dependency Security Review
 
+## December 31, 2026 consumer check
+
+Both packed consumer audits reported 21 moderate entries and no high or
+critical entries. The underlying findings include five moderate advisories
+and one new [low-severity glob advisory](https://github.com/advisories/GHSA-w4g8-mp59-hhc3).
+npm groups the new finding under the existing moderate `glob` entry.
+
+In `glob` 9.2.0 through 15.0.13, a literal path prefix can bypass a
+custom `childrenIgnored()` check. The reviewed Jest calls pass no ignore
+option. Istanbul's Babel plugin calls `shouldInstrument()` on individual
+files. Neither path uses that callback to restrict access to directories.
+Core uses `glob` 15.0.20. Jest and Istanbul's `test-exclude` need upstream
+changes to accept the fix in 15.0.14.
+
 ## December 30, 2026 dependency cleanup
 
-**The packed consumer has no high or critical findings. The consumer
-security check still fails.** GitHub added a fifth moderate advisory,
+**The packed consumer has no high or critical findings.** GitHub added a
+fifth moderate advisory,
 [GHSA-ph72-6qx5-m2gq](https://github.com/advisories/GHSA-ph72-6qx5-m2gq),
 to its database on December 30. Both the baseline and the refreshed
-package resolve affected versions of `glob`. The
-[four existing exceptions](#accepted-risk-and-expiry) do not cover it.
+package resolve affected versions of `glob`. The maintainers accepted
+the [remaining risk](#accepted-risk-and-expiry) through March 31, 2027.
 
 These counts compare the integration branch at `9a4a8d3` with the cleanup
 on Node.js 26.15.1 and npm 12.2.3. npm counts affected parent packages
@@ -27,19 +41,19 @@ The lockfile update moved `ws` from 8.23.1 to 8.23.4, clearing
 and [GHSA-w7p6-25gg-jppr](https://github.com/advisories/GHSA-w7p6-25gg-jppr).
 Fresh consumers already resolved a patched `ws`.
 
-### Unreviewed glob finding
+### Glob file matching
 
 The advisory affects `glob` 10.4.0 through 15.0.4 when a caller sets
 `includeChildMatches: false`. Directory names containing glob syntax can
 change which files a walk returns. Core's own `glob` is 15.0.20. Jest and
 Istanbul still install 13.0.7 and 10.5.0 respectively. Their inspected
-calls leave the option at its default of `true`. The policy evaluates
-installed versions, so the check exits 1 even with that limited exposure.
+calls leave the option at its default of `true`. The exception covers
+these test and coverage tools in a project that controls its checkout.
 
 The first fixed release, 15.0.5, falls outside both parents' ranges.
 Recheck the [dependency paths](#remaining-dependency-paths) when Jest and
-Istanbul accept a fixed version or drop the dependency. No new exception,
-override or runtime patch was added.
+Istanbul accept a fixed version or drop the dependency. Remove the exception
+once both paths are clear. Core applies no override or runtime patch.
 
 ## Release candidate on December 22, 2026
 
@@ -85,8 +99,9 @@ The [consumer manifest](security/5.0.0/consumer-package.json) declares the
 Core tarball as its only dependency. Core supplies build and test tools as
 dependencies. Both the [full audit](security/5.0.0/consumer-audit.json) and
 [production audit](security/5.0.0/consumer-audit-omit-dev.json) reported
-21 moderate entries and exited 1. The policy reports the
-[unreviewed glob advisory](#unreviewed-glob-finding) in both audits.
+21 moderate entries and exited 1. The consumer check accepts the five
+moderate advisories and the [low-severity glob finding](#december-31-2026-consumer-check)
+under the [time-limited exceptions](#accepted-risk-and-expiry).
 
 The [assessment](security/5.0.0/assessment.json) records the clean source
 commit, runtime versions, tarball integrity and SHA-256 of the
@@ -135,8 +150,8 @@ affected packages.
 
 ## Accepted risk and expiry
 
-The [allowlist](../.github/security/audit-allowlist.json) assigns the four
-previously reviewed advisories to **Emulsify Core maintainers** through **March 31, 2027**
+The [allowlist](../.github/security/audit-allowlist.json) assigns all six
+advisories to **Emulsify Core maintainers** through **March 31, 2027**
 (UTC). Review each entry when its upstream changes or before expiry.
 These exceptions cover the consumer check only.
 
@@ -144,12 +159,14 @@ These exceptions cover the consumer check only.
 | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) · `glob`      | A cancelled walk can keep doing filesystem work. Istanbul's 10.5.0 is affected. The reviewed path does not use an AbortSignal to limit traversal.                                                                                             | Istanbul needs a patched `glob`, such as 13.0.7 or 14.0.2. Jest's 13.0.7 already contains this fix. |
 | [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c) · `glob`      | Excessive brace expansion in an attacker-controlled ignore pattern can consume CPU. Jest's 13.0.7 is affected, but the inspected Jest calls do not pass ignore patterns.                                                                      | Jest needs `glob` 14.0.6 or later for this advisory.                                                |
+| [GHSA-ph72-6qx5-m2gq](https://github.com/advisories/GHSA-ph72-6qx5-m2gq) · `glob`      | Directory names can alter matching with `includeChildMatches: false`. The reviewed Jest and Istanbul paths leave it enabled.                                                                                                                  | Both paths need `glob` 15.0.5 or later, or must drop it.                                            |
+| [GHSA-w4g8-mp59-hhc3](https://github.com/advisories/GHSA-w4g8-mp59-hhc3) · `glob`      | Literal prefixes can bypass a custom `childrenIgnored()` check. The reviewed Jest and Istanbul paths do not use that callback for access control.                                                                                             | Both paths need `glob` 15.0.14 or later, or must drop it.                                           |
 | [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) · `minimatch` | A crafted pattern can exhaust resources at optimization level 2 or higher. The risk concerns test and coverage patterns supplied through the checkout. Twig's CLI matcher is outside the default build.                                       | Update affected Jest, Istanbul and Twig paths to `minimatch` 11.0.1 or later, or drop it.           |
 | [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4) · `minimatch` | `escape()` can produce a pattern that matches more or fewer files than intended, even for a trusted literal. Core does not use escaped user input to authorize file access. The same Jest, Istanbul and Twig paths install affected versions. | Update all copies on those paths to `minimatch` 11.0.8 or later, or drop it.                        |
 
-To clear the remaining moderate advisories, watch [Jest](https://github.com/jestjs/jest/releases)
+To clear the remaining advisories, watch [Jest](https://github.com/jestjs/jest/releases)
 and [Istanbul's test-exclude](https://github.com/istanbuljs/test-exclude/releases)
-for compatible releases that resolve `glob` 15.0.5+ and `minimatch` 11.0.8+
+for compatible releases that resolve `glob` 15.0.14+ and `minimatch` 11.0.8+
 throughout their trees. [Twig.js commit d40e17f](https://github.com/twigjs/twig.js/commit/d40e17f8ed7fd2037096855148797be12e5153a1)
 removed `minimatch` on the development branch. Core needs a
 [Twig.js release](https://github.com/twigjs/twig.js/releases) containing

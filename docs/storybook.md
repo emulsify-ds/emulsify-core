@@ -607,7 +607,7 @@ produce the same emitted URL; neither is reported as an asset repair:
 }
 ```
 
-See [Asset References](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/docs/asset-references.md) for more examples and for how these
+See [Asset References](https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/docs/asset-references.md) for more examples and for how these
 URLs behave in Storybook and built platform CSS.
 
 Legacy stories that use `require.context()` to list static assets are converted to a static key list for common asset extensions. This lets stories enumerate files such as `assets/icons/*.svg` without loading those SVGs as JavaScript modules.
@@ -672,7 +672,7 @@ If Storybook's compiled CSS import fails, the preview logs one `[emulsify]`
 error in the browser console with the loader (`components` or `dist`) and the
 original error message. The story can still render. To manage CSS imports from
 `preview.js`, set `parameters.emulsify.loadAllCSS` to `false` and import your
-styles there. See [Storybook CSS Loading](https://github.com/emulsify-ds/emulsify-core/blob/b0910e2997e581e4ac95e4bfb924eae822fc7964/docs/performance.md#storybook-css-loading).
+styles there. See [Storybook CSS Loading](https://github.com/emulsify-ds/emulsify-core/blob/v5.0.0/docs/performance.md#storybook-css-loading).
 
 Preview head and manager head HTML remain separate extension points through:
 

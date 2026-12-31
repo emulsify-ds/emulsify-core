@@ -258,10 +258,11 @@ package using it.
   while raw Twig and text asset sources load lazily when `source()` requests
   them. Large Twig libraries should still keep Storybook source roots
   intentional. See [Performance](docs/performance.md).
-- Project extensions use the public `config/emulsify-core` directory:
-  `config/emulsify-core/vite/plugins.*` for Vite,
-  `config/emulsify-core/storybook/...` for Storybook, and
-  `config/emulsify-core/a11y.config.js` for a11y. See
+- Put Vite plugins in `config/emulsify-core/vite/plugins.*`, Storybook
+  overrides in `config/emulsify-core/storybook/`, and accessibility settings
+  in `config/emulsify-core/a11y.config.js`. Register project Twig functions
+  and filters in `config/emulsify-core/twig/extensions.js` for Storybook.
+  Register their equivalents separately in your CMS. See
   [Extension Points](docs/extension-points.md).
 - Webpack-specific customizations must be migrated manually to Vite plugins or
   `extendConfig()`. See [Migration](docs/migration-4x.md).
@@ -319,6 +320,11 @@ runtime is intentionally a no-op until the registry lands. See
 Vite consumers can import the shared config from `@emulsify/core/vite`, public
 Vite plugin helpers from `@emulsify/core/vite/plugins`, and platform adapter
 helpers from `@emulsify/core/vite/platforms`.
+
+Import the shared flat config from `@emulsify/core/eslint`, extend
+`@emulsify/core/stylelint` in your Stylelint config, and import
+`@emulsify/core/prettier` as JSON. See the
+[lint and formatting examples](docs/extension-points.md#eslint-stylelint-and-prettier).
 
 `defineCustomElement()` and `renderWebComponent()` use the existing
 `@emulsify/core/storybook` entry point; they do not require a dedicated package

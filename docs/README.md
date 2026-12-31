@@ -14,7 +14,7 @@ and see it in Storybook. The guides below cover day-to-day project work.
 | [Project Structure And Output](project-structure.md) | Configuring `src/components`, root `./components`, `variant.structureImplementations`, asset roots, and output paths. |
 | [Asset References](asset-references.md)              | Referencing fonts, SVGs, images, and other files from project root or configured asset roots in Sass, CSS, and Twig.  |
 | [Platform Adapters](platform-adapters.md)            | Understanding `none`, `wordpress`, `drupal`, platform resolution order, and Drupal SDC behavior.                      |
-| [Extension Points](extension-points.md)              | Adding Vite plugins, Tailwind CSS, Storybook preview overrides, and other framework tooling.                          |
+| [Extension Points](extension-points.md)              | Customizing Vite, Sass, PostCSS, Storybook, Twig, ESLint, Stylelint, Prettier, Jest and Pa11y.                        |
 | [Develop Reporter](develop-reporter.md)              | Reading `npm run develop` and `npm run build` output, project facts, compiled-file summaries, and verbosity controls. |
 | [Native Twig Extensions](native-twig-extensions.md)  | Using `bem()`, `add_attributes()`, Storybook `include()`/`source()`, and `switch/case/default/endswitch` in Twig.js.  |
 | [Twig/PHP Parity](twig-php-parity.md)                | Checking which native Twig helpers match the pinned Drupal/Tools behavior and which cases need review.                |
