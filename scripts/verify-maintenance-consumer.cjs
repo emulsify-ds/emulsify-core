@@ -84,7 +84,16 @@ function chain(cwd) {
     }
     if (name === 'unrs-resolver') {
       assert.notEqual(manifest.version, '1.11.1');
-      assert.equal(manifest.scripts.postinstall, 'node postinstall.js');
+      // 1.12 uses the permission-safe JS installer. 1.13 removed the hook.
+      const { preinstall, install, postinstall } = manifest.scripts || {};
+      assert.equal(preinstall, undefined);
+      assert.equal(install, undefined);
+      if (manifest.version.startsWith('1.12.') || postinstall !== undefined) {
+        assert.equal(postinstall, 'node postinstall.js');
+      }
+      const resolver = createRequire(owner)('unrs-resolver');
+      const result = resolver.sync(path.dirname(file), './package.json');
+      assert.equal(result.path, fs.realpathSync(file));
     }
     owner = file;
   }
