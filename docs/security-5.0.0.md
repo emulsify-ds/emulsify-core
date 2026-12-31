@@ -100,8 +100,8 @@ Core tarball as its only dependency. Core supplies build and test tools as
 dependencies. Both the [full audit](security/5.0.0/consumer-audit.json) and
 [production audit](security/5.0.0/consumer-audit-omit-dev.json) reported
 21 moderate entries and exited 1. The consumer check accepts the five
-moderate advisories, including [glob file matching](#glob-file-matching).
-It fails on the [new low-severity finding](#december-31-2026-consumer-check).
+moderate advisories and the [low-severity glob finding](#december-31-2026-consumer-check)
+under the [time-limited exceptions](#accepted-risk-and-expiry).
 
 The [assessment](security/5.0.0/assessment.json) records the clean source
 commit, runtime versions, tarball integrity and SHA-256 of the
@@ -150,7 +150,7 @@ affected packages.
 
 ## Accepted risk and expiry
 
-The [allowlist](../.github/security/audit-allowlist.json) assigns all five
+The [allowlist](../.github/security/audit-allowlist.json) assigns all six
 advisories to **Emulsify Core maintainers** through **March 31, 2027**
 (UTC). Review each entry when its upstream changes or before expiry.
 These exceptions cover the consumer check only.
@@ -160,6 +160,7 @@ These exceptions cover the consumer check only.
 | [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) · `glob`      | A cancelled walk can keep doing filesystem work. Istanbul's 10.5.0 is affected. The reviewed path does not use an AbortSignal to limit traversal.                                                                                             | Istanbul needs a patched `glob`, such as 13.0.7 or 14.0.2. Jest's 13.0.7 already contains this fix. |
 | [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c) · `glob`      | Excessive brace expansion in an attacker-controlled ignore pattern can consume CPU. Jest's 13.0.7 is affected, but the inspected Jest calls do not pass ignore patterns.                                                                      | Jest needs `glob` 14.0.6 or later for this advisory.                                                |
 | [GHSA-ph72-6qx5-m2gq](https://github.com/advisories/GHSA-ph72-6qx5-m2gq) · `glob`      | Directory names can alter matching with `includeChildMatches: false`. The reviewed Jest and Istanbul paths leave it enabled.                                                                                                                  | Both paths need `glob` 15.0.5 or later, or must drop it.                                            |
+| [GHSA-w4g8-mp59-hhc3](https://github.com/advisories/GHSA-w4g8-mp59-hhc3) · `glob`      | Literal prefixes can bypass a custom `childrenIgnored()` check. The reviewed Jest and Istanbul paths do not use that callback for access control.                                                                                             | Both paths need `glob` 15.0.14 or later, or must drop it.                                           |
 | [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) · `minimatch` | A crafted pattern can exhaust resources at optimization level 2 or higher. The risk concerns test and coverage patterns supplied through the checkout. Twig's CLI matcher is outside the default build.                                       | Update affected Jest, Istanbul and Twig paths to `minimatch` 11.0.1 or later, or drop it.           |
 | [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4) · `minimatch` | `escape()` can produce a pattern that matches more or fewer files than intended, even for a trusted literal. Core does not use escaped user input to authorize file access. The same Jest, Istanbul and Twig paths install affected versions. | Update all copies on those paths to `minimatch` 11.0.8 or later, or drop it.                        |
 
