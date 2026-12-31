@@ -18,9 +18,18 @@
     "expires": "2027-03-31"
   },
   {
+    "id": "GHSA-ph72-6qx5-m2gq",
+    "package": "glob",
+    "reason": "Jest resolves glob 13.0.7 and Istanbul's test-exclude resolves 10.5.0. Neither range accepts the fix in 15.0.5.",
+    "exposure": "Directory names containing glob syntax can alter matches with includeChildMatches: false. The reviewed test and coverage paths leave this option at its default of true.",
+    "upstream": "https://github.com/advisories/GHSA-ph72-6qx5-m2gq",
+    "owner": "Emulsify Core maintainers",
+    "expires": "2027-03-31"
+  },
+  {
     "id": "GHSA-g3hv-75wg-m249",
     "package": "minimatch",
-    "reason": "Jest, Istanbul and both Twig compiler versions still pull in affected minimatch versions.",
+    "reason": "Jest, Istanbul and Twig 3's CLI compiler still pull in affected minimatch versions.",
     "exposure": "Untrusted patterns can exhaust resources at optimization level 2 or higher. Test and coverage inputs come from the checkout. Core does not run Twig's CLI compiler.",
     "upstream": "https://www.npmjs.com/package/minimatch/v/11.0.8",
     "owner": "Emulsify Core maintainers",
@@ -29,7 +38,7 @@
   {
     "id": "GHSA-c859-jr93-m5j4",
     "package": "minimatch",
-    "reason": "Jest, Istanbul and both Twig compiler versions need minimatch 11.0.8 or later or must drop it.",
+    "reason": "Jest, Istanbul and Twig 3's CLI compiler need minimatch 11.0.8 or later or must drop it.",
     "exposure": "Escaped literals can match unintended files. Core does not use minimatch.escape() to enforce access restrictions on user input.",
     "upstream": "https://www.npmjs.com/package/minimatch/v/11.0.8",
     "owner": "Emulsify Core maintainers",
