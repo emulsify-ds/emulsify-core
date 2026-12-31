@@ -118,7 +118,7 @@ function isLiteralValue(expression) {
   }
 }
 
-function removeDefaultValue({ value, property, object }, { ast }) {
+function removeDefaultValue({ value, property, object }, { ast, source }) {
   if (!isLiteralValue(value) || property.shorthand) return undefined;
 
   let { start, end } = property;
@@ -138,6 +138,17 @@ function removeDefaultValue({ value, property, object }, { ast }) {
     ast.comments.some((comment) => comment.start >= start && comment.end <= end)
   ) {
     return undefined;
+  }
+
+  const lineStart = source.lastIndexOf('\n', start - 1) + 1;
+  const lineEnd = source.indexOf('\n', end);
+  if (
+    lineEnd !== -1 &&
+    !source.slice(lineStart, start).trim() &&
+    !source.slice(end, lineEnd).trim()
+  ) {
+    start = lineStart;
+    end = lineEnd + 1;
   }
   return { start, end, replacement: '' };
 }

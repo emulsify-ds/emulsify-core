@@ -153,6 +153,34 @@ describe('Storybook 11 annotation checks', () => {
     expect(inspect(edited)).toEqual([]);
   });
 
+  it.each(['\n', '\r\n'])(
+    'removes a standalone defaultValue line including its indentation and %j',
+    (newline) => {
+      const before = 'export default { argTypes: { label: {';
+      const after = '    control: "text",';
+      const close = '} } };';
+      const source = [before, '    defaultValue: "old",  ', after, close].join(
+        newline,
+      );
+
+      expect(applyEdit(source, inspect(source)[0].fix)).toBe(
+        [before, after, close].join(newline),
+      );
+    },
+  );
+
+  it('keeps the other property when defaultValue shares its line', () => {
+    const source = [
+      'export default { argTypes: { label: {',
+      '  defaultValue: "old", control: "text",',
+      '} } };',
+    ].join('\n');
+
+    expect(applyEdit(source, inspect(source)[0].fix)).toBe(
+      source.replace('defaultValue: "old",', ''),
+    );
+  });
+
   it('handles a final arg type without a trailing comma', () => {
     const source =
       'export default { argTypes: { name: { control: "text", defaultValue: -1 } } };';
